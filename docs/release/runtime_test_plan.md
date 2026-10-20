@@ -62,7 +62,7 @@ confirm cancel.
 
 | # | Case | Expected | Result |
 |---|---|---|---|
-| F1 | Open Short, stay | 3 vibration pulses + "쇼츠 시청 감지!!" overlay → siren after 3 s | |
+| F1 | Open Short, stay | 3 vibration pulses + "Caught you watching Shorts!" overlay (`overlay_warning_title`) → siren after 3 s | |
 | F2 | Leave within 3 s | warning cleared, no siren | |
 | F3 | Walk N steps during siren | siren stops; alarm volume restored (D6) | |
 | F4 | D3: after step unlock, still on Short | warning restarts immediately | |
@@ -89,7 +89,7 @@ confirm cancel.
 | E4d | 4th emergency in one day | button unavailable / refused | |
 | E4e | Day rollover | count resets `<CONFIRM local midnight>` | |
 | E6a | Revoke Physical activity permission, trigger siren | siren treated as unlocked + overlay hint; not counted as emergency | |
-| E6b | Device without step detector (if available) | same as E6a | |
+| E6b | Device without step detector (if available) | no siren, treated as an unlock (not an emergency); the hint card, Home and onboarding name the missing sensor: see §v1 FIX1-4 | |
 
 ## 4. Battery and background survival (Samsung)
 
@@ -109,7 +109,7 @@ confirm cancel.
 |---|---|
 | Screen off (E1) | Intentional safety rule; turning screen off ends the siren |
 | Revoke Physical activity permission (E6) | Siren counts as unlocked; tracked for stage 5 |
-| Disable accessibility service | Detection stops; Home shows 꺼짐 |
+| Disable accessibility service | Detection stops; Home hero shows "Protection is off" (`home_hero_off_title`) |
 | Force-stop / uninstall the app | Ends everything |
 | Mute alarm volume during siren | Siren forces volume (D6) — verify it can't be lowered `<record behaviour>` |
 | Phone call / fake VoIP mode (E2) | Safety rule |
@@ -231,12 +231,28 @@ Build, signing, Family Controls entitlement and the device list: `CLAUDE_CODE_TO
 | iOS-13 | Corrupt / empty app selection while a shield is due | No shield claimed: Home "Protection is off", setup asks for apps | |
 | iOS-14 | Languages ko / ja / zh-Hans / zh-Hant, dark mode | All screens, shield and notifications translated and readable; ja/zh wording matches Android for shared concepts (String Catalog aligned in M18 attempt 1b) | |
 
-### v1.8 Pass criteria (v1 exit)
+### v1.8 FIX1: fixes from FINAL_V1 attempt 1
+
+Rows for the FIX1 changes (`docs/modules/FIX1_FINAL_V1.md`, verdict issues in brackets). Copy is checked by its string
+key in all 5 locales.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| FIX1-1 | Screen lock set to **None**. Open YouTube Shorts and a TikTok-family app, press power (screen off) and leave the video playing so the app keeps changing its content; after a while turn the screen on | While the screen is off: no vibration, overlay or siren, even though the target app keeps sending content changes [A3]. After screen-on with Shorts visible, the normal flow starts | |
+| FIX1-2 | Emergency unlock while still on Shorts → power off → power on → launcher or another app → open Shorts again: once inside the 30-min strict window, once after it | Inside the window: siren at once (strict). After it: normal warning → siren. A whole session never passes without an alert (L-A1) [A1] | |
+| FIX1-3 | Note the alarm volume (e.g. 2/7). Start a siren, then `adb shell am force-stop com.shortshunter.app` (or App info → Force stop) while it sounds; re-enable the accessibility service. Repeat with the 3 s Settings preview and relaunching the app; repeat with preview and siren overlapping (multi-window) | Alarm volume back to the noted value as soon as the service connects or the app starts (`AlarmVolumeGuard.restorePending`); overlapping preview + siren also end at the noted value (L-A2) [A2, A8] | |
+| FIX1-4 | Device without a step detector (emulator or a phone without `TYPE_STEP_DETECTOR`), Physical activity allowed: open Home and onboarding step 3, then trigger a siren | Home shows a step-sensor problem card instead of a clean "Protected"; onboarding step 3 says this phone can't count steps; the hint card uses the no-sensor body (`overlay_steps_no_sensor_body`), not "Allow Physical activity permission"; no siren, not counted as an emergency unlock (L-B1) [B1] | |
+| FIX1-5 | Settings → Emergency unlocks | The caption under "Used today" discloses strict mode: up to 3 a day; after one, for 30 minutes the siren starts right away with no warning or free time (`settings_emergency_caption`, L-B3) [B3] | |
+| FIX1-6 | Stats after a few days of use (one day ≥ 1 h, one day with 0) | Every one of the 7 bars shows its watch time above it ("1h 5m" style, "0" on empty days), readable in light and dark; TalkBack still reads the one chart description (L-B7) [B7] | |
+| FIX1-7 | iOS: skip or deny notifications in onboarding, finish setup, get shielded; then allow notifications in iOS Settings and return | Home shows a "notifications are off" problem card with Open Settings; the shield subtitle tells you to open ShortsHunter to walk off the shield (the "Walk to unlock" notification can't appear); after allowing, the card disappears and the normal subtitle returns [B2] | |
+
+### v1.9 Pass criteria (v1 exit)
 
 - §6 still holds (MVP). P4 rows are blocking: E1/E2/F7, M12-R1 (touch pass-through), M17-R7 (preview stops on screen
-  off), iOS-7 — any FAIL = no release.
+  off), iOS-7, FIX1-1 (no alert while the screen is off) and FIX1-3 (alarm volume restored after a force
+  stop, D6) — any FAIL = no release.
 - No false "left Shorts" in M16-1/M16-3 and every M16-2 cancel within ~0.3 s.
 - Stats rows (M13-*, M16-5, M16-8) lose at most 60 s of watch time; streak values match the definition (no siren and
   no emergency unlock).
 - All M18 rows PASS in every locale; any untranslated or clipped string is a FAIL logged in `CLAUDE_CODE_TODO.md`.
-- iOS rows run on a real iPhone (Screen Time does not work in the Simulator); iOS-1..iOS-14 PASS before TestFlight.
+- iOS rows run on a real iPhone (Screen Time does not work in the Simulator); iOS-1..iOS-14 and FIX1-7 PASS before TestFlight.

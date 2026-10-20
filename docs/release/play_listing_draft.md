@@ -327,8 +327,8 @@ iOS에서는 앱이 다른 앱의 화면을 볼 수 없습니다. 그래서 iPho
 
 ■ 꼭 알아두세요
 - iOS 17.4 이상, 본인 iPhone에 대한 스크린 타임 권한이 필요해요.
-- 하루 자유 시간을 바꾸면 다음 날부터 적용돼요 (오늘 아직 쓰지 않았다면 바로 적용).
-- 동작 및 피트니스 접근을 끄면 걸음을 셀 수 없어서, 접근을 허용하거나 긴급 해제를 쓸 때까지 차단이 유지돼요.
+- 하루 자유 시간을 바꾸면 다음 날부터 적용돼요. 스크린 타임은 자유 시간을 얼마나 썼는지 알려 주지 않거든요. 단, 하루가 시작된 뒤로 앱이 계속 차단돼 있고 아직 쓰지 않았다면 바로 적용돼요.
+- 동작 및 피트니스 접근을 끄면 걸음을 셀 수 없어서, 접근을 허용하거나 긴급 해제를 쓸 때까지 차단이 유지돼요(자유 시간이 있다면 다음 날에도 풀려요).
 - 걷기 화면의 사이렌은 무음 모드에서도 크게 울려요. 조용한 곳에서는 주의하세요.
 - 이 앱은 YouTube, Google, Instagram, Meta, TikTok, ByteDance와 관련이 없습니다.
 ```
@@ -363,8 +363,8 @@ No account, no ads, no analytics, no network. Screen Time gives the app only opa
 
 ■ Good to know
 - Requires iOS 17.4 or later and Screen Time permission for your own iPhone.
-- A change to your daily free time applies from the next day (right away if you haven't used the apps yet today).
-- If Motion & Fitness access is off, steps can't be counted, so the shield stays until you allow access or use an emergency unlock.
+- Changes to your daily free time start the next day, because Screen Time can't tell how much free time is already used. If the apps have been locked since the day started and you haven't used them yet, a change applies right away.
+- If Motion & Fitness access is off, steps can't be counted, so the shield stays until you allow access or use an emergency unlock (or until a new day, if you have free time).
 - On the walking screen the siren is loud, even in silent mode. Be careful in quiet places.
 - Not affiliated with YouTube, Google, Instagram, Meta, TikTok or ByteDance.
 ```
@@ -399,8 +399,8 @@ iOS では、アプリが他のアプリの画面を見ることはできませ�
 
 ■ ご注意
 - iOS 17.4 以降と、ご自身の iPhone に対するスクリーンタイムの許可が必要です。
-- 1日のフリータイムを変更すると、翌日から適用されます（今日まだ使っていなければすぐに適用）。
-- モーションとフィットネスへのアクセスがオフだと歩数を数えられないため、アクセスを許可するか緊急解除を使うまでブロックが続きます。
+- 1日のフリータイムの変更は翌日から適用されます。スクリーンタイムでは、フリータイムをどれだけ使ったか分からないためです。ただし、1日の始まりからアプリがブロックされたままで、まだ使っていなければ、すぐに適用されます。
+- モーションとフィットネスへのアクセスがオフだと歩数を数えられないため、アクセスを許可するか緊急解除を使うまでブロックが続きます（フリータイムを設定している場合は翌日にも解除されます）。
 - 歩行画面のサイレンはサイレントモードでも大きな音で鳴ります。静かな場所では注意してください。
 - ShortsHunter は YouTube、Google、Instagram、Meta、TikTok、ByteDance とは関係ありません。
 ```
@@ -435,8 +435,8 @@ iOS 不允许应用查看其他应用的屏幕，因此 iPhone 版 ShortsHunter 
 
 ■ 注意事项
 - 需要 iOS 17.4 或更高版本，以及针对你自己 iPhone 的屏幕使用时间权限。
-- 更改每日自由时间后，将从第二天开始生效（如果今天还没使用过这些应用，则立即生效）。
-- 如果关闭了运动与健身访问权限，就无法计步，屏蔽会一直保持，直到你允许访问或使用紧急解锁。
+- 每日自由时间的更改从第二天起生效，因为屏幕使用时间无法告知自由时间已用了多少。如果应用从当天开始就一直被屏蔽且你还没用过，更改会立即生效。
+- 如果关闭了运动与健身访问权限，就无法计步，屏蔽会一直保持，直到你允许访问或使用紧急解锁（如设有自由时间，第二天也会解除）。
 - 在步行页面中，即使开启静音模式，警报也会很响。在安静的场合请注意。
 - ShortsHunter 与 YouTube、Google、Instagram、Meta、TikTok、ByteDance 均无关联。
 ```
@@ -471,8 +471,8 @@ iOS 不允許 App 查看其他 App 的畫面，因此 iPhone 版 ShortsHunter �
 
 ■ 注意事項
 - 需要 iOS 17.4 或以上版本，以及針對你自己 iPhone 的螢幕使用時間權限。
-- 變更每日自由時間後，將從隔天開始生效（如果今天還沒使用過這些 App，則立即生效）。
-- 如果關閉了動作與健身取用權限，就無法計步，封鎖會一直維持，直到你允許取用或使用緊急解鎖。
+- 每日自由時間的變更從隔天起生效，因為螢幕使用時間無法得知自由時間已用了多少。如果 App 從當天開始就一直被封鎖且你還沒用過，變更會立即生效。
+- 如果關閉了動作與健身取用權限，就無法計算步數，封鎖會一直維持，直到你允許取用或使用緊急解鎖（如設有自由時間，隔天也會解除）。
 - 在步行畫面中，即使開啟靜音模式，警報也會很大聲。在安靜的場合請小心。
 - ShortsHunter 與 YouTube、Google、Instagram、Meta、TikTok、ByteDance 均無關聯。
 ```
@@ -511,7 +511,7 @@ be completed and a privacy policy link provided even when nothing is collected. 
 
 | Question | Answer | Basis |
 |---|---|---|
-| Does your app collect or share any of the required user data types? | **No** | No INTERNET permission (manifest: only VIBRATE, ACTIVITY_RECOGNITION); no SDKs/analytics (P1) |
+| Does your app collect or share any of the required user data types? | **No** | No INTERNET permission. Merged manifest: VIBRATE, ACTIVITY_RECOGNITION, plus androidx.core's app-internal `com.shortshunter.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (declared and used by the library with `protectionLevel="signature"` so only this app can send to its own non-exported runtime receivers; not a user permission, shown to nobody, grants no data access). No SDKs/analytics (P1) |
 | Is all user data encrypted in transit? | n/a (nothing transmitted) | — |
 | Do you provide a way for users to request data deletion? | n/a — no data collected; local data removed by uninstall / Clear data | privacy policy §5 |
 | Privacy policy URL | `<PRIVACY_POLICY_URL>` | required [S2][S3] |
@@ -533,7 +533,9 @@ Why the v1 statistics do not change this answer:
 Keep consistent with the Accessibility declaration answer "does not collect or share" (`accessibility_declaration.md` §3).
 Re-check before each release: if any dependency adds network/analytics (e.g. Firebase, crash reporting) or the
 INTERNET permission appears in the merged manifest, these answers become false. Check with
-`aapt dump permissions app-release.apk` or the merged manifest in Android Studio.
+`aapt dump permissions app-release.apk` or the merged manifest in Android Studio. Expected list: `VIBRATE`,
+`ACTIVITY_RECOGNITION` and `com.shortshunter.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core,
+signature-level, declared and used by the app itself). Anything else, above all `INTERNET`, invalidates these answers.
 
 ## 6. Other App content items (Play)
 
