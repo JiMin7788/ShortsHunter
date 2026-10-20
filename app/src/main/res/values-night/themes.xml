@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Window-level theme tokens (04 §2 dark). -->
+    <color name="theme_background">#121318</color>
+    <color name="theme_primary">#BAC3FF</color>
+
+    <style name="Theme.ShortsHunter" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/theme_background</item>
+        <item name="android:colorPrimary">@color/theme_primary</item>
+        <item name="android:colorAccent">@color/theme_primary</item>
+        <!-- Edge-to-edge: transparent system bars, light icons on the dark background. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <!-- Android 12+ splash: adaptive launcher icon on the background token. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/theme_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@mipmap/ic_launcher</item>
+    </style>
+</resources>

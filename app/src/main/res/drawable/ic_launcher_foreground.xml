@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon foreground (04 §7): white rounded play triangle inside a crosshair ring ("the hunter"). Everything stays inside the 66 dp safe zone (r 33) of the 108 dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crosshair ring: r = 19, 4 wide. -->
+    <path
+        android:pathData="M54,35A19,19 0,1 1,54 73A19,19 0,1 1,54 35Z"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF" />
+    <!-- Crosshair ticks crossing the ring (r 15 to 28.5, round caps reach r 30.5). -->
+    <path
+        android:pathData="M54,25.5L54,39M54,69L54,82.5M25.5,54L39,54M69,54L82.5,54"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Play triangle, corners rounded with quadratic curves, centroid at the center. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61.9,52.5Q64.5,54 61.9,55.5L51.35,61.59Q48.75,63.09 48.75,60.09L48.75,47.91Q48.75,44.91 51.35,46.41Z" />
+</vector>

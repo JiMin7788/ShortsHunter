@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Window-level theme tokens (04 §2 light). Compose screens use ui/theme; these cover the window, splash and
+         framework dialogs (TimePickerDialog) before/outside Compose. Dark values: values-night/themes.xml. -->
+    <color name="theme_background">#FBF8FF</color>
+    <color name="theme_primary">#3F51B5</color>
+
+    <style name="Theme.ShortsHunter" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/theme_background</item>
+        <item name="android:colorPrimary">@color/theme_primary</item>
+        <item name="android:colorAccent">@color/theme_primary</item>
+        <!-- Edge-to-edge: transparent system bars, dark icons on the light background. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <!-- Android 12+ splash: adaptive launcher icon on the background token. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/theme_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@mipmap/ic_launcher</item>
+    </style>
+</resources>
