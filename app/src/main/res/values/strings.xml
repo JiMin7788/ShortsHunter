@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name" translatable="false">ShortsHunter</string>
     <string name="a11y_service_label">ShortsHunter Detection</string>
-    <string name="a11y_service_description">Reads the screen structure of YouTube and Instagram, and which app is open (such as TikTok), only to detect when you\'re watching short-form videos. Screen content is never stored or sent off your device, and the app never performs actions in other apps.</string>
+    <string name="a11y_service_description">Reads the screen structure of YouTube and Instagram, and which apps are on screen (for example TikTok, or a video in picture-in-picture), only to detect when you\'re watching short-form videos. Screen content is never stored or sent off your device, and the app never performs actions in other apps.</string>
 </resources>

@@ -2,8 +2,10 @@
 
 Draft answers for Play Console > App content > **Accessibility API** declaration, plus the in-app prominent
 disclosure text. Not legal advice; Google's review is the final word. Sources at the bottom (accessed 2026-10-21).
-v1 changes: TikTok-family apps are detected from the open app's package name only (D9); the disclosure, the service
-description and the video shot list cover TikTok; the disclosure is shown in 5 languages.
+v1 changes: TikTok-family apps are detected from the package name only (D9); the disclosure, the service
+description and the video shot list cover TikTok; the disclosure is shown in 5 languages. FIX2 (FY1, FY5): the
+service reads the on-screen window list, and the disclosure and service description now say "which apps are on
+screen" (incl. picture-in-picture).
 
 ## 1. Classification
 
@@ -24,26 +26,28 @@ description and the video shot list cover TikTok; the disclosure is shown in 5 l
 > another app is showing — UsageStats only reports the foreground package, which cannot distinguish Shorts from
 > regular YouTube videos or Reels from the Instagram feed. The AccessibilityService is therefore the only way to read
 > the view structure (resource IDs) of YouTube/Instagram windows and classify them. TikTok-family apps (TikTok,
-> TikTok Lite, Douyin) are short-form end to end, so for them only the package name of the open app is used; their
-> screen content is not read. The service is read-only, never acts on other apps, processes everything on-device
+> TikTok Lite, Douyin) are short-form end to end, so for them only the package name of the windows on screen is used;
+> their screen content is not read. The service is read-only, never acts on other apps, processes everything on-device
 > only, does not store screen content, and the app has no internet permission. The service also hosts the warning
 > overlay (`TYPE_ACCESSIBILITY_OVERLAY`), which never blocks touches outside its own card.
 
 Why events from all packages are received (D4): window-change events from other apps (launcher, messenger) are the
-only signal that the user has left the short-form video. For non-target apps only the package name is looked at
-(target app? keyboard? system UI?); their content is never classified or read. Floating windows of other apps (chat
+only signal that the user has left the short-form video. The service lists the on-screen windows
+(`flagRetrieveInteractiveWindows`); for other apps it looks only at each window's type, picture-in-picture flag and
+package name (target app? keyboard? system UI?), never at their content. Floating windows of other apps (chat
 heads, edge panels) are filtered so they do not count as leaving (M16 `GoneFilter`).
 
 Window list (FIX2, FY1; `flagRetrieveInteractiveWindows` in `res/xml/accessibility_service_config.xml`): to tell
 whether a target app's Shorts window is actually visible, the service reads the list of on-screen windows
 (`getWindows()`). For every window it looks only at the window type, the package and whether it is in
-picture-in-picture. The view structure is read only for full-screen application windows of an enabled target app, and
-only to classify Shorts/Reels, exactly as before. A Short in picture-in-picture counts as "left" (the user pressed Home
-or switched away). A dialog or sheet of the same target app over a full-screen Short does not count as leaving. Other
-apps' windows are never read beyond type, package and PiP flag, and nothing from the window list is stored or sent.
-The in-app disclosure ("what it reads: the screen structure of the YouTube and Instagram apps … For TikTok, only which
-app is open is used"; "the fact that you switched to another app is used only to know that you've left") already covers
-this, so its text is unchanged.
+picture-in-picture. The view structure is read only for application windows of an enabled target app that are not in
+picture-in-picture, and only to classify Shorts/Reels, exactly as before. A Short in picture-in-picture counts as
+"left" (the user pressed Home or switched away; L-R1); a freeform / pop-up window is a deliberate choice and counts
+as watching. A dialog or sheet of the same target app over a Short does not count as leaving. Other apps' windows
+are never read beyond type, package and PiP flag, and nothing from the window list is stored or sent. FY5 widened
+the in-app disclosure and the service description to match (§4): "For other apps, including TikTok, only which apps
+are on screen (and whether one is in picture-in-picture) is used" and "Which other apps are on screen … is used only
+to know that you've 'left the short-form video'".
 
 Scope in code: target packages are fixed in `detect/TargetApps.kt` — `com.google.android.youtube`,
 `com.instagram.android`, and the TikTok family `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`,
@@ -56,7 +60,7 @@ toggle in Settings (TikTok on by default).
 |---|---|
 | Is the app an accessibility tool (isAccessibilityTool)? | No |
 | Why does your app use the AccessibilityService API? | **App functionality** only. (Not analytics, developer communications, fraud prevention, advertising/marketing, personalization, or account management.) |
-| Does the app collect or share personal or sensitive user data via accessibility capabilities? | **No.** Screen structure (YouTube/Instagram), the open app's package name (TikTok family, "left" signal) and the on-screen window list (type, package, picture-in-picture state) are processed transiently on-device and never leave the device; there is no INTERNET permission. ("Collect" in Play's data definitions means transmitting off the device [S3].) The v1 statistics are counts per day, stored only on the device, with no package names or screen content (D10). Debug dump mode exists only in debug builds (D7, `BuildConfig.DEBUG`); the release build has no dump path or toggle, so screen structure is never stored or transmitted. |
+| Does the app collect or share personal or sensitive user data via accessibility capabilities? | **No.** Screen structure (YouTube/Instagram) and the on-screen window list (each window's type, picture-in-picture flag and package name: TikTok family, "left" signal) are processed transiently on-device and never leave the device; there is no INTERNET permission. ("Collect" in Play's data definitions means transmitting off the device [S3].) The v1 statistics are counts per day, stored only on the device, with no package names or screen content (D10). Debug dump mode exists only in debug builds (D7, `BuildConfig.DEBUG`); the release build has no dump path or toggle, so screen structure is never stored or transmitted. |
 | Data categories (only if Yes) | n/a |
 | Video link | `<VIDEO_URL>` — see §5 for the required shot list |
 
@@ -89,7 +93,7 @@ About accessibility access
 ShortsHunter uses an Android accessibility service.
 
 [onb_a11y_read]
-• What it reads: the screen structure of the YouTube and Instagram apps (the types and IDs of on-screen elements). For TikTok, only which app is open is used.
+• What it reads: the screen structure of the YouTube and Instagram apps (the types and IDs of on-screen elements). For other apps, including TikTok, only which apps are on screen (and whether one is in picture-in-picture) is used.
 
 [onb_a11y_why]
 • Why: to detect Shorts and Reels on the screen you're viewing right now, or that TikTok is open, so it can show a warning (vibration, warning pop-up, siren).
@@ -101,7 +105,7 @@ ShortsHunter uses an Android accessibility service.
 • No actions in other apps: it only reads the screen. It never taps or moves anything in other apps on your behalf.
 
 [onb_a11y_other_apps]
-• The fact that you switched to another app is used only to know that you've "left the short-form video".
+• Which other apps are on screen (for example after you switch apps, or when a video shrinks to picture-in-picture) is used only to know that you've "left the short-form video".
 
 [onb_a11y_debug_dump] (debug builds only)
 The screen structure, including on-screen text, is written to a file on your device and to the debug log only if you turn on the developer option "Debug screen-structure dump" yourself. It's off by default.
@@ -132,7 +136,7 @@ Turn on the accessibility service to continue.
 ShortsHunter Detection
 
 [a11y_service_description] (Android Accessibility settings)
-Reads the screen structure of YouTube and Instagram, and which app is open (such as TikTok), only to detect when you're watching short-form videos. Screen content is never stored or sent off your device, and the app never performs actions in other apps.
+Reads the screen structure of YouTube and Instagram, and which apps are on screen (for example TikTok, or a video in picture-in-picture), only to detect when you're watching short-form videos. Screen content is never stored or sent off your device, and the app never performs actions in other apps.
 ```
 
 ### 4.2 Korean (`values-ko/`)
@@ -145,7 +149,7 @@ Reads the screen structure of YouTube and Instagram, and which app is open (such
 ShortsHunter는 Android 접근성 서비스를 사용합니다.
 
 [onb_a11y_read]
-• 읽는 정보: YouTube와 Instagram 앱의 화면 구조(화면 요소의 종류와 ID). TikTok은 어떤 앱이 열려 있는지만 사용합니다.
+• 읽는 정보: YouTube와 Instagram 앱의 화면 구조(화면 요소의 종류와 ID). TikTok을 포함한 다른 앱은 화면에 어떤 앱이 있는지(그리고 PIP 모드인지)만 사용합니다.
 
 [onb_a11y_why]
 • 이유: 지금 보고 있는 화면이 쇼츠·릴스인지, 또는 TikTok이 열려 있는지 판별해 경고(진동·경고창·사이렌)를 띄우기 위해서입니다.
@@ -157,7 +161,7 @@ ShortsHunter는 Android 접근성 서비스를 사용합니다.
 • 다른 앱을 조작하지 않음: 화면을 읽기만 하며, 다른 앱을 대신 누르거나 움직이지 않습니다.
 
 [onb_a11y_other_apps]
-• 다른 앱으로 이동했다는 사실은 "숏폼을 벗어남"을 알기 위해서만 사용합니다.
+• 화면에 어떤 다른 앱이 있는지(예: 앱을 전환했을 때, 동영상이 PIP 모드로 작아졌을 때)는 "숏폼을 벗어남"을 알기 위해서만 사용합니다.
 
 [onb_a11y_debug_dump] (debug builds only)
 개발용 디버그 덤프 모드를 직접 켠 경우에만, 화면에 보이는 텍스트를 포함한 화면 구조를 기기 내부 파일과 디버그 로그에 기록합니다. 기본값은 꺼짐입니다.
@@ -188,7 +192,7 @@ ShortsHunter는 Android 접근성 서비스를 사용합니다.
 ShortsHunter 감지
 
 [a11y_service_description] (Android Accessibility settings)
-YouTube·Instagram의 화면 구조와 현재 열린 앱(TikTok 등)만 확인해 숏폼 시청 여부를 판별합니다. 화면 내용은 저장하거나 기기 밖으로 전송하지 않으며, 다른 앱을 조작하지 않습니다.
+YouTube·Instagram의 화면 구조와 화면에 어떤 앱이 있는지(예: TikTok, PIP 모드로 재생 중인 동영상)만 확인해 숏폼 시청 여부를 판별합니다. 화면 내용은 저장하거나 기기 밖으로 전송하지 않으며, 다른 앱을 조작하지 않습니다.
 ```
 
 ### 4.3 Japanese (`values-ja/`)
@@ -201,7 +205,7 @@ YouTube·Instagram의 화면 구조와 현재 열린 앱(TikTok 등)만 확인�
 ShortsHunter は Android のユーザー補助サービスを使用します。
 
 [onb_a11y_read]
-• 読み取る情報：YouTube アプリと Instagram アプリの画面構造（画面上の要素の種類と ID）。TikTok については、どのアプリが開いているかだけを使います。
+• 読み取る情報：YouTube アプリと Instagram アプリの画面構造（画面上の要素の種類と ID）。TikTok を含むその他のアプリについては、画面にどのアプリが表示されているか（とピクチャー イン ピクチャーかどうか）だけを使います。
 
 [onb_a11y_why]
 • 目的：今見ている画面のショートやリール、または TikTok が開いていることを検出して、警告（バイブレーション、警告ポップアップ、サイレン）を出すためです。
@@ -213,7 +217,7 @@ ShortsHunter は Android のユーザー補助サービスを使用します。
 • 他のアプリを操作しません：画面を読み取るだけで、あなたの代わりに他のアプリをタップしたり動かしたりすることはありません。
 
 [onb_a11y_other_apps]
-• 別のアプリに切り替えたという事実は、「ショート動画から離れた」ことを知るためだけに使います。
+• 画面にほかのどのアプリが表示されているか（アプリを切り替えたときや、動画がピクチャー イン ピクチャーで小さくなったときなど）は、「ショート動画から離れた」ことを知るためだけに使います。
 
 [onb_a11y_debug_dump] (debug builds only)
 開発者向けオプション「画面構造のデバッグダンプ」を自分でオンにした場合にのみ、画面上のテキストを含む画面構造が端末内のファイルとデバッグログに書き込まれます。デフォルトではオフです。
@@ -244,7 +248,7 @@ ShortsHunter は Android のユーザー補助サービスを使用します。
 ShortsHunter 検出
 
 [a11y_service_description] (Android Accessibility settings)
-ショート動画を見ているかどうかを検出するためだけに、YouTube と Instagram の画面構造と、開いているアプリ（TikTok など）を読み取ります。画面の内容が保存されたり端末の外に送信されたりすることはなく、他のアプリを操作することもありません。
+ショート動画を見ているかどうかを検出するためだけに、YouTube と Instagram の画面構造と、画面に表示されているアプリ（TikTok や、ピクチャー イン ピクチャーで再生中の動画など）を読み取ります。画面の内容が保存されたり端末の外に送信されたりすることはなく、他のアプリを操作することもありません。
 ```
 
 ### 4.4 Chinese, Simplified (`values-b+zh+Hans/`)
@@ -257,7 +261,7 @@ ShortsHunter 検出
 ShortsHunter 使用 Android 无障碍服务。
 
 [onb_a11y_read]
-• 读取的信息：YouTube 和 Instagram 应用的屏幕结构（屏幕元素的类型和 ID）。对于 TikTok（抖音），只会用到当前打开的是哪个应用。
+• 读取的信息：YouTube 和 Instagram 应用的屏幕结构（屏幕元素的类型和 ID）。对于包括 TikTok（抖音）在内的其他应用，只会用到屏幕上有哪些应用（以及是否有应用处于画中画模式）。
 
 [onb_a11y_why]
 • 原因：为了检测你当前正在看的屏幕是否为 Shorts 或 Reels，或者 TikTok（抖音）是否已打开，以便发出警告（振动、警告弹窗、警报）。
@@ -269,7 +273,7 @@ ShortsHunter 使用 Android 无障碍服务。
 • 不操作其他应用：只读取屏幕，绝不会代替你在其他应用中点按或移动任何内容。
 
 [onb_a11y_other_apps]
-• 你切换到其他应用这一事实，仅用于判断你已“离开短视频”。
+• 屏幕上有哪些其他应用（例如你切换应用后，或视频缩小为画中画时），仅用于判断你已“离开短视频”。
 
 [onb_a11y_debug_dump] (debug builds only)
 只有在你自己开启开发者选项“屏幕结构调试转储”时，屏幕结构（包括屏幕上的文字）才会写入设备上的文件和调试日志。该选项默认关闭。
@@ -300,7 +304,7 @@ ShortsHunter 使用 Android 无障碍服务。
 ShortsHunter 检测
 
 [a11y_service_description] (Android Accessibility settings)
-仅为检测你是否在看短视频，读取 YouTube 和 Instagram 的屏幕结构，以及当前打开的是哪个应用，例如 TikTok（抖音）。屏幕内容绝不会被存储或发送到设备之外，本应用也绝不会在其他应用中执行任何操作。
+仅为检测你是否在看短视频，读取 YouTube 和 Instagram 的屏幕结构，以及屏幕上有哪些应用，例如 TikTok（抖音）或以画中画模式播放的视频。屏幕内容绝不会被存储或发送到设备之外，本应用也绝不会在其他应用中执行任何操作。
 ```
 
 ### 4.5 Chinese, Traditional (`values-b+zh+Hant/`)
@@ -313,7 +317,7 @@ ShortsHunter 检测
 ShortsHunter 會使用 Android 無障礙服務。
 
 [onb_a11y_read]
-• 讀取的資訊：YouTube 和 Instagram 應用程式的畫面結構（畫面元素的類型和 ID）。至於 TikTok，只會用到目前開啟的是哪個應用程式。
+• 讀取的資訊：YouTube 和 Instagram 應用程式的畫面結構（畫面元素的類型和 ID）。至於包括 TikTok 在內的其他應用程式，只會用到畫面上有哪些應用程式（以及是否有應用程式處於子母畫面）。
 
 [onb_a11y_why]
 • 原因：為了偵測你目前正在看的畫面是否為 Shorts 或 Reels，或者 TikTok 是否已開啟，以便發出警告（震動、警告彈出視窗、警報）。
@@ -325,7 +329,7 @@ ShortsHunter 會使用 Android 無障礙服務。
 • 不操作其他應用程式：只讀取畫面，絕不會代替你在其他應用程式中輕觸或移動任何內容。
 
 [onb_a11y_other_apps]
-• 你切換到其他應用程式這件事，只會用來判斷你已「離開短影音」。
+• 畫面上有哪些其他應用程式（例如你切換應用程式後，或影片縮小成子母畫面時），只會用來判斷你已「離開短影音」。
 
 [onb_a11y_debug_dump] (debug builds only)
 只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構（包括畫面上的文字）才會寫入裝置上的檔案和偵錯記錄。此選項預設為關閉。
@@ -356,13 +360,13 @@ ShortsHunter 會使用 Android 無障礙服務。
 ShortsHunter 偵測
 
 [a11y_service_description] (Android Accessibility settings)
-僅為偵測你是否在看短影音，讀取 YouTube 和 Instagram 的畫面結構，以及目前開啟的是哪個應用程式（例如 TikTok）。畫面內容絕不會被儲存或傳送到裝置之外，本應用程式也絕不會在其他應用程式中執行任何操作。
+僅為偵測你是否在看短影音，讀取 YouTube 和 Instagram 的畫面結構，以及畫面上有哪些應用程式（例如 TikTok，或以子母畫面播放的影片）。畫面內容絕不會被儲存或傳送到裝置之外，本應用程式也絕不會在其他應用程式中執行任何操作。
 ```
 
 <!-- DISCLOSURE:END -->
 
 The service description (`a11y_service_description`, shown by Android in Accessibility settings) is aligned with the
-disclosure (reads structure / which app is open only, does not store or transmit, does not operate other apps). The
+disclosure (reads structure / which apps are on screen only, does not store or transmit, does not operate other apps). The
 service description alone does not satisfy the disclosure requirement; the in-app screen above is still needed. [S1]
 
 ## 5. Declaration video shot list [S1]
@@ -377,8 +381,8 @@ Record on a real device, ≤ ~1–2 min, app language English (add Korean captio
 5. Core feature: open YouTube → Shorts → vibration + "Caught you watching Shorts!" overlay → siren → walk to stop it
    (or show the step counter progress). Caption: "Accessibility is used only to recognise the Shorts screen; no
    actions are performed."
-6. Open TikTok → the same warning starts. Caption: "For TikTok only the open app's package name is used; its screen
-   content is not read."
+6. Open TikTok → the same warning starts. Caption: "For TikTok and other apps only which apps are on screen is used;
+   their screen content is not read." Then press Home while a Short plays in picture-in-picture → the warning stops.
 7. Show a regular YouTube video and the Instagram feed → no alert (demonstrates narrow scope).
 8. Settings → "What to detect": the per-app toggles (YouTube Shorts, Instagram Reels, TikTok).
 
