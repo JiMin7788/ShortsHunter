@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hero: protection status -->
+    <string name="home_hero_protected_title">保護中</string>
+    <string name="home_hero_protected_body">正在監測 %1$s</string>
+    <string name="home_hero_off_title">保護已關閉</string>
+    <string name="home_hero_off_body">無障礙服務已關閉，因此不會偵測任何內容。輕觸即可開啟無障礙設定。</string>
+    <string name="home_hero_no_targets_title">沒有要監測的應用程式</string>
+    <string name="home_hero_no_targets_body">所有應用程式都已關閉。輕觸即可前往設定選擇應用程式。</string>
+    <string name="home_hero_warning_title">警告中</string>
+    <string name="home_hero_warning_body">現在離開短影音，警報就不會響。</string>
+    <string name="home_hero_allowed_title">正在使用自由時間</string>
+    <string name="home_hero_allowed_body">你正在使用今天的自由時間。用完後，會照常開始警告和警報。</string>
+    <string name="home_hero_siren_title">警報鳴響中</string>
+    <plurals name="home_hero_siren_body">
+        <item quantity="other">還剩%1$d步</item>
+    </plurals>
+    <string name="home_app_shorts">Shorts</string>
+    <string name="home_app_reels">Reels</string>
+    <string name="home_app_tiktok">TikTok</string>
+
+    <!-- Setup problems -->
+    <string name="home_problem_activity_label">體能活動權限</string>
+    <string name="home_problem_activity_value">未允許 — 無法計算步數，因此警報無法啟動。輕觸即可允許。</string>
+    <string name="home_problem_battery_label">電池最佳化</string>
+    <string name="home_problem_battery_value">未設為例外 — 手機可能會在背景停止偵測。輕觸即可變更。</string>
+
+    <!-- Today -->
+    <string name="home_today_header">今天</string>
+    <string name="home_tile_free_time_left">剩餘自由時間</string>
+    <string name="home_tile_emergency_today">已用緊急解鎖</string>
+    <plurals name="home_streak_value">
+        <item quantity="other">🔥 連續%1$d天</item>
+    </plurals>
+    <string name="home_streak_label">沒有警報和緊急解鎖的連續天數</string>
+
+    <!-- Navigation -->
+    <string name="home_nav_stats">統計</string>
+    <string name="home_nav_settings">設定</string>
+</resources>

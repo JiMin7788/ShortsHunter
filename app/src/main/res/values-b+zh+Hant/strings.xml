@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_service_label">ShortsHunter 偵測</string>
+    <string name="a11y_service_description">僅為偵測你是否在看短影音，讀取 YouTube 和 Instagram 的畫面結構，以及目前開啟的是哪個應用程式（例如 TikTok）。畫面內容絕不會被儲存或傳送到裝置之外，本應用程式也絕不會在其他應用程式中執行任何操作。</string>
+</resources>

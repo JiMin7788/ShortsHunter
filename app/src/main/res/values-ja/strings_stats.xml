@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">統計</string>
+    <string name="stats_week_header">過去7日間</string>
+    <string name="stats_chart_title">1日の視聴時間</string>
+    <string name="stats_chart_description">過去7日間の視聴時間：%1$s</string>
+    <string name="stats_chart_day">%1$s：%2$s</string>
+    <string name="stats_empty">まだ統計はありません。ShortsHunter がショート動画を検出すると、視聴時間や我慢できた回数がここに表示されます。</string>
+
+    <string name="stats_tile_watch_time">視聴時間</string>
+    <plurals name="stats_tile_sessions">
+        <item quantity="other">ショート動画の視聴回数</item>
+    </plurals>
+    <plurals name="stats_tile_resisted">
+        <item quantity="other">我慢できた回数</item>
+    </plurals>
+    <plurals name="stats_tile_sirens">
+        <item quantity="other">サイレン回数</item>
+    </plurals>
+    <plurals name="stats_tile_steps">
+        <item quantity="other">歩いた歩数</item>
+    </plurals>
+    <plurals name="stats_tile_emergency">
+        <item quantity="other">緊急解除回数</item>
+    </plurals>
+
+    <string name="stats_streak_header">連続記録</string>
+    <string name="stats_streak_current">現在の連続記録</string>
+    <string name="stats_streak_best">最高の連続記録</string>
+    <plurals name="stats_streak_days">
+        <item quantity="other">%1$d日</item>
+    </plurals>
+    <string name="stats_streak_caption">サイレンも緊急解除もなかった日が、連続記録としてカウントされます。</string>
+</resources>

@@ -1,0 +1,204 @@
+# M18 Agent Report — attempt 1
+
+Branch: `wave7/M18` · Goals served: G3 (localization 100 %, glossary), G7 (release docs v1 in 5 languages),
+G2 (copy consistency: in-app disclosure = declaration, store copy = app behavior)
+
+## Files changed
+`res/` = `app/src/main/res/`.
+- `res/values-ja/`, `res/values-b+zh+Hans/`, `res/values-b+zh+Hant/` (new) — one file per default string file
+  (`strings.xml`, `strings_components.xml`, `strings_home.xml`, `strings_onboarding.xml`, `strings_overlay.xml`,
+  `strings_settings.xml`, `strings_stats.xml`): same names, same key order, same placeholders, `<plurals>` with `other`
+  only, no `translatable="false"` keys. 153 keys per locale.
+- `docs/release/privacy_policy_en.md`, `privacy_policy_ko.md` — v1: Android table (screen structure YouTube/Instagram,
+  package name for TikTok family + "left" signal, steps only as a daily total, settings, emergency log 30 days, daily
+  statistics 90 days + 3 streak numbers, call/screen state), free time adds no data, iOS section (Screen Time, opaque
+  tokens, threshold events, pedometer, App Group storage, local notifications, own iPhone backup), retention, permissions
+  per platform. Korean stays the primary text.
+- `docs/release/privacy_policy_ja.md`, `privacy_policy_zh-Hans.md`, `privacy_policy_zh-Hant.md` (new) — translations.
+- `docs/release/play_listing_draft.md` — now "Store listing draft (v1)": Google Play listing per locale (ko default,
+  en, ja, zh-CN, zh-TW: title, short, keywords/tags, full description), App Store listing per locale (name, subtitle,
+  keywords, description; iOS described as app-level per D11), App Store notes (App Privacy "Data Not Collected",
+  age rating, review notes, China ICP), category, content rating, Data safety (with "why the v1 stats don't count"),
+  other App content items.
+- `docs/release/accessibility_declaration.md` — v1: TikTok family by package name only (justification, Play answers,
+  resubmission note), §4 disclosure verbatim from the resources in all 5 locales (generated, script-checked), service
+  label/description, screen order and gating, video shot list with the TikTok scene.
+- `docs/release/runtime_test_plan.md` — header points to §v1; MVP row O1 no longer lists TikTok as "No"; new §v1
+  (setup, M12-R1..R4, M14-1..7, M13-1..4, M16-1..8, M17-R1..R10, M18-1..5, iOS-1..14, v1 pass criteria).
+- `docs/release/closed_testing.md` — host all 5 policies, add listing translations, scope/risk lines for TikTok.
+- `docs/release/check_release_docs.py` (new) — re-runnable check for AC3/AC4/AC5 (overlay lengths, glossary audit,
+  listing limits, disclosure verbatim). Read-only, exit 1 on findings.
+- `CLAUDE_CODE_TODO.md` — one appended runtime item (M18 localization on device).
+- `docs/reports/M18_report.md` — this report.
+
+## Acceptance criteria → evidence
+| AC | Evidence | Status |
+|---|---|---|
+| AC1 `l10n_check.py --strict-identical` → 0 errors, 4 locales | `== l10n: 153 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings`. Extra script check: same key order per file as `values/` in all 4 locale dirs (28 files OK), every locale plural has exactly `other` | PASS |
+| AC2 lint 0 errors (MissingTranslation, ExtraTranslation, StringFormat*, MissingQuantity, Typos) | `local_verify.sh` → `lint: 0 errors, 7 warnings`; the 7 warnings are 2 `AndroidGradlePluginVersion` + 5 `GradleDependency` (unchanged from M17). New dirs were packaged (`app/build/intermediates/packaged_res/debug/packageDebugResources/values-ja`, `values-b+zh+Hans`, `values-b+zh+Hant`) | PASS |
+| AC3 glossary audit, no conflicting variants | `python docs/release/check_release_docs.py` → every 05 §5 column counted (table below), 0 variant hits, 0 wrong-script characters (zh-Hans has no Traditional-only and zh-Hant no Simplified-only characters from a 68-pair list) | PASS |
+| AC4 overlay limits ja/zh (title ≤ 16, body ≤ 24 with realistic numbers) | Longest per locale below; numbers = largest settings values (wait 30 s, 1000 steps, 3 emergency, 120 min) | PASS |
+| AC5 release docs per §2 exist and agree with the app | 5 privacy policies, 5 Play + 5 App Store listings (all limits OK, table below), declaration v1 (85/85 disclosure strings verbatim), Data safety rationale, runtime plan §v1; 16 claims spot-checked against code (table below) | PASS |
+| AC6 `local_verify.sh` green | Summary below | PASS |
+
+## Verify
+- `bash tools/verify/local_verify.sh` (Git Bash, after the last edit):
+  ```
+  == unit tests: 286/286 passed, 0 failures, 0 errors, 0 skipped
+  == lint: 0 errors, 7 warnings
+  == kotlin warnings: 0
+  BUILD SUCCESSFUL in 7s
+  ```
+  (286 = unchanged test count: M18 adds no Kotlin code.)
+- `python tools/verify/l10n_check.py --strict-identical` → `153 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings`
+- `bash tools/verify/design_audit.sh` → `== design audit: clean`
+- `python docs/release/check_release_docs.py` → `== release docs check: 0 findings`
+- Line endings: all new/changed files LF (`.gitattributes` `eol=lf`).
+
+### Key counts per locale
+| Dir | strings | plurals (items) | total |
+|---|---|---|---|
+| `values` (en) | 133 | 20 (40: one + other) | 153 |
+| `values-ko` | 133 | 20 (20: other) | 153 |
+| `values-ja` | 133 | 20 (20: other) | 153 |
+| `values-b+zh+Hans` | 133 | 20 (20: other) | 153 |
+| `values-b+zh+Hant` | 133 | 20 (20: other) | 153 |
+
+### Glossary audit (count in Android strings | in that locale's privacy policy)
+| Concept | ja | zh-Hans | zh-Hant |
+|---|---|---|---|
+| Shorts | ショート 8 \| 2 | Shorts 8 \| 2 | Shorts 8 \| 2 |
+| Reels | リール 5 \| 2 | Reels 5 \| 2 | Reels 5 \| 2 |
+| TikTok | TikTok 7 \| 3 | TikTok（抖音） 7 \| 1 | TikTok 7 \| 3 |
+| short-form video | ショート動画 8 \| 2 | 短视频 8 \| 2 | 短影音 8 \| 2 |
+| short-form session | ショート動画の視聴 1 \| 1 | 短视频观看 1 \| 1 | 短影音觀看 1 \| 1 |
+| warning | 警告 10 \| 6 | 警告 10 \| 5 | 警告 10 \| 5 |
+| siren | サイレン 24 \| 9 | 警报 25 \| 10 | 警報 25 \| 10 |
+| steps | 歩 22 \| 17 | 步 20 \| 12 | 步 20 \| 12 |
+| steps to unlock | 解除に必要な歩数 2 \| 1 | 解锁所需步数 2 \| 1 | 解鎖所需步數 2 \| 1 |
+| emergency unlock | 緊急解除 10 \| 6 | 紧急解锁 10 \| 6 | 緊急解鎖 10 \| 6 |
+| Sleep mode / bedtime | おやすみモード 2 \| 1 / 就寝時間 3 \| 2 | 睡眠模式 2 \| 1 / 就寝时间 3 \| 2 | 睡眠模式 2 \| 1 / 就寢時間 3 \| 2 |
+| free time | フリータイム 9 \| 8 | 自由时间 9 \| 8 | 自由時間 9 \| 8 |
+| resisted | 我慢できた 2 \| 1 | 忍住了 2 \| 1 | 忍住了 2 \| 1 |
+| streak | 連続記録 5 \| 4 | 连续天数 / 连续N天 6 \| 4 | 連續天數 / 連續N天 6 \| 4 |
+| watch time | 視聴時間 4 \| 3 | 观看时长 4 \| 3 | 觀看時間 4 \| 3 |
+| Stats | 統計 4 \| 8 | 统计 4 \| 8 | 統計 4 \| 8 |
+| Settings | 設定 17 \| 7 | 设置 18 \| 7 | 設定 20 \| 7 |
+| setup | セットアップ 1 \| 0 | 设置向导 1 \| 0 | 設定精靈 1 \| 0 |
+| accessibility service | ユーザー補助サービス 4 \| 3 | 无障碍服务 4 \| 3 | 無障礙服務 4 \| 3 |
+| Physical activity permission | 身体活動の権限 4 \| 1 | 身体活动权限 4 \| 1 | 體能活動權限 4 \| 1 |
+| battery optimization | 電池の最適化 5 \| 0 | 电池优化 5 \| 0 | 電池最佳化 5 \| 0 |
+| Screen Time (iOS) | スクリーンタイム 0 \| 4 | 屏幕使用时间 0 \| 4 | 螢幕使用時間 0 \| 4 |
+
+Variants checked (0 hits in strings): e.g. ja ショーツ / リールズ / 短尺動画 / セッション / ストリーク / 連続日数 / 自由時間 /
+バッテリーの最適化 / アクセシビリティ / 初期設定; zh-Hans 短影片 / 会话 / 警笛 / 解锁步数 / 连续记录 / 观看时间 / 设定 / 辅助功能 /
+体能活动 / 电池最佳化 / bare "TikTok" without （抖音）; zh-Hant 短視頻 / 連續紀錄 / 觀看時長 / 設置 / 協助工具 / 身體活動 /
+電池優化 / 就寝 (Simplified 寝). Two self-found variants were fixed before the final run: ja `home_streak_label` used
+連続日数 → "サイレンも緊急解除もない日が続いた日数"; zh-Hans "走完设定的步数" (设定 next to the Settings term 设置) → "走完指定的步数".
+Doc-only notes: zh-Hans policy lists "TikTok、TikTok Lite" and zh-Hant policy "抖音" as product names of the TikTok family
+(not the UI term). ja 警報 appears once, in `overlay_siren_title` ("🚨 ショート視聴警報 🚨" = "Shorts alert"), mirroring ko
+경보; it is not a ja glossary term (siren = サイレン is used everywhere else).
+
+### Overlay strings (largest realistic numbers substituted)
+| Locale | Longest title (≤ 16) | Longest body (≤ 24) |
+|---|---|---|
+| ja | 14 `overlay_warning_title` "ショート視聴、見つけました！" | 22 `overlay_steps_unavailable_body` "歩数計測には身体活動の権限を許可してください" |
+| zh-Hans | 15 `overlay_warning_title` "抓到你在看 Shorts 了！" | 17 `overlay_sleep_body` "Shorts 看够了，快去睡觉吧。" (siren steps "走路即可停止 · 还剩1000步" = 16) |
+| zh-Hant | 15 `overlay_warning_title` "抓到你在看 Shorts 了！" | 17 `overlay_sleep_body` "Shorts 看夠了，快去睡覺吧。" (siren steps 16) |
+| ko (reference) | 14 `overlay_steps_unavailable_title` | 23 `overlay_steps_unavailable_body` |
+
+Other ja bodies: siren steps "歩くと止まります · あと1000歩" 18, free time "今日の残りフリータイム：120分" 16, warning "30秒以内に離れてください" 13,
+emergency "緊急解除（残り3回）" 10.
+
+### Store listing limits (Python: code points; App Store keywords in UTF-8 bytes)
+| Locale | Play title / short / full | App Store name / subtitle / keywords (bytes) / description |
+|---|---|---|
+| ko | 21/30 · 54/80 · 1314/4000 | 21/30 · 14/30 · 92/100 · 901 |
+| en | 27/30 · 80/80 · 2456/4000 | 27/30 · 29/30 · 85/100 · 1645 |
+| ja | 25/30 · 53/80 · 1378/4000 | 25/30 · 14/30 · 100/100 · 907 |
+| zh-Hans | 20/30 · 52/80 · 1124/4000 | 20/30 · 12/30 · 86/100 · 745 |
+| zh-Hant | 20/30 · 52/80 · 1119/4000 | 20/30 · 12/30 · 86/100 · 763 |
+
+### Release-doc claims spot-checked against code (AC5)
+| # | Claim (doc) | Code evidence | OK |
+|---|---|---|---|
+| 1 | No internet permission (policy §1, Data safety) | `AndroidManifest.xml`: only `VIBRATE`, `ACTIVITY_RECOGNITION` | yes |
+| 2 | TikTok family recognized from the package name alone, screen content not read (policy §2, declaration §2-3) | `detect/ShortFormClassifier.kt:27` `if (rule.wholeApp) return true` before any node is visited; `ShortFormRules.WHOLE_APP`; no dump for whole-app packages (`ShortsHunterService.kt:232`) | yes |
+| 3 | TikTok family = TikTok, TikTok Lite, Douyin… (5 packages) | `detect/TargetApps.kt` `TIKTOK` (musically, trill, musically.go, aweme, aweme.lite) | yes |
+| 4 | Stats = per local date: sessions, resisted, sirens, steps walked, emergency unlocks, watch time; no package names | `stats/DailyStats.kt` (fields + KDoc "no package names, no screen content") | yes |
+| 5 | Stats kept 90 days, deleted automatically | `StatsMath.KEEP_DAYS = 90`; `apply` keeps `oldest..today + MAX_FUTURE_DAYS` | yes |
+| 6 | Three streak numbers (first day, last unclean day, best streak) | `StatsRepository` keys `first_day`, `last_unclean_day`, `best_streak` (lines 215-218) | yes |
+| 7 | Emergency log 30 days | `settings/EmergencyLog.kt` `prune(..., keepDays = 30)` | yes |
+| 8 | Excluded from cloud backup and device transfer | Manifest `allowBackup="false"`, `fullBackupContent="false"`; `xml/data_extraction_rules.xml` excludes every domain | yes |
+| 9 | Store builds cannot record screen content; dump toggle only in developer builds | `ShortsHunterService.kt:232` `BuildConfig.DEBUG && s.debugDump`; `SettingsScreen.kt:221` developer section `if (BuildConfig.DEBUG)`; onboarding debug line `if (BuildConfig.DEBUG)` | yes |
+| 10 | Free time 0-120 min, vibration 0-10, steps 10-1000, wait 0-30 s | `settings/AppSettings.kt` ranges (lines 61-67) | yes |
+| 11 | 3 emergency unlocks/day, then 30 min strict | `AlertConfig.emergencyDailyLimit = 3`, `strictWindowMs = 30 min` | yes |
+| 12 | Preview 3 s | `effects/AlertPreview.kt` `PREVIEW_MS = 3_000L` | yes |
+| 13 | Sleep mode default 23:00-07:00 | `AppSettings` `sleepStartMinute = 23 * 60`, `sleepEndMinute = 7 * 60` | yes |
+| 14 | Language row only on Android 13+ | `SettingsScreen.kt:190` `SDK_INT >= TIRAMISU` | yes |
+| 15 | Keyboard package read only to ignore keyboards, not stored (policy §2) | `ShortsHunterService.currentImePackage()` (read per event, passed to `GoneFilter`) | yes |
+| 16 | iOS: "Data Not Collected", iOS 17.4+, grant 10 min default, warning 1 min before only for free time ≥ 2 min | `wave5/M15`: `ios/Resources/PrivacyInfo.xcprivacy` (no collected types, no tracking), `project.yml` 17.4, `HunterSettings.unlockGrantMin = 10`, `ThresholdPlan.warningTime` (> 1 min) | yes |
+
+## Translation decisions
+- Voice (05 §4): ja です/ます, friendly, playful in overlays ("ショート視聴、見つけました！"); zh 你, short sentences
+  ("抓到你在看 Shorts 了！").
+- Android system terms as the platform shows them: ja ユーザー補助 / 身体活動 / 電池の最適化 / 「最適化しない」（「制限なし」）;
+  zh-Hans 无障碍 / 身体活动 / 电池优化 / “不优化”（“无限制”）; zh-Hant 無障礙 / 體能活動 / 電池最佳化 / 「不要最佳化」（「無限制」）.
+  Tap = タップ / 点按 / 輕觸; app = アプリ / 应用 / 應用程式; screen = 画面 / 屏幕 / 畫面 (display "螢幕" for screen off).
+- Typography: half-width space between Latin words and CJK (Google style: "TikTok を", "ShortsHunter 检测"), none between
+  digits and counters in UI strings ("あと1000歩", "还剩1000步") to keep overlays short; quotes 「」 (ja, zh-Hant) and “” (zh-Hans).
+- The service label (`a11y_service_label`) and the developer option name are quoted identically in the consent hint
+  and the debug-dump line of each locale.
+- `settings_language_current` = 日本語 / 简体中文 / 繁體中文 (each language's own name).
+- zh-Hans uses "TikTok（抖音）" everywhere the app names TikTok (glossary); the service description avoids nested
+  parentheses ("例如 TikTok（抖音）").
+- "default" in ja = デフォルト (as in `settings_language_system`), not 初期設定, which would collide with setup.
+- Disclosure (`onb_a11y_*`, `a11y_service_description`): every statement translated one-to-one (what is read incl. the
+  TikTok sentence, why, not stored/sent + no internet permission, no actions, other-app signal "left the short-form
+  video", consent hint incl. non-consent consequence and "come back at any time", debug-dump opt-in, default off).
+
+## Design system checklist (04 §8, items that apply)
+- No code or layout change. Overlay copy respects the CJK limits (§8 overlay text); `design_audit.sh` clean.
+
+## Localization checklist (05 §2-§3)
+- Keys added: ja / zh-Hans / zh-Hant for all 153 translatable keys (en + ko unchanged).
+- Positional placeholders identical per key; plurals `other` only; durations via `duration_hm` / `duration_m`
+  (ja "%1$d時間%2$d分", zh "%1$d小时%2$d分钟" / "%1$d小時%2$d分鐘"); no sentence concatenation added.
+- `locales_config.xml` already lists en, ko, ja, zh-Hans, zh-Hant (unchanged, Lead-owned).
+
+## Unverified / runtime-only (also logged in CLAUDE_CODE_TODO.md)
+- How the translations render on a device (clipping at large font sizes, per-app language switch, zh-TW/zh-HK vs
+  zh-CN/zh-SG resolution, ICU list formatting, localized dates/weekdays): runtime plan §v1.6 M18-1..M18-5 and the new
+  TODO item.
+- iOS rows (§v1.7) need a Mac build and an iPhone.
+
+## Runtime plan rows (for docs/release/runtime_test_plan.md §v1)
+- Added directly (M18 owns the file): §v1.6 M18-1 (all screens per locale, language row names), M18-2 (overlay cards
+  with max numbers), M18-3 (locale resolution zh-TW/HK/CN/SG, ja, fallback en), M18-4 (list formatting, weekday labels,
+  dates, durations), M18-5 (disclosure + Accessibility-settings label per locale). §v1 also carries every row of the
+  M12-M17 reports (IDs kept) and the 14 iOS rows of the M15 report.
+
+## Open questions / assumptions
+1. **en/ko `onb_activity_body` vs v1 stats (for the Lead, en/ko owner):** it says "Your steps are never stored or sent
+   anywhere" / "걸음 기록은 저장하거나 전송하지 않아요", but since D10 the app stores a daily "steps walked" count on the
+   device. I translated it faithfully (ja/zh say the same). Suggested en: "Your steps never leave your phone. Only a
+   daily step count is kept for your stats." The privacy policies describe the real behavior (steps only as a daily
+   total, on device).
+2. **iOS String Catalog alignment (follow-up):** the catalog is not in this worktree. Wording to mirror there: ja
+   ショート / リール / フリータイム / 我慢できた / 連続記録 / ショート動画の視聴回数; zh-Hans "TikTok（抖音）", 警报 for siren;
+   overlay/shield titles as in `strings_overlay.xml`.
+3. `CLAUDE_CODE_TODO.md` "iOS (Mac required)" exists only on `wave5/M15` (not merged yet). Runtime plan §v1.7 points to
+   it by name and copies the 14 iOS rows from the M15 report, so it stays valid after the merge.
+4. App Store keywords contain no third-party trademarks (Apple 2.3.7), so "tiktok", "youtube", "instagram", "reels"
+   are left out; Play has no keyword field. Human decision if broader keywords are wanted.
+5. `docs/release/check_release_docs.py` sits in my owned folder; the Lead may move it to `tools/verify/` for FINAL_V1.
+6. App Store/Play copy uses "ShortsHunter - Shorts Siren" (en) / "ShortsHunter - 쇼츠 경보기" (ko, kept from M10) as titles;
+   trademark wording still marked `<REVIEW>` for the human.
+7. Store copy in zh uses Google-style spaces around numbers ("100 步"); UI strings do not (overlay limits). Purely
+   stylistic.
+
+## blocked_by
+- none
+
+## contract_change_request
+- none

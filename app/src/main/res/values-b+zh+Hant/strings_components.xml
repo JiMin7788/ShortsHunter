@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="components_back">返回</string>
+    <string name="components_decrease_description">減少</string>
+    <string name="components_increase_description">增加</string>
+
+    <string name="duration_hm">%1$d小時%2$d分鐘</string>
+    <plurals name="duration_m">
+        <item quantity="other">%1$d分鐘</item>
+    </plurals>
+
+    <string name="components_preview_title">畫面標題</string>
+    <string name="components_preview_label">設定名稱</string>
+    <string name="components_preview_caption">設定的簡短說明</string>
+    <string name="components_preview_value">值</string>
+    <string name="components_preview_chart">最近7天的長條圖</string>
+</resources>

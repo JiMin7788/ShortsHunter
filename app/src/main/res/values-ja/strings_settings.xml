@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">設定</string>
+    <string name="settings_off">オフ</string>
+
+    <string name="settings_section_targets">検出する対象</string>
+    <string name="settings_youtube">YouTube ショート</string>
+    <string name="settings_instagram">Instagram リール</string>
+    <string name="settings_tiktok">TikTok</string>
+    <string name="settings_tiktok_caption">アプリ全体</string>
+
+    <string name="settings_section_free_time">フリータイム</string>
+    <string name="settings_free_time">1日のフリータイム</string>
+    <plurals name="settings_free_time_value">
+        <item quantity="other">%1$d分</item>
+    </plurals>
+    <plurals name="settings_free_time_caption">
+        <item quantity="other">毎日この時間までは、短いお知らせカードが出るだけでショート動画を見られます。使い切ると、いつもどおり警告とサイレンが始まります。緊急解除のあと%1$d分間は、フリータイムは適用されません。</item>
+    </plurals>
+
+    <string name="settings_section_warning">警告</string>
+    <string name="settings_vibration_count">バイブレーション</string>
+    <plurals name="settings_vibration_value">
+        <item quantity="other">%1$d回</item>
+    </plurals>
+    <string name="settings_warning_delay">サイレンまでの待ち時間</string>
+    <plurals name="settings_warning_delay_value">
+        <item quantity="other">%1$d秒</item>
+    </plurals>
+
+    <string name="settings_section_siren">サイレン</string>
+    <string name="settings_volume">サイレンの音量</string>
+    <string name="settings_volume_value">%1$d%%</string>
+    <plurals name="settings_preview">
+        <item quantity="other">%1$d秒間プレビュー</item>
+    </plurals>
+    <string name="settings_preview_stop">停止</string>
+    <string name="settings_preview_caption">上の設定でサイレンとバイブレーションを再生します。</string>
+    <string name="settings_preview_unavailable">警告やサイレンの作動中は使えません。</string>
+    <string name="settings_stop_on_exit">ショート動画を離れたらサイレンを止める</string>
+    <string name="settings_stop_on_exit_caption">オフの場合、歩き終えるまでサイレンは止まりません</string>
+
+    <string name="settings_section_unlock">解除</string>
+    <string name="settings_unlock_steps">解除に必要な歩数</string>
+    <plurals name="settings_unlock_steps_value">
+        <item quantity="other">%1$d歩</item>
+    </plurals>
+
+    <string name="settings_section_sleep">おやすみモード</string>
+    <string name="settings_sleep_enabled">おやすみモードを使う</string>
+    <string name="settings_sleep_caption">就寝時間中はバイブレーションと警告だけで、サイレンは鳴りません</string>
+    <string name="settings_sleep_start">開始時刻</string>
+    <string name="settings_sleep_end">終了時刻</string>
+
+    <string name="settings_section_emergency">緊急解除</string>
+    <plurals name="settings_emergency_today">
+        <item quantity="other">今日の使用：%1$d / %2$d回</item>
+    </plurals>
+    <string name="settings_emergency_history">過去30日間</string>
+    <string name="settings_emergency_empty">過去30日間に緊急解除はありません</string>
+
+    <string name="settings_section_language">言語</string>
+    <string name="settings_language">アプリの言語</string>
+    <string name="settings_language_current">日本語</string>
+    <string name="settings_language_system">システムのデフォルト（%1$s）</string>
+
+    <string name="settings_section_about">アプリについて</string>
+    <string name="settings_version">バージョン %1$s</string>
+    <string name="settings_offline">インターネット権限なし — すべてのデータはこの端末内にとどまります</string>
+    <string name="settings_rerun_onboarding">セットアップをもう一度行う</string>
+
+    <string name="settings_section_developer">開発者向け</string>
+    <string name="settings_debug_dump">画面構造のデバッグダンプ</string>
+    <string name="settings_debug_dump_caption">オンにすると、画面構造がアプリのファイルフォルダに保存されます。開発時のみ使用してください。</string>
+</resources>

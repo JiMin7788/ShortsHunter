@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hero: protection status -->
+    <string name="home_hero_protected_title">保護中</string>
+    <string name="home_hero_protected_body">%1$s を見張っています</string>
+    <string name="home_hero_off_title">保護はオフです</string>
+    <string name="home_hero_off_body">ユーザー補助サービスがオフのため、何も検出されません。タップするとユーザー補助の設定を開きます。</string>
+    <string name="home_hero_no_targets_title">見張るアプリがありません</string>
+    <string name="home_hero_no_targets_body">すべてのアプリがオフになっています。タップして、設定でアプリを選びましょう。</string>
+    <string name="home_hero_warning_title">警告中</string>
+    <string name="home_hero_warning_body">今ショート動画を離れれば、サイレンは鳴りません。</string>
+    <string name="home_hero_allowed_title">フリータイム中</string>
+    <string name="home_hero_allowed_body">今日のフリータイムを使っています。使い切ると、いつもどおり警告とサイレンが始まります。</string>
+    <string name="home_hero_siren_title">サイレン作動中</string>
+    <plurals name="home_hero_siren_body">
+        <item quantity="other">あと%1$d歩</item>
+    </plurals>
+    <string name="home_app_shorts">ショート</string>
+    <string name="home_app_reels">リール</string>
+    <string name="home_app_tiktok">TikTok</string>
+
+    <!-- Setup problems -->
+    <string name="home_problem_activity_label">身体活動の権限</string>
+    <string name="home_problem_activity_value">未許可 — 歩数を数えられないため、サイレンを鳴らせません。タップして許可しましょう。</string>
+    <string name="home_problem_battery_label">電池の最適化</string>
+    <string name="home_problem_battery_value">除外されていません — スマートフォンがバックグラウンドで検出を止めることがあります。タップして変更しましょう。</string>
+
+    <!-- Today -->
+    <string name="home_today_header">今日</string>
+    <string name="home_tile_free_time_left">残りのフリータイム</string>
+    <string name="home_tile_emergency_today">使用した緊急解除</string>
+    <plurals name="home_streak_value">
+        <item quantity="other">🔥 連続記録%1$d日</item>
+    </plurals>
+    <string name="home_streak_label">サイレンも緊急解除もない日が続いた日数</string>
+
+    <!-- Navigation -->
+    <string name="home_nav_stats">統計</string>
+    <string name="home_nav_settings">設定</string>
+</resources>
