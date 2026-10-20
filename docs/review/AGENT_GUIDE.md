@@ -14,6 +14,8 @@ and source files your spec lists as inputs.
 3. **Test** — pure logic gets JUnit4 tests (`org.junit.Test`, `org.junit.Assert.*`). No mocking libraries; write fakes.
 4. **Verify** — `bash tools/verify/local_verify.sh` from your worktree root must end `BUILD SUCCESSFUL` with all
    tests passing, `lint: 0 errors`, `kotlin warnings: 0`. Paste the summary lines in the report.
+   Also run `python tools/verify/l10n_check.py --locales ko` (waves 5-6; all locales from wave 7) and, for UI/overlay
+   modules, `bash tools/verify/design_audit.sh` — findings in files you own must be zero.
    Failures in files you don't own: note in report `blocked_by`, don't fix.
 5. **Check** — re-read every AC against the code. Check hard rules P1-P4 and the 04 §8 / 05 §6 items that apply.
 6. **Report** — `docs/reports/<MODULE>_report.md` from the template. Append device/Mac-only items to
