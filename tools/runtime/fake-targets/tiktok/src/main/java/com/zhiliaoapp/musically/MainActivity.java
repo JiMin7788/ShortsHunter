@@ -1,0 +1,13 @@
+package com.zhiliaoapp.musically;
+
+import android.app.Activity;
+import android.os.Bundle;
+
+/** Runtime test harness screen (fake target, never shipped). */
+public class MainActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+    }
+}
