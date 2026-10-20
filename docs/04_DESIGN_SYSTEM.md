@@ -94,7 +94,7 @@ and the streak tile (🔥), as in the existing copy.
 
 ## 7. App icon and launch
 
-Adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml`): background `primary` `#3F51B5`;
+Adaptive icon (`mipmap-anydpi/ic_launcher.xml` + `ic_launcher_round.xml`; minSdk 26 makes the `-v26` qualifier obsolete): background `primary` `#3F51B5`;
 foreground vector = white rounded "play" triangle inside a crosshair ring (the hunter); monochrome layer = same
 foreground (themed icons, Android 13+). App theme `Theme.ShortsHunter` (light/dark window background =
 `background` token, transparent system bars for edge-to-edge). The Android 12+ splash uses the adaptive icon on the
