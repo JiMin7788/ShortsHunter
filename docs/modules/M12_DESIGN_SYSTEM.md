@@ -10,7 +10,7 @@ Binding reference: `docs/04_DESIGN_SYSTEM.md` (tokens, components, overlay, icon
 - `res/values*/strings_overlay.xml`, `res/values*/strings_components.xml` (en `values/` + `values-ko/`)
 - `res/values/themes.xml`, `res/values-night/themes.xml`, `res/values-v31/themes.xml` (splash attrs) if needed
 - `res/drawable/ic_launcher_foreground.xml`, `res/drawable/ic_launcher_background.xml` (or color), `res/drawable/ic_launcher_monochrome.xml`,
-  `res/mipmap-anydpi-v26/ic_launcher.xml`, `res/mipmap-anydpi-v26/ic_launcher_round.xml`
+  `res/mipmap-anydpi/ic_launcher.xml`, `res/mipmap-anydpi/ic_launcher_round.xml` (Lead 2026-10-21: no `-v26`, lint ObsoleteSdkInt)
 - `AndroidManifest.xml`: only the `android:icon`, `android:roundIcon` and `android:theme` attributes of `<application>`
 
 ## Inputs (read-only)

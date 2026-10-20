@@ -94,13 +94,15 @@ and the streak tile (🔥), as in the existing copy.
 
 ## 7. App icon and launch
 
-Adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml`): background `primary` `#3F51B5`;
+Adaptive icon (`mipmap-anydpi/ic_launcher.xml` + `ic_launcher_round.xml`; minSdk 26 makes the `-v26` qualifier obsolete): background `primary` `#3F51B5`;
 foreground vector = white rounded "play" triangle inside a crosshair ring (the hunter); monochrome layer = same
 foreground (themed icons, Android 13+). App theme `Theme.ShortsHunter` (light/dark window background =
 `background` token, transparent system bars for edge-to-edge). The Android 12+ splash uses the adaptive icon on the
 `background` color. iOS AppIcon uses the same artwork (1024 px PNG rendered from the vector).
 
 ## 8. Consistency audit (Reviewer / FINAL_V1)
+
+Automated part: `bash tools/verify/design_audit.sh` (items 1-3, overlay palette, P1/P3 grep). The rest is manual.
 
 1. No color literal (`Color(0x…)`, `Color.rgb`, `#…`) outside `ui/theme/**` and `BrandPalette.kt` (grep).
 2. Every screen is wrapped by `ShortsHunterTheme`; secondary screens use `AppTopBar`; settings rows use §5 components.
