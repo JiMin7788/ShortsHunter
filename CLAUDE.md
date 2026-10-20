@@ -29,8 +29,9 @@ BUILD SUCCESSFUL, all tests pass, lint 0 errors, 0 Kotlin warnings. Agents run i
 
 ## Sandbox Handoff — `CLAUDE_CODE_TODO.md`
 
-The cloud sandbox has no Gradle/Maven access. It CAN run `tools/verify/verify.sh` (bare kotlinc + android.jar API 35 + JUnit shim):
-- pure tier = compiled + unit-tested here; android tier = compiled here; androidx/kotlinx files = UNVERIFIED.
+History: the MVP was built in a cloud sandbox without Gradle (`tools/verify/verify.sh`, now MVP-only — its pure tier
+no longer compiles v1 tests). The local machine now verifies everything with `local_verify.sh`; what still needs a
+phone, a Mac or an account goes to `CLAUDE_CODE_TODO.md`.
 The moment you hit something the sandbox can't do (Gradle build, androidx compile, device/runtime check), append to `CLAUDE_CODE_TODO.md`:
 `- [ ] <what> — <why sandbox couldn't> — <exact path / command>`
 
@@ -45,9 +46,11 @@ The moment you hit something the sandbox can't do (Gradle build, androidx compil
 | Architecture, threading, contracts, file ownership | `docs/01_SYSTEM_ARCHITECTURE.md` |
 | Loop, report/verdict formats, waves | `docs/02_DEVELOPMENT_WORKFLOW.md` |
 | Role guides | `docs/review/{LEAD,AGENT,REVIEWER}_GUIDE.md` |
-| Module specs | `docs/modules/M01_*.md` – `M10_*.md` (MVP), `M11`–`M18` (v1) |
+| Module specs | `docs/modules/M01_*.md` – `M10_*.md` (MVP), `M12`–`M18` + `FIX1_FINAL_V1.md` (v1; M11 = Lead wave-4 work, recorded in history, no spec) |
+| Release docs (policies, listings, declaration, runtime plan) | `docs/release/` |
+| Emulator harness (fake target apps) | `tools/runtime/README.md` |
 | Templates | `docs/reports/AGENT_REPORT_TEMPLATE.md`, `docs/review/REVIEW_TEMPLATE.md` |
-| MVP done check | `docs/reports/release_checklist.md` |
+| Done checks (MVP + v1) | `docs/reports/release_checklist.md` |
 | Sandbox-blocked handoff | `CLAUDE_CODE_TODO.md` |
 
 ## Hard Rules (auto-FAIL)

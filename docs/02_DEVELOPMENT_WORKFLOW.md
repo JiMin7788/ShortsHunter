@@ -5,13 +5,13 @@
 | Role | Does | Never |
 |---|---|---|
 | Lead | Owns contracts + docs, assigns modules per wave, runs integration verify, updates state | Implements module code (except M01/contracts/fixes listed in history) |
-| Agent | Implements ONE module from its spec, writes tests, runs `verify.sh`, writes report | Edits files outside its ownership row; reads other module specs |
+| Agent | Implements ONE module from its spec, writes tests, runs `local_verify.sh` (MVP: `verify.sh`), writes report | Edits files outside its ownership row; reads other module specs |
 | Reviewer | Independent: reads spec + report + the module's files, re-runs verify, returns JSON verdict | Edits code; writes prose |
 
 ## 2. Loop per module
 
 ```
-implement → test (verify.sh) → check (self-check vs acceptance criteria) → review (Reviewer JSON)
+implement → test (local_verify.sh; MVP: verify.sh) → check (self-check vs acceptance criteria) → review (Reviewer JSON)
    PASS  → module done, Lead advances
    FAIL  → Lead re-issues with issues[] (same Agent context if possible); attempt += 1
    attempt == 3 and FAIL → NEEDS_LEAD_REDESIGN → (MVP) halt that module, Lead reports to human
@@ -71,5 +71,5 @@ Minor issues alone do not fail a module; Lead may batch them.
 
 ## 8. Definition of done
 
-`docs/reports/release_checklist.md` MVP section fully checked (sandbox-verifiable items) and every
-non-verifiable item logged in `CLAUDE_CODE_TODO.md`.
+MVP: `docs/reports/release_checklist.md` MVP section checked. v1: `docs/03_V1_GOALS.md` §6 (release_checklist
+§v1, FINAL_V1 PASS). Every non-verifiable item is logged in `CLAUDE_CODE_TODO.md`.

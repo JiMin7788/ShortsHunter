@@ -14,7 +14,7 @@ English / Japanese / Chinese, review rigorously and loop until every goal below 
 | G4 | **iOS app**: same product, adapted to what iOS allows (D11), same brand and copy, buildable on a Mac with documented steps | M15 AC; core package unit tests; build steps in `CLAUDE_CODE_TODO.md` |
 | G5 | **Quality gates green**: `tools/verify/local_verify.sh` → BUILD SUCCESSFUL, all unit tests pass, lint 0 errors, 0 Kotlin warnings; every module verdict PASS; no blocker/major open | verify output in each report + FINAL_V1 |
 | G6 | **Principles kept**: P1-P4 untouched by every new feature (no network, no screen text stored, no actions on other apps, calls/screen-off win) | Reviewer checklist §A, grep in FINAL_V1 |
-| G7 | **Play-release ready**: targetSdk 36 (required since 2026-08-31), privacy policy + listing + accessibility declaration updated for v1 in all 5 languages | M11, M18 AC |
+| G7 | **Play-release ready**: targetSdk 36 (required since 2026-08-31), privacy policy + listing + accessibility declaration updated for v1 in all 5 languages | wave-4 Lead commit 36db703 (targetSdk), M18 AC, release steps in CLAUDE_CODE_TODO |
 
 Runtime-only checks (device) stay in `CLAUDE_CODE_TODO.md` and `docs/release/runtime_test_plan.md`; they do not
 block G1-G7 but every runtime-only AC must have a runtime-plan row.

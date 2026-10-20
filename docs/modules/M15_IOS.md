@@ -9,7 +9,7 @@ behavior parity: `app/src/main/res/values*/strings_*.xml`, `alert/AlertStateMach
 
 ## Platform facts (why the iOS product is app-level)
 - iOS has no API to read another app's screen, so "Shorts inside YouTube" cannot be detected. Screen Time API
-  (FamilyControls + DeviceActivity + ManagedSettings, iOS 16+, `.individual` authorization) can: let the user pick
+  (FamilyControls + DeviceActivity + ManagedSettings, iOS 17.4+ (R1), `.individual` authorization) can: let the user pick
   apps (opaque tokens), get callbacks when their usage reaches a threshold, and shield (block) them with a custom card.
 - Extensions cannot launch the host app; a shield button can only `.close` or `.defer`. Use a local notification
   ("Walk to unlock") that opens the app.
@@ -34,7 +34,7 @@ behavior parity: `app/src/main/res/values*/strings_*.xml`, `alert/AlertStateMach
 ## Structure (XcodeGen; no checked-in .xcodeproj)
 ```
 ios/
-  project.yml                     # XcodeGen spec: 4 targets + core package, iOS 16.0, Swift 5.10, app group, entitlements
+  project.yml                     # XcodeGen spec: 4 targets + core package, iOS 17.4 (R1), Swift 5.10, app group, entitlements
   README.md                       # how to build on a Mac (brew install xcodegen; xcodegen; open; signing; entitlements)
   ShortsHunterCore/               # SwiftPM package, Foundation-only (testable with `swift test` on macOS/Linux/Windows)
     Package.swift
@@ -85,7 +85,7 @@ about. All strings via the String Catalog in 5 languages (05).
 
 ## Lead decisions (after review attempt 1)
 - R1 Deployment target **iOS 17.4** (was 16.0): `DeviceActivityEvent(..., includesPastActivity: false)` makes re-armed
-  thresholds (grant, strict, resync) count from the restart; iOS 16.0-17.3 counted from 00:00 and broke the walk →
+  thresholds (grant, strict, resync) count from the restart; iOS 17.4 (R1)-17.3 counted from 00:00 and broke the walk →
   grant loop. Remove the pre-17.4 code paths. (iOS 17.4+ is the overwhelming majority in 2026.)
 - R2 iOS Home "Today" has no Resisted tile (iOS only knows it at day end); Resisted stays in the 7-day Stats totals.
   Documented platform difference.
@@ -93,7 +93,7 @@ about. All strings via the String Catalog in 5 languages (05).
   leak); otherwise from the next day roll (Q3).
 
 ## Acceptance criteria
-- AC1 `ios/project.yml` defines the 4 targets + package dependency, deployment iOS 16.0, app group + Family Controls
+- AC1 `ios/project.yml` defines the 4 targets + package dependency, deployment iOS 17.4 (R1), app group + Family Controls
   entitlements files, Info.plist keys (`NSMotionUsageDescription`, localized). README lists exact Mac build steps.
 - AC2 `ShortsHunterCore` has no import other than Foundation and ≥ 25 XCTest cases covering every reducer row,
   strict, emergency limit, bedtime, day roll, stats, streak. (Run with `swift test` if a Swift toolchain is available;

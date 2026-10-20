@@ -10,8 +10,8 @@ Personal use first, Play Store release considered.
 
 ## Core Flow (defaults; all configurable)
 
-1. Shorts/Reels screen detected.
-2. Vibrate 3 pulses + warning overlay ("쇼츠 시청 감지!!").
+1. Shorts/Reels screen (or any TikTok screen, D9) detected.
+2. Vibrate 3 pulses + warning overlay ("Caught you watching Shorts!" / ko "쇼츠 시청 감지!!").
 3. Wait 3 s — leaving Shorts during this window cancels.
 4. Still watching → siren starts.
 5. Walk N steps (default 100) → siren stops.
@@ -27,7 +27,7 @@ D1 toggle, daily free time (D8). v1 adds stats/streaks (D10), alert preview, 5 l
 | E2 | Ringing / in call / VoIP call (`AudioManager.mode` ≠ NORMAL) → stop everything; ignore detection while true |
 | E3 | Sleep window → no siren; vibration + overlay only, cleared on leaving Shorts |
 | E4 | Emergency unlock button on the siren overlay: 3/day, logged with timestamp; next 30 min = strict mode (detection → siren immediately, no warning) |
-| E5 | Only YouTube/Instagram Shorts/Reels screens trigger; other apps never trigger (they may still be on screen while a siren that is already running continues, see D1) |
+| E5 | Only YouTube Shorts / Instagram Reels screens and TikTok-family apps (D9) trigger; other apps never trigger (they may still be on screen while a siren that is already running continues, see D1) |
 | E6 | Step sensor or permission missing → no siren is started (it could not be walked off); a hint overlay explains why; treated as an unlock (not counted as emergency, re-armed after leaving Shorts). Known bypass, tracked for stage 5 |
 
 ## Decisions (Lead, 2026-10-21 — changeable by human)
@@ -44,7 +44,7 @@ D1 toggle, daily free time (D8). v1 adds stats/streaks (D10), alert preview, 5 l
 | D8 | Daily free time `dailyAllowanceMin` 0-120 (default 0 = off). While today's Shorts watch time is below it, detection enters `Allowed` (info card, no vibration/warning); when it runs out while watching, the normal flow starts. Order in detection: re-arm → sleep → strict → free time → warning. Strict mode (after an emergency unlock) ignores free time. | Parity with time-limit features (NoScroll, AppBlock, Pushscroll) while default keeps zero tolerance. |
 | D9 | TikTok family (`detect/TargetApps.kt`, 5 packages) counts as Shorts in the whole app; one toggle, default on. | TikTok is short-form end to end; no fragile marker IDs. |
 | D10 | Stats are on-device daily counters only (sessions, resisted, sirens, steps walked, emergency unlocks, watch ms), 90 days, no package names or screen content. Streak = consecutive days (today back) with 0 sirens and 0 emergency unlocks; exact beyond 90 days via two persisted counters (last unclean day, best streak). | P1/P2 hold; Data-safety answer stays "no data collected". |
-| D11 | iOS adaptation: iOS has no API to read other apps' screens, so the iOS app works at app level through Screen Time (FamilyControls / DeviceActivity / ManagedSettings): daily free time on the selected apps → warning notification → shield ("siren" card + siren notification sound) → walk N steps (CMPedometer) to unlock for a grant period; 3 emergency unlocks/day + strict 30 min; bedtime = notification only. Same brand, copy and languages. iOS differences (iOS 17.4+): free-time changes apply from the next day unless nothing was used yet (Screen Time cannot report partial usage); Home has no live "resisted today" (known at day end); denied Motion permission keeps the shield (emergency unlock / Settings) instead of E6's unlock. | Only legal and technical route on iOS; documented as a platform difference, not a feature gap. |
+| D11 | iOS adaptation: iOS has no API to read other apps' screens, so the iOS app works at app level through Screen Time (FamilyControls / DeviceActivity / ManagedSettings): daily free time on the selected apps → warning notification → shield ("siren" card + siren notification sound) → walk N steps (CMPedometer) to unlock for a grant period; 3 emergency unlocks/day + strict 30 min; bedtime = notification only. Same brand, copy and languages. iOS differences (iOS 17.4+): free-time changes apply from the next day, except while the apps have been shielded since the day started and were not used yet (R3; Screen Time cannot report partial usage); Home has no live "resisted today" (known at day end); denied Motion permission keeps the shield (emergency unlock / Settings) instead of E6's unlock. | Only legal and technical route on iOS; documented as a platform difference, not a feature gap. |
 | D12 | compileSdk/targetSdk 36, AGP 8.10.1, Gradle 8.11.1, JDK 17-21 for Gradle. | Play requires target 36 for new apps/updates since 2026-08-31. |
 | D13 | Brand theme with light/dark, dynamic color off; one design system (`04_DESIGN_SYSTEM.md`). | Consistent brand across devices, overlay and iOS. |
 

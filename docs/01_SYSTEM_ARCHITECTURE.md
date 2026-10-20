@@ -19,7 +19,12 @@ iOS app: `ios/` (Swift/SwiftUI, Screen Time API, D11) — see `docs/modules/M15_
 
   SettingsRepository (M14, DataStore) ── Flow<AppSettings> ──► service (config cache) + UI (M17)
 
-  v1: AlertController.onTransition(prev, event, next, now) ──► StatsTracker (M13, pure) ── deltas ──► StatsRepository
+  v1: service events ─► GoneFilter (M16, pure: IGNORE / GONE_NOW / RECHECK; Keep / Gone / Classify) ─► classifier
+      AlertController.onTransition(prev, event, next, now) ──► StatsTracker (M13, pure) ── deltas ──► StatsRepository
+                                                          └─► ServiceStatus (M16) ──► Home hero / preview gating (M17)
+      60 s watch checkpoint (L3) while Shorts visible ──► StatsTracker.checkpoint ──► StatsRepository
+      SirenPlayer / AlertPreview ── AlarmVolumeGuard (persisted STREAM_ALARM baseline, D6/P4)
+      ScreenDumper (debug builds + opt-in only, D7)
       StatsRepository.today().watchMs + tracker.openSessionMs() ──► EnvPort.allowanceLeftMs() (D8)
       StatsRepository.days ──► Home / Stats screens (M17)
 ```
@@ -48,6 +53,12 @@ Paths under `app/src/main/java/com/shortshunter/app/` unless absolute; `res/` = 
 | M17 App UI v2 | `MainActivity.kt`, `ui/home/**`, `ui/onboarding/**`, `ui/settings/**`, `ui/stats/**`, `ui/Permissions.kt`, `res/values*/strings_onboarding.xml`, `res/values*/strings_home.xml`, `res/values*/strings_settings.xml`, `res/values*/strings_stats.xml` |
 | M18 Localization + release docs | `res/values-ja/**`, `res/values-b+zh+Hans/**`, `res/values-b+zh+Hant/**` (translations of every string file), `docs/release/**` |
 | Frozen since MVP (edit only via Lead re-assignment) | `env/**` (M06), `effects/SirenPlayer.kt`, `effects/VibrationController.kt` (M05) |
+| Lead (repo hygiene) | `.gitattributes`, `.gitignore`, `app/proguard-rules.pro`, `tools/runtime/**` |
+
+Locale dirs: `values/` + `values-ko/` belong to the module owning the file; `values-ja/`, `values-b+zh+Hans/`,
+`values-b+zh+Hant/` belong to M18 (translations of every file) — the `values*` shorthand above means en + ko only.
+Re-assignments for single changes: `stats/StatsTracker.kt` checkpoint → M16 (L3); `onb_activity_body` en/ko and the
+iOS ja/zh catalog values → M18; FIX1 owners in `docs/modules/FIX1_FINAL_V1.md`.
 
 ## 4. Contracts (Lead-owned, frozen for the wave)
 
@@ -71,14 +82,17 @@ Need a contract change? Put it in the report's `contract_change_request`; do not
 | androidx | any `androidx.*` / `kotlinx.*` import | NO — local Gradle only |
 
 Since wave 4 the local Gradle build (`tools/verify/local_verify.sh`) compiles and lints **every** tier and runs all
-unit tests; it is the authoritative gate. `verify.sh` stays for the cloud sandbox only.
+unit tests; it is the authoritative gate. `verify.sh` is MVP history only: several v1 tests import kotlinx/Android
+types, so its pure tier no longer compiles.
 Design consequence (unchanged): keep logic in the pure tier with JUnit tests; Android adapters thin; androidx only
 in persistence, service wiring and UI. Device behavior stays runtime-only (CLAUDE_CODE_TODO + runtime test plan).
 
-## 6. Event pipeline in the service (M07)
+## 6. Event pipeline in the service (M07, v1: M16)
 
-1. `onAccessibilityEvent`: `pkg !in enabledTargets` → if event is `TYPE_WINDOW_STATE_CHANGED` from a
-   non-target, non-system-UI package → classify as not visible (ShortsGone); return.
+1. `onAccessibilityEvent`: `pkg !in enabledTargets` → for `TYPE_WINDOW_STATE_CHANGED` only, `GoneFilter`
+   decides: system UI / IME / own overlay → IGNORE; own MainActivity → GONE_NOW (ShortsGone); anything else →
+   RECHECK while Shorts is visible (immediate classification of the active window + 300 ms follow-up; L1/L2:
+   only Gone or the follow-up clear the pending flag, a null root on the follow-up = Gone); return.
 2. Target package: throttle classification to ≤1 per 300 ms (trailing). `rootInActiveWindow` → `AccessibilityUiNode`
    → `ShortFormClassifier.isShortForm(pkg, node)`.
 3. Emit `ShortsVisible`/`ShortsGone` to controller only when the boolean changes.
@@ -86,3 +100,5 @@ in persistence, service wiring and UI. Device behavior stays runtime-only (CLAUD
    keyboard package (from `Settings.Secure.DEFAULT_INPUT_METHOD`, e.g. typing a comment on Shorts); our own package
    EXCEPT when the event class is our `MainActivity` (opening ShortsHunter = leaving Shorts; overlay windows stay exempt).
 5. A port throwing must not skip later effects: AlertController catches + logs per effect and continues.
+6. v1: `onTransition` feeds StatsTracker + ServiceStatus; a 60 s checkpoint records watch time while Shorts is
+   visible (L3); free time (`EnvPort.allowanceLeftMs`) is 0 until stats are loaded (fail-closed).
