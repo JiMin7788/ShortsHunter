@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="FAKE youtube" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".HomeActivity" android:exported="true" android:label="HomeActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ShortsActivity" android:exported="true" android:label="ShortsActivity"></activity>
+        <activity android:name=".WatchActivity" android:exported="true" android:label="WatchActivity"></activity>
+    </application>
+</manifest>
