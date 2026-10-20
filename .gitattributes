@@ -1,2 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.jar binary
+*.wav binary
+*.bat text eol=crlf
 CLAUDE_CODE_TODO.md merge=union
 .agent-state/history.jsonl merge=union
