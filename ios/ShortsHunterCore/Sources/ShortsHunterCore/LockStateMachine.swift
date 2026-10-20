@@ -34,15 +34,18 @@ public enum LockEvent: Equatable {
     case sleepEnded
     /// App selection changed or monitoring (re)started (onboarding done, apps picked again): re-applies the current
     /// state with the current settings and tokens. Same day: a shield is re-applied (steps left clamped to
-    /// `unlockSteps`); a running free-time or grant threshold is restarted from the last known usage (the new
-    /// tokens must be in the event); after bedtime a used-up free time becomes a standing shield. New day or first
-    /// start: same as ``dayRolled``. Part of the API (Lead decision Q2).
+    /// `unlockSteps`; an unused standing shield lifts if free time was just granted, R3); a running free-time or
+    /// grant threshold is restarted from the last known usage (the new tokens must be in the event); after a warning
+    /// (less than a minute left) the same event — grant or free-time limit, see `LockSnapshot.grantArmed` — is
+    /// re-armed for 1 minute; after bedtime a used-up free time becomes a standing shield. New day or first start:
+    /// same as ``dayRolled``. Part of the API (Lead decision Q2).
     case resync
     /// Steps, grant or bedtime changed (Lead decision Q3). Never restarts a running threshold (Screen Time can't
     /// report partial usage, so a restart would hand out fresh minutes): steps left of a running shield are clamped
     /// to the new `unlockSteps`, a new grant applies from the next walk, bedtime is applied now (bedtime turned off →
     /// used-up free time shields; bedtime moved over now → a standing shield lifts). A free-time change stays
-    /// pending until the next day roll. New day or first start: same as ``dayRolled``.
+    /// pending until the next day roll, except under an unused standing shield (R3: nothing can leak, so it applies
+    /// now and the shield lifts when free time is > 0). New day or first start: same as ``dayRolled``.
     case settingsChanged
 }
 
@@ -94,9 +97,13 @@ public struct LockSnapshot: Codable, Equatable {
     public var shieldCounted: Bool
     /// When the current shield went up (identifies the shield episode for the walking screen).
     public var shieldedAt: Date?
+    /// The armed threshold is a grant (event `grant` → `grantUsed`), not a free-time / strict limit. Survives the
+    /// `.warned` state so a resync re-arms the right event.
+    public var grantArmed: Bool
 
     public init(state: LockState = .monitoring, day: Int? = nil, strictUntil: Date? = nil, usageMin: Int = 0,
-                armedThresholdMin: Int = 0, shieldCounted: Bool = false, shieldedAt: Date? = nil) {
+                armedThresholdMin: Int = 0, shieldCounted: Bool = false, shieldedAt: Date? = nil,
+                grantArmed: Bool = false) {
         self.state = state
         self.day = day
         self.strictUntil = strictUntil
@@ -104,6 +111,24 @@ public struct LockSnapshot: Codable, Equatable {
         self.armedThresholdMin = armedThresholdMin
         self.shieldCounted = shieldCounted
         self.shieldedAt = shieldedAt
+        self.grantArmed = grantArmed
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case state, day, strictUntil, usageMin, armedThresholdMin, shieldCounted, shieldedAt, grantArmed
+    }
+
+    /// Tolerant decoding: a missing key keeps its default, so a stored snapshot survives new fields.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        state = try c.decodeIfPresent(LockState.self, forKey: .state) ?? .monitoring
+        day = try c.decodeIfPresent(Int.self, forKey: .day)
+        strictUntil = try c.decodeIfPresent(Date.self, forKey: .strictUntil)
+        usageMin = try c.decodeIfPresent(Int.self, forKey: .usageMin) ?? 0
+        armedThresholdMin = try c.decodeIfPresent(Int.self, forKey: .armedThresholdMin) ?? 0
+        shieldCounted = try c.decodeIfPresent(Bool.self, forKey: .shieldCounted) ?? false
+        shieldedAt = try c.decodeIfPresent(Date.self, forKey: .shieldedAt)
+        grantArmed = try c.decodeIfPresent(Bool.self, forKey: .grantArmed) ?? false
     }
 
     /// Steps left when shielded, else nil.
@@ -156,10 +181,16 @@ public enum LockStateMachine {
     /// Threshold used in the strict window (and as the smallest threshold DeviceActivity supports).
     public static let strictThresholdMin = 1
 
-    /// Settings in force for an event on `s`: when the event starts a new local day (or the first start), a pending
-    /// free-time change is applied first (Lead decision Q3). Executors persist the result so the request clears.
+    /// Settings in force for an event on `s`: a pending free-time change is applied when the event starts a new
+    /// local day or the first start (Lead decision Q3), or right away under an unused standing shield (R3: no usage
+    /// today, so no minutes can leak). Executors persist the result so the request clears.
     public static func settings(for s: LockSnapshot, env: LockEnv, cfg: HunterSettings) -> HunterSettings {
-        s.day == env.today ? cfg.normalized() : cfg.rolledOver()
+        s.day != env.today || unusedStandingShield(s) ? cfg.rolledOver() : cfg.normalized()
+    }
+
+    /// A shield raised because there is no free time (not by usage), with no usage of the apps today.
+    public static func unusedStandingShield(_ s: LockSnapshot) -> Bool {
+        s.stepsRemaining != nil && !s.shieldCounted && s.usageMin == 0
     }
 
     /// Reduces `e` against `s`; returns the next snapshot and the ordered effects.
@@ -246,6 +277,8 @@ public enum LockStateMachine {
     private static func settingsChanged(_ s: LockSnapshot, env: LockEnv, cfg: HunterSettings)
         -> (LockSnapshot, [LockEffect]) {
         switch s.state {
+        case .shielded where unusedStandingShield(s) && cfg.freeTimeMin > 0:
+            return armLimit(s, env: env, cfg: cfg) // R3: free time granted while nothing was used → lift now
         case .shielded(let remaining):
             var n = s
             n.state = .shielded(stepsRemaining: min(remaining, cfg.unlockSteps))
@@ -262,6 +295,7 @@ public enum LockStateMachine {
         var n = s
         n.usageMin = s.usageMin + s.armedThresholdMin
         n.armedThresholdMin = 0
+        n.grantArmed = false
         if env.inSleepWindow {
             n.state = .sleepNotified
             return (n, [.notify(.sleep), .stats(StatsDelta(day: env.today, sessions: 1))])
@@ -289,6 +323,7 @@ public enum LockStateMachine {
         let grant = strictActive(s, env) ? strictThresholdMin : cfg.unlockGrantMin
         n.state = .granted(untilUsageMin: s.usageMin + grant)
         n.armedThresholdMin = grant
+        n.grantArmed = true
         n.shieldCounted = false
         n.shieldedAt = nil
         return (n, [.stopSiren, .removeShield, .startMonitoring(thresholdMin: grant),
@@ -302,6 +337,7 @@ public enum LockStateMachine {
         n.state = .monitoring
         n.strictUntil = env.now.addingTimeInterval(strictWindow)
         n.armedThresholdMin = strictThresholdMin
+        n.grantArmed = false
         n.shieldCounted = false
         n.shieldedAt = nil
         return (n, [.stopSiren, .removeShield, .recordEmergency(env.now),
@@ -325,12 +361,19 @@ public enum LockStateMachine {
     /// Re-applies the current state with the current settings and app selection.
     private static func resync(_ s: LockSnapshot, env: LockEnv, cfg: HunterSettings) -> (LockSnapshot, [LockEffect]) {
         switch s.state {
+        case .shielded where unusedStandingShield(s) && cfg.freeTimeMin > 0:
+            return armLimit(s, env: env, cfg: cfg) // R3
         case .shielded(let remaining):
             var n = s
             n.state = .shielded(stepsRemaining: min(remaining, cfg.unlockSteps))
             return (n, [.applyShield, .startMonitoring(thresholdMin: 0)])
-        case .monitoring, .warned:
+        case .monitoring:
             return armLimit(s, env: env, cfg: cfg)
+        case .warned:
+            // Less than a minute was left when the warning came: re-arm 1 minute of the same event (grant or limit).
+            var n = s
+            n.armedThresholdMin = strictThresholdMin
+            return (n, [.removeShield, .startMonitoring(thresholdMin: strictThresholdMin)])
         case .granted(let until):
             let t = strictActive(s, env) ? strictThresholdMin : max(1, until - s.usageMin)
             var n = s
@@ -348,6 +391,7 @@ public enum LockStateMachine {
     private static func armLimit(_ s: LockSnapshot, env: LockEnv, cfg: HunterSettings) -> (LockSnapshot, [LockEffect]) {
         var n = s
         n.shieldCounted = false
+        n.grantArmed = false
         let left = freeTimeLeft(s, cfg)
         if strictActive(s, env) {
             n.state = .monitoring

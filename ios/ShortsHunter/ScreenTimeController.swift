@@ -1,7 +1,8 @@
 import FamilyControls
 import Foundation
+import os
 
-/// Screen Time authorization for this device's own user (FamilyControls `.individual`, iOS 16+).
+/// Screen Time authorization for this device's own user (FamilyControls `.individual`).
 /// The app only ever receives opaque tokens from `FamilyActivityPicker` — never app names, content or usage data.
 struct ScreenTimeController {
     var status: AuthorizationStatus { AuthorizationCenter.shared.authorizationStatus }

@@ -24,10 +24,10 @@ func cfg(freeTime: Int = 0, steps: Int = 100, grant: Int = 10, sleep: Bool = fal
 
 /// Snapshot already belonging to the day of `date`.
 func snap(_ state: LockState, on date: Date, usage: Int = 0, armed: Int = 0, counted: Bool = false,
-          strictUntil: Date? = nil) -> LockSnapshot {
+          strictUntil: Date? = nil, grant: Bool = false) -> LockSnapshot {
     LockSnapshot(state: state, day: LocalDay.index(of: date, timeZone: seoul), strictUntil: strictUntil,
                  usageMin: usage, armedThresholdMin: armed, shieldCounted: counted,
-                 shieldedAt: state.isShielded ? date : nil)
+                 shieldedAt: state.isShielded ? date : nil, grantArmed: grant)
 }
 
 extension LockState {

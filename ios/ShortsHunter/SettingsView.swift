@@ -74,7 +74,8 @@ struct SettingsView: View {
                     Text("settings_emergency_today \(model.emergencyUsed) \(EmergencyLog.dailyLimit)")
                         .font(Theme.Typography.body)
                     Caption(text: "settings_emergency_caption")
-                    let entries = (model.emergencyLog ?? []).sorted(by: >)
+                    // Same 30-day window as the empty text, newest first.
+                    let entries = EmergencyLog.prune(model.emergencyLog ?? [], now: Date()).sorted(by: >)
                     if entries.isEmpty {
                         Caption(text: "settings_emergency_empty")
                     } else {
@@ -110,7 +111,7 @@ struct SettingsView: View {
         }
         .navigationTitle("settings_title")
         .familyActivityPicker(isPresented: $showPicker, selection: $draft)
-        .onChange(of: draft) { newValue in model.setSelection(newValue) }
+        .onChange(of: draft) { _, newValue in model.setSelection(newValue) }
     }
 
     private func freeTimeText(_ minutes: Int) -> Text {

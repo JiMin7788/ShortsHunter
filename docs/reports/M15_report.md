@@ -1,127 +1,124 @@
-# M15 Agent Report — attempt 1 (incl. 1b: Lead decisions)
+# M15 Agent Report — attempt 2
 
-Branch: `wave5/M15` · Goals served: G4, G2, G3, G6 · Decision: D11
+Branch: `wave5/M15` · Goals served: G4, G2, G3, G6 · Decisions: D11, Q1-Q7, R1-R3
 
-## Files changed
-- `ios/project.yml` — XcodeGen spec: app `ShortsHunter` + `ShieldConfigurationExtension`, `ShieldActionExtension`, `ActivityMonitorExtension` (app-extension), local package `ShortsHunterCore`, iOS 16.0, Swift 5 mode, entitlements, Info.plist keys (incl. `NSMotionUsageDescription`, `NSExtension` points), shared scheme
-- `ios/README.md` — exact Mac build steps, signing, localizations, Family Controls distribution request, platform notes
+## Review fixes (verdict attempt 1 → attempt 2)
+| # | Severity | Issue | Fix | Evidence |
+|---|---|---|---|---|
+| 1 | major | Re-armed thresholds wrong on iOS 16.0-17.3 | R1: deployment target **iOS 17.4** (`project.yml` `deploymentTarget` + `IPHONEOS_DEPLOYMENT_TARGET`, `Package.swift` `.iOS("17.4")`, README); `ActivityScheduler.makeEvent` always uses `DeviceActivityEvent(..., includesPastActivity: false)`, the `#available` / pre-17.4 path is gone; threshold arithmetic moved to pure `ThresholdPlan` (`components(minutes:)`, `warningTime(minutes:)`) | `ThresholdPlanTests` (2); grep: no `#available`, no `16.0` in `ios/` |
+| 2 | major | `AppModel.swift` lacks `import Combine` | `import Combine` in `AppModel.swift` and `ShortsHunterApp.swift` (the only `ObservableObject`/`@Published` files); `import os` added wherever `Log` (`os.Logger`) is used | grep `ObservableObject` / `Log.` vs imports |
+| 3 | major | Home "Today" Resisted tile always 0 | R2: tile removed from Home Today (sirens + steps remain); Resisted stays in the 7-day Stats totals; `stats_resisted` still used there (catalog = code, 114 keys) | `HomeView.todayCard`; catalog check `OK` |
+| 4 | minor | resync after a grant warning raised a standing shield | `LockSnapshot.grantArmed` remembers whether the armed event is the grant (set when a walk arms the grant; cleared by limits, emergency, thresholds, day start); resync in `.warned` re-arms **1 minute of the same event** (grant or free-time limit — also no fresh free time after a free-time warning); `LockEngine` picks the event name from `grantArmed`; snapshot decoding is tolerant (new field defaults) | `testResyncAfterGrantWarningReArmsOneGrantMinute`, `testResyncAfterFreeTimeWarningReArmsOneLimitMinute`, `testGrantFlagFollowsArmedEvent`, `testSnapshotDecodesWithoutNewerFields` |
+| 5 | minor | `update` wrote stale in-memory settings | `update`, `completeOnboarding`, `rerunOnboarding` start from `store.loadSettings()` | `AppModel.swift` |
+| 6 | minor | Shield applied fail-open on an undecodable selection | `ShieldController.apply` returns `false` (and logs) when the selection is unreadable or empty; `LockEngine.send` then stops monitoring (no shield, no schedules, snapshot reset) instead of keeping a `.shielded` state — the app shows "protection off / apps missing" | `ScreenTimeAdapters.swift`, `LockEngine.swift` (runtime-only) |
+| 7 | minor | Bedtime activity re-armed on every resync/settings change | `LockEngine` no longer arms bedtime; `AppModel` re-arms it only when monitoring (re)starts (`completeOnboarding`, selection from none → some) or when `sleepEnabled` / start / end changed | `AppModel.update`, `applyMonitoring(starting:)` |
+| 8 | minor | Emergency history showed > 30 days | Shows `EmergencyLog.prune(entries, now: Date())` sorted newest first | `SettingsView.swift` |
+| 9 | minor | Copy promised "midnight" / a language picker | Reworded in all 5 locales: `motion_denied_body`, `onb_motion_skip_warning` ("only an emergency unlock lifts it, or a new day if you have free time"), `settings_language_caption` ("appears if you use more than one language on this iPhone"); `settings_free_time_next_day` updated for R3 | catalog check `OK` |
+| 10 | minor | 13 files committed with CRLF; "58 tests" header | Root cause: my edit scripts used `Path.write_text` (CRLF on Windows). All `ios/**` text files rewritten LF, `git add --renormalize`; `git ls-files --eol ios CLAUDE_CODE_TODO.md` → only `i/lf w/lf` (binaries `-text`). TODO header now 76 tests | `git ls-files --eol` |
+| 11 | minor (Lead) | Free time waits a day under an unused standing shield | R3: `LockStateMachine.settings(for:)` applies a pending free time at once under an unused standing shield (`unusedStandingShield`: shielded, not counted, usage 0); `settingsChanged` / `resync` then lift the shield and arm the new free time | `testFreeTimeChangeAppliesNowUnderUnusedStandingShield`, `testFreeTimeChangeWaitsWhenShieldFollowsUsage` |
+| Q7 | Lead | AppIcon from M12's vector | `ic_launcher_background.xml` + `ic_launcher_foreground.xml` → SVG (viewBox = the 72 dp a launcher shows of the 108 dp canvas) → headless Edge screenshot 1024×1024 → PIL RGB (no alpha) → `AppIcon.png`; checked visually; TODO item removed | `ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png` (1024×1024, RGB) |
+
+## Files changed (whole module)
+- `ios/project.yml` — XcodeGen spec: app `ShortsHunter` + `ShieldConfigurationExtension`, `ShieldActionExtension`, `ActivityMonitorExtension` (app-extension), local package `ShortsHunterCore`, **iOS 17.4**, Swift 5 mode, entitlements, Info.plist keys (incl. `NSMotionUsageDescription`, `NSExtension` points), shared scheme
+- `ios/README.md` — exact Mac build steps, signing, localizations, Family Controls distribution request, platform notes (R1-R3, Q3-Q5)
 - `ios/.gitignore` — generated `.xcodeproj`, XcodeGen Info.plists, SwiftPM build dirs
-- `ios/ShortsHunterCore/Package.swift` — Foundation-only package (tools 5.10, iOS 16 / macOS 13)
-- `ios/ShortsHunterCore/Sources/ShortsHunterCore/HunterSettings.swift` — settings (spec fields/ranges/defaults), `normalized()`, tolerant decoding; 1b: `pendingFreeTimeMin`, `requestFreeTime`, `rolledOver`, `nextFreeTimeMin`
-- `.../LockStateMachine.swift` — `LockState`, `LockEvent` (+ `resync`, 1b: `settingsChanged`, both documented), `LockEffect`, `NotificationKind`, `LockSnapshot`, `LockEnv` (+ `make`), pure `LockStateMachine.reduce`; 1b: `settings(for:env:cfg:)` (pending free time applied on a new day)
-- `.../StatsMath.swift` — `StatsDelta`, `DayStats`, `StatsHistory`, merge/90-day prune, current/best streak, 7-day series, totals
-- `.../EmergencyLog.swift` — 3/day limit, count per local day, fail-closed `left`, 30-day prune, strict JSON codec
-- `.../SleepWindow.swift` — bedtime window (Android parity) + `LocalDay` day indexes (Gregorian, zone-aware)
-- `.../SharedStore.swift` — `SharedStore` protocol, `WalkProgress`, `UserDefaultsSharedStore` (App Group)
-- `ios/ShortsHunterCore/Tests/ShortsHunterCoreTests/{LockStateMachineTests,CoreHelpersTests,TestSupport}.swift` — 68 XCTest cases + fakes
-- `ios/Shared/LockEngine.swift` — load → (roll pending settings) → reduce → save → effects (app, ShieldAction, ActivityMonitor)
-- `ios/Shared/ScreenTimeAdapters.swift` — activity/event/store names, `SelectionCodec`, `ShieldController` (ManagedSettings), `ActivityScheduler` (DeviceActivity daily + bedtime)
-- `ios/Shared/Notifier.swift` — local notifications (time-sensitive, siren sound), local `Logger`
-- `ios/ShieldConfiguration/ShieldConfigurationProvider.swift` — siren card (alert palette, SF Symbol, shared copy keys)
-- `ios/ShieldAction/ShieldActionHandler.swift` — primary: walk notification + `.close`; secondary: emergency unlock (`.defer` / `.none`)
-- `ios/ActivityMonitor/HunterActivityMonitor.swift` — `DeviceActivityMonitor` callbacks → `LockEvent`
-- `ios/ShortsHunter/ShortsHunterApp.swift` — `@main`, `RootView` (onboarding / NavigationStack), `NotificationRouter`
-- `ios/ShortsHunter/AppModel.swift` — app state, permissions, settings/selection writes, walking session; 1b: `requestFreeTime`, `settingsChanged` for other settings, `motionUnavailable`
-- `ios/ShortsHunter/Theme.swift` — 04 §2 color tokens (light/dark), alert palette, spacing, radii, type roles
-- `ios/ShortsHunter/Components.swift` — `ShortsHunterTheme`, `Card`, `SectionHeader`, `HeroStatusCard`, `StatTile`, `Caption`, `SwitchRow`, `IntSliderRow`, `TimeRow`, `NavRow`, `WeeklyBarChart`; 1b: `MotionDeniedCard`
-- `ios/ShortsHunter/{OnboardingView,HomeView,WalkView,StatsView,SettingsView}.swift` — screens
-- `ios/ShortsHunter/{ScreenTimeController,PedometerSession,SirenAudio}.swift` — FamilyControls auth, CMPedometer, siren loop + P4 (1b: no CallKit) + notification-sound install
-- `ios/Resources/Localizable.xcstrings` — 114 keys × en, ko, ja, zh-Hans, zh-Hant (all `translated`)
-- `ios/Resources/InfoPlist.xcstrings` — `NSMotionUsageDescription`, `CFBundleDisplayName` × 5 locales
-- `ios/Resources/siren.wav` — byte-identical copy of `app/src/main/res/raw/siren.wav` (2.0 s, 16-bit mono PCM)
-- `ios/Resources/Assets.xcassets/**` — AppIcon (1024 px PNG drawn per 04 §7)
-- `ios/Resources/PrivacyInfo.xcprivacy` — no tracking, no collected data, UserDefaults reason `1C8F.1` (App Group)
+- `ios/ShortsHunterCore/Package.swift` — Foundation-only package (tools 5.10, iOS 17.4 / macOS 13)
+- `ios/ShortsHunterCore/Sources/ShortsHunterCore/HunterSettings.swift` — settings, `normalized()`, tolerant decoding, pending free time (`requestFreeTime`, `rolledOver`, `nextFreeTimeMin`)
+- `.../LockStateMachine.swift` — `LockState`, `LockEvent` (incl. documented `resync`, `settingsChanged`), `LockEffect`, `NotificationKind`, `LockSnapshot` (+ `grantArmed`, tolerant decoding), `LockEnv`, pure `LockStateMachine.reduce`, `settings(for:env:cfg:)`, `unusedStandingShield`
+- `.../ThresholdPlan.swift` — threshold components + warning time (attempt 2)
+- `.../StatsMath.swift`, `.../EmergencyLog.swift`, `.../SleepWindow.swift`, `.../SharedStore.swift` — stats/streaks, emergency log (fail-closed), bedtime window + `LocalDay`, store protocol + `WalkProgress` + `UserDefaultsSharedStore`
+- `ios/ShortsHunterCore/Tests/ShortsHunterCoreTests/{LockStateMachineTests,CoreHelpersTests,ThresholdPlanTests,TestSupport}.swift` — 76 XCTest cases + fakes
+- `ios/Shared/{LockEngine,ScreenTimeAdapters,Notifier}.swift` — engine (fail-closed shield), Screen Time adapters, notifications + local logger
+- `ios/ShieldConfiguration/ShieldConfigurationProvider.swift`, `ios/ShieldAction/ShieldActionHandler.swift`, `ios/ActivityMonitor/HunterActivityMonitor.swift` — the 3 extensions
+- `ios/ShortsHunter/*.swift` — `ShortsHunterApp` (+ `NotificationRouter`), `AppModel`, `Theme`, `Components` (+ `MotionDeniedCard`), Onboarding/Home/Walk/Stats/Settings views, `ScreenTimeController`, `PedometerSession`, `SirenAudio` (no CallKit)
+- `ios/Resources/` — `Localizable.xcstrings` (114 keys), `InfoPlist.xcstrings` (2 keys), `siren.wav`, `Assets.xcassets` (AppIcon from M12's vector), `PrivacyInfo.xcprivacy`
 - `ios/SupportingFiles/*.entitlements` — Family Controls + App Group (all 4); time-sensitive notifications (app, ShieldAction, ActivityMonitor)
-- `CLAUDE_CODE_TODO.md` — section "iOS (Mac required)" (22 items)
-- `docs/reports/M15_report.md` — this report
+- `CLAUDE_CODE_TODO.md` — section "iOS (Mac required)"; `docs/reports/M15_report.md` — this report
 
-## Lead decisions (attempt 1b, `docs/modules/M15_IOS.md`)
-| Q | Decision | Implementation / evidence |
+## Lead decisions
+| ID | Decision | Implementation / evidence |
 |---|---|---|
-| Q1 | Siren counted when usage raises the shield or a start-of-day shield is walked off | Unchanged: `LockStateMachine.reached` / `walked` (`shieldCounted`); tests `testThresholdReachedShieldsAndSirens`, `testStandingShieldWalkedOffCountsSiren` |
-| Q2 | `resync` is part of the API | Doc comment on `LockEvent.resync` (same day vs new day semantics); tests `testResync*` (5) + `testFirstResyncStartsTheDay` |
-| Q3 | Free-time changes apply from the next day roll; caption in Settings; steps / grant / bedtime immediately | `HunterSettings.pendingFreeTimeMin` + `requestFreeTime` / `rolledOver`; `LockStateMachine.settings(for:env:cfg:)` applies the pending value when an event starts a new day (the reducer uses it, `LockEngine` persists it). Other settings send the new `LockEvent.settingsChanged`, which never restarts a running threshold (shield steps clamped, new grant from the next walk, bedtime applied now). Settings slider shows the value from tomorrow on + captions `settings_free_time_pending %lld`, `settings_free_time_next_day` (5 languages). Tests: `testFreeTimeRequestWaitsForDayRoll`, `testPendingFreeTimeSurvivesEncoding`, `testDayRollAppliesPendingFreeTime`, `testSettingsForEventRollsPendingOnlyOnNewDay`, `testResyncSameDayIgnoresPendingFreeTime`, `testSettingsChanged*` (5) |
-| Q4 | Motion & Fitness denied keeps the shield; Home and Walk show why + Open Settings + emergency hint | `AppModel.motionUnavailable`; `MotionDeniedCard` (`errorContainer`, `motion_denied_title` / `motion_denied_body`, `onb_open_settings`, `walk_emergency_hint %lld` / `overlay_emergency_none`) on Home (when monitoring) and Walk; no siren in that case; reducer unchanged (no unlock) |
-| Q5 | Remove CallKit | `CXCallObserver` and `import CallKit` removed from `SirenAudio`; doc comment explains why (China App Store) and that any `AVAudioSession` interruption stops the siren and a call blocks activation of the non-mixable session |
-| Q6 | No action now | — |
-| Q7 | AppIcon re-render after M12 | TODO kept: re-render `ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png` from `app/src/main/res/drawable/ic_launcher_*.xml` once M12 merges (`CLAUDE_CODE_TODO.md`, last iOS item) |
+| Q1 | Siren counted when usage raises the shield or a start-of-day shield is walked off | `reached` / `walked` (`shieldCounted`); `testThresholdReachedShieldsAndSirens`, `testStandingShieldWalkedOffCountsSiren` |
+| Q2 | `resync` is API | Doc comment on `LockEvent.resync`; `testResync*` (7) + `testFirstResyncStartsTheDay` |
+| Q3 | Free-time change from the next day roll; steps / grant / bedtime immediately | `pendingFreeTimeMin`, `settings(for:)`, `LockEvent.settingsChanged` (never restarts a running threshold); captions `settings_free_time_pending %lld`, `settings_free_time_next_day`; tests `testFreeTimeRequestWaitsForDayRoll`, `testDayRollAppliesPendingFreeTime`, `testSettingsForEventRollsPendingOnlyOnNewDay`, `testSettingsChanged*` (5) |
+| Q4 | Motion denied keeps the shield; Home + Walk explain, Open Settings, emergency hint | `MotionDeniedCard`, `AppModel.motionUnavailable`; no siren on the walking screen |
+| Q5 | No CallKit | `SirenAudio` relies on `AVAudioSession` interruptions (doc comment) |
+| Q6 | Key alignment by M17/M18 | — |
+| Q7 | AppIcon from M12's vector | Done in attempt 2 (see review fixes) |
+| R1 | iOS 17.4, always `includesPastActivity: false` | Review fix 1 |
+| R2 | No Resisted tile on iOS Home Today | Review fix 3 |
+| R3 | Free time applies at once under an unused standing shield | Review fix 11 |
 
 ## Acceptance criteria → evidence
 | AC | Evidence | Status |
 |---|---|---|
-| AC1 project.yml | 4 targets + `packages: ShortsHunterCore` dependency in each; `deploymentTarget iOS 16.0`; `CODE_SIGN_ENTITLEMENTS` → `SupportingFiles/*.entitlements` (family-controls + `group.com.shortshunter.app`); `NSMotionUsageDescription` in Info.plist properties, localized in `InfoPlist.xcstrings`; README "Build on a Mac" steps 1-7. Parsed with PyYAML + structural check (targets, bundle ids, extension points, principal classes exist in sources, every source path exists, entitlements plist content) → `OK` | PASS (generation/build runtime-only: no Mac) |
-| AC2 core Foundation-only, ≥ 25 tests | Only `import Foundation` in `Sources/` (grep). 68 XCTest cases: every reducer row (`LockStateMachineTests`, 43: dayRolled ×7, warning ×3, threshold/grant ×5, steps ×4, emergency/strict ×8, bedtime ×3, resync ×6, free-time change/settingsChanged ×7), strict (`testStrictWindowMakesGrantOneMinute`, `testStrictWindowIgnoresFreeTimeAcrossMidnight`, `testStrictExpiresAfterThirtyMinutes`), emergency limit (`testEmergencyRejectedAtDailyLimit`, `testEmergencyFailsClosedWhenLogUnreadable`, `testEmergencyLimitResetsOnNewDay`), bedtime (`testThresholdReachedAtBedtimeOnlyNotifiesSleep`, `testSleepStarted…`, `testSleepEnded…`), day roll (`testDayRolled*`, `testEventOnNewDayRollsFirstThenApplies`), stats (`StatsMathTests` ×6), streak (`testStreakCountsSirenFreeDaysSinceTracking`, `testSirenOrEmergencyBreaksStreakAndKeepsBest`), settings normalization (`SettingsTests` ×6). **Run:** Swift 6.4.1 (Linux, WSL) `swift test` → `Executed 68 tests, with 0 failures (0 unexpected)`; `swift build --build-tests` → 0 warnings | PASS (verified) |
-| AC3 every mapping row has iOS code | See "Android → iOS mapping" below (file + symbol per row) | PASS (runtime-only behavior logged) |
-| AC4 P1/P2/P4 | Grep over all `ios/**/*.swift`: no `URLSession`, `URLRequest`, `NWConnection`, `Network`, analytics, `WKWebView`, `performAction`; no third-party packages (only the local core package); no CallKit. P2: only opaque `FamilyActivitySelection` tokens stored (`SelectionCodec`); app labels in Settings are system-rendered `Label(token)`; no content APIs exist/are used. P4: `SirenAudio` stops on every `AVAudioSession.interruptionNotification` (incoming call, Siri, alarm) and can't activate during a call; `WalkView` stops it on leaving / backgrounding (E1) | PASS (audio behavior runtime-only) |
-| AC5 String Catalog | Script: 114 catalog keys = 114 keys used in code (none missing, none unused); every key has en, ko, ja, zh-Hans, zh-Hant with `state: translated`; placeholder types match the key per locale (incl. plural variants); glossary spot checks (05 §5: Shorts, siren, steps to unlock, emergency unlock, Sleep mode/bedtime, free time, resisted, streak, Stats, Settings, setup, Screen Time, TikTok（抖音）) → `OK`. 29 keys share Android names; their en/ko values are identical to `values/` / `values-ko/` | PASS |
-| AC6 Theme / shield / symbols | `Theme.swift` hex values = 04 §2 table (light/dark brand scheme + alert palette); grep: no color literal outside `Theme.swift`; shield: `backgroundColor: Theme.Alert.siren`, white text, white primary button with `alertSiren` label; icons are SF Symbols only (`figure.walk`, `checkmark.shield.fill`, …) | PASS |
-| AC7 TODO "iOS (Mac required)" | `CLAUDE_CODE_TODO.md` §"iOS (Mac required)": xcodegen generate, build each target, run tests, signing, device checks (authorization, picker, threshold callbacks + warning, threshold semantics per iOS version, shield card, shield buttons, notification sound, siren P4, pedometer background count, emergency path, extension `startMonitoring`, bedtime, day roll, free-time-next-day, motion denied, languages/dark mode), Family Controls distribution request, icon re-render | PASS |
+| AC1 project.yml | 4 targets + `packages: ShortsHunterCore` dependency in each; deployment iOS 17.4 (R1 replaces the spec's 16.0); `CODE_SIGN_ENTITLEMENTS` → `SupportingFiles/*.entitlements` (family-controls + `group.com.shortshunter.app`); `NSMotionUsageDescription` localized via `InfoPlist.xcstrings`; README "Build on a Mac" steps 1-7. PyYAML parse + structural check (targets, bundle ids, extension points, principal classes exist in sources, every source path exists, entitlements plist content, 17.4) → `OK` | PASS (generation/build runtime-only: no Mac) |
+| AC2 core Foundation-only, ≥ 25 tests | Only `import Foundation` in `Sources/`. 76 XCTest cases: `LockStateMachineTests` 48 (dayRolled ×7, warning ×3, threshold/grant ×5, steps ×4, emergency/strict ×8, bedtime ×3, resync ×8, grant flag ×1, free-time change/settingsChanged ×7, R3 ×2), `SettingsTests` 6, `SleepWindowTests` 5, `EmergencyLogTests` 5, `StatsMathTests` 6 (stats, streak), `PersistenceTests` 4, `ThresholdPlanTests` 2. **Run:** Swift 6.4.1 (Linux, WSL) `swift test` → `Executed 76 tests, with 0 failures (0 unexpected)`; clean `swift build --build-tests` → 0 warnings | PASS (verified) |
+| AC3 every mapping row has iOS code | "Android → iOS mapping" below | PASS (runtime-only behavior logged) |
+| AC4 P1/P2/P4 | Grep over `ios/**/*.swift`: no `URLSession`, `URLRequest`, `NWConnection`, `Network`, analytics, `WKWebView`, `performAction`, CallKit; no third-party packages. P2: only opaque `FamilyActivitySelection` tokens stored; system-rendered `Label(token)`. P4: any `AVAudioSession` interruption stops the siren and a call blocks activating it; `WalkView` stops it on leaving / backgrounding (E1) | PASS (audio behavior runtime-only) |
+| AC5 String Catalog | 114 catalog keys = 114 keys used in code; every key en, ko, ja, zh-Hans, zh-Hant `translated`; placeholder parity per locale/plural; glossary checks (05 §5) → `OK`; 29 keys share Android names with identical en/ko copy | PASS |
+| AC6 Theme / shield / symbols | `Theme.swift` = 04 §2 hex values; no color literal elsewhere; shield `alertSiren` background, white text/icon, white primary button; SF Symbols only; AppIcon from the M12 vector, 1024 px RGB | PASS |
+| AC7 TODO "iOS (Mac required)" | xcodegen generate, build each target, tests, signing, device checks (authorization, picker, threshold callbacks + warning, re-armed thresholds on 17.4, shield card/buttons, notification sound, siren P4, pedometer background count, emergency path, extension `startMonitoring`, bedtime, day roll, free-time change, motion denied, languages/dark mode), Family Controls distribution request | PASS |
 
 ## Android → iOS mapping (AC3)
 | Android | iOS implementation |
 |---|---|
-| Shorts/Reels/TikTok detected | Apps picked in `FamilyActivityPicker` (`OnboardingView` step 5, `SettingsView`), stored as tokens (`Shared/ScreenTimeAdapters.swift` `SelectionCodec`); usage threshold event on them (`ActivityScheduler.startDaily`), callback `HunterActivityMonitor.eventDidReachThreshold` → `LockEvent.thresholdReached` |
-| Free time 0-120 min (D8), 0 = shield at start | `HunterSettings.freeTimeMin` (0...120, default 0) + slider in `SettingsView` (changes apply from the next day, Q3); `LockStateMachine.armLimit`: no free time left outside bedtime → standing shield (`applyShield`, schedule-only monitoring), else threshold of the remaining minutes (≥ 1) |
-| Vibration + warning card, N s to leave | `DeviceActivitySchedule.warningTime` = 1 min (thresholds ≥ 2 min) → `eventWillReachThresholdWarning` → `LockEvent.thresholdWarning` → `notify(.warning)`: time-sensitive "Caught you watching Shorts!" (`Notifier`) |
-| Siren until N steps walked | `reached()` → `applyShield` (`ShieldController.apply`, ManagedSettings) + siren card (`ShieldConfigurationProvider`, `overlay_siren_title` / `overlay_siren_steps`) + `notify(.siren)` with `siren.wav`; walking screen loops the siren (`SirenAudio`, `.playback`) until steps are done or the screen is left (`WalkView`, `AppModel.beginWalk/endWalk`) |
-| Walk N steps; D3 still watching → warning again | `PedometerSession.startUpdates(from: walk start)`, restarted on foreground; `WalkProgress.consume` sends only new steps → `LockEvent.stepsWalked`; at 0: `removeShield` + grant threshold of `unlockGrantMin` (5-60, default 10) on event `grant` → warning 1 min before its end → `grantUsed` → shield again |
-| E6 steps unavailable | Platform difference (Q4): the shield stays; `MotionDeniedCard` on Home and Walk (reason, Open Settings, emergency hint); no siren on the walking screen |
-| Emergency unlock 3/day + 30 min strict | Shield secondary button "Emergency unlock (n left)" (`ShieldConfigurationProvider`, hidden at 0) → `ShieldActionHandler` → `LockEvent.emergencyUnlock` → `removeShield`, `recordEmergency` (App Group log, Settings history), `strictUntil = now + 30 min`, next threshold 1 min (`strictThresholdMin`); fail-closed when the log is unreadable (`EmergencyLog.left(nil) == 0`) |
-| Sleep window (no siren) | `LockEnv.inSleepWindow`; at bedtime thresholds → `notify(.sleep)` only (`sleepNotified`), warnings suppressed; bedtime activity (`ActivityScheduler.armBedtime`) → `sleepStarted` (lifts a standing shield) / `sleepEnded` (used-up free time → silent standing shield) |
-| E1/E2 screen off / calls stop alert (P4) | `SirenAudio`: any `AVAudioSession` interruption stops the siren (calls, Siri, alarms), no activation during a call; `WalkView` stops on `scenePhase != .active` (lock/background); system never shields Phone/emergency |
-| Stats + streak (D10) | `StatsDelta` effects from the reducer (sessions, sirens, steps walked, emergency unlocks, resisted at day roll) → `SharedStore.applyStats` → `StatsHistory` (90 days, App Group); streak/best streak `StatsMath`; UI `StatsView` (7-day bars + totals + streaks), Home today card + streak tile |
+| Shorts/Reels/TikTok detected | Apps picked in `FamilyActivityPicker` (`OnboardingView` step 5, `SettingsView`), tokens stored (`SelectionCodec`); threshold event on them (`ActivityScheduler.startDaily`, `includesPastActivity: false`), `HunterActivityMonitor.eventDidReachThreshold` → `thresholdReached` |
+| Free time 0-120 min (D8), 0 = shield at start | `HunterSettings.freeTimeMin` + Settings slider (next day, or at once under an unused standing shield — Q3/R3); `LockStateMachine.armLimit`: none left outside bedtime → standing shield, else threshold of the remaining minutes |
+| Vibration + warning card, N s to leave | `ThresholdPlan.warningTime` (1 min for thresholds ≥ 2 min) → `eventWillReachThresholdWarning` → `thresholdWarning` → time-sensitive "Caught you watching Shorts!" |
+| Siren until N steps walked | `reached()` → `applyShield` + siren card (`ShieldConfigurationProvider`) + siren notification (`siren.wav`); walking-screen siren loop (`SirenAudio`, `.playback`) until done or left |
+| Walk N steps; D3 → warning again | `PedometerSession` from the walk start, re-queried on foreground; `WalkProgress.consume` → `stepsWalked`; at 0: `removeShield` + grant event (`grantArmed`) of `unlockGrantMin` → warning → `grantUsed` → shield again |
+| E6 steps unavailable | Platform difference (Q4): shield stays; `MotionDeniedCard` on Home and Walk; no siren |
+| Emergency unlock 3/day + 30 min strict | Shield secondary button → `ShieldActionHandler` → `emergencyUnlock` → `removeShield`, `recordEmergency`, strict 30 min, next limit 1 min; fail-closed on unreadable log |
+| Sleep window (no siren) | `LockEnv.inSleepWindow`: thresholds → `notify(.sleep)` only; bedtime activity → `sleepStarted` / `sleepEnded` |
+| E1/E2 screen off / calls (P4) | `AVAudioSession` interruption stops the siren; `WalkView` stops on `scenePhase != .active`; Phone/emergency never shielded |
+| Stats + streak (D10) | Reducer `StatsDelta` → `StatsHistory` (90 days, App Group); `StatsView` (7-day bars, totals incl. Resisted, streaks); Home today (sirens, steps, emergency) + streak (R2) |
 
 ## Verify
-- Android Gradle build: not applicable — `ios/**` is outside the Gradle project; M15 changed no Android file (only `ios/`, `CLAUDE_CODE_TODO.md`, this report).
-- Core: `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -u root -- bash -lc 'cp -r …/ios/ShortsHunterCore /tmp/shcore && cd /tmp/shcore && /opt/swift/usr/bin/swift test'` (Swift 6.4.1-RELEASE, x86_64-unknown-linux-gnu, swift-corelibs-foundation):
-  - `Executed 68 tests, with 0 failures (0 unexpected)`
-  - `swift build --build-tests`: 0 warnings, 0 errors
-- String Catalogs: valid JSON (Python `json`), 114 + 2 keys, key/placeholder/locale/glossary script → `OK: no issues`.
-- `project.yml`: parsed with PyYAML 6.0.3 (installed to the scratchpad only) + structural check → `OK: project.yml structure valid`; entitlements and privacy manifest parsed with `plistlib`.
-- iOS-framework code (SwiftUI, FamilyControls, ManagedSettings(UI), DeviceActivity, CoreMotion, AVFoundation, UserNotifications): **UNVERIFIED** — no Xcode/iOS SDK on Windows; written against iOS 16 / Xcode 16 APIs and reviewed by hand (logged in TODO).
+- Android Gradle build: not applicable — M15 changes no Android file (`ios/`, `CLAUDE_CODE_TODO.md`, this report).
+- Core (Swift 6.4.1-RELEASE, x86_64-unknown-linux-gnu, via WSL; package copied to `/tmp/shcore`):
+  - `swift test` → `Executed 76 tests, with 0 failures (0 unexpected)`
+  - clean `swift build --build-tests` → `Build complete!`, 0 warnings / 0 errors
+- String Catalogs: valid JSON; script → `catalog keys: 114, used keys: 114, InfoPlist keys: 2` / `OK: no issues`.
+- `project.yml`: PyYAML parse + structural check → `OK: project.yml structure valid`.
+- Line endings: `git ls-files --eol ios CLAUDE_CODE_TODO.md` → all text `i/lf w/lf`.
+- iOS-framework code: **UNVERIFIED** (no Xcode/iOS SDK on Windows), logged in TODO.
 
 ## Design system checklist (04 §8, items that apply)
-- §8.1 no color literal outside `Theme.swift` (grep in the check script).
-- §8.3 every visible string comes from the catalog in 5 locales; only numbers use `Text(verbatim:)` (bar values, `n / 6` step progress = Android `translatable="false"`, version).
-- §8.4 one control per `HunterSettings` field in Settings: free time (pending value shown, with captions), steps to unlock, grant minutes, Sleep mode switch + start/end; `onboardingDone` = onboarding / "Run setup again"; `pendingFreeTimeMin` is the free-time control's own state.
-- §8.7 same copy keys where the concept is shared (29 keys), same tokens, same screen order (Home → Stats → Settings; onboarding intro → permission(s) → … → done).
-- §8.8 dark mode: only onX-on-X pairs (hero `onPrimaryContainer`/`primaryContainer`, `onErrorContainer`/`errorContainer` incl. `MotionDeniedCard`; text `onSurface`/`onSurfaceVariant` on `background`/`surfaceContainer`); shield text white on `alertSiren`.
-- §1.2 alert colors only on the shield; §1.3 resisted / streak numbers in `secondary`, sirens / emergency neutral; §1.1 the emergency button is hidden (not dead) when none are left; SF Symbols only; emoji only in the siren title and the streak value (🔥).
+- §8.1 no color literal outside `Theme.swift`; §8.3 all visible strings from the catalog (numbers only via `Text(verbatim:)`).
+- §8.4 one control per `HunterSettings` field (free time incl. pending state, steps, grant, Sleep mode + times); §8.5 every number shown is live: Home Today = sirens, steps walked, emergency unlocks (Resisted only in Stats totals, R2).
+- §8.7 shared copy keys, tokens, screen order (Home → Stats → Settings; onboarding order); §8.8 onX-on-X pairs incl. `MotionDeniedCard` (`onErrorContainer` on `errorContainer`).
+- §1.1 emergency button hidden when none are left; SF Symbols only; emoji only in the siren title and streak value.
 
 ## Localization checklist (05 §2-§3)
-- keys: 114 in `Localizable.xcstrings`, 2 in `InfoPlist.xcstrings`, each in en, ko, ja, zh-Hans, zh-Hant (`translated`, `extractionState: manual`). 1b: added `motion_denied_title`, `motion_denied_body`, `settings_free_time_next_day`, `settings_free_time_pending %lld`; removed `walk_unavailable`.
-- plurals: English `one`/`other` for `stats_streak_days %lld`, `stats_days %lld`, `home_hero_on_body %lld`; CJK single form; other counts use invariant wording ("min", "left", "Steps left: n").
-- placeholders: interpolation keys (`key %lld`, `key %@`), positional `%1$lld`/`%2$lld` where the order changes (ja); parity checked per locale.
-- dates: `Date.formatted(date: .abbreviated, time: .shortened)` (emergency log), `.dateTime.weekday(.narrow)` (chart), locale-aware; voice: ko 해요체, ja です/ます, zh 你.
+- 114 + 2 keys × en, ko, ja, zh-Hans, zh-Hant (`translated`, `extractionState: manual`); attempt 2 rewords `motion_denied_body`, `onb_motion_skip_warning`, `settings_language_caption`, `settings_free_time_next_day`.
+- English plurals for the 3 counts that can be 1; positional placeholders where ja reorders; locale-aware dates and weekday labels; voice ko 해요체, ja です/ます, zh 你.
 
 ## Unverified / runtime-only (also logged in CLAUDE_CODE_TODO.md)
-- Everything outside `ShortsHunterCore`: Xcode project generation, compiling the 4 targets, signing, and all device behavior (authorization, picker, threshold/warning callbacks, shield card and buttons, notification sound, siren P4, pedometer background count, emergency path, bedtime and day-roll callbacks, free-time change next day, motion-denied card, localization at runtime, dark mode).
-- `DeviceActivityEvent` threshold semantics on iOS 16-17.3 vs 17.4+ (`includesPastActivity: false`) and `startMonitoring` from the ShieldAction / ActivityMonitor extensions.
-- AppIcon to be re-rendered from M12's launcher vector after M12 merges (Q7).
+- Xcode project generation, compiling the 4 targets, signing, and all device behavior (authorization, picker, threshold/warning callbacks and re-armed thresholds on iOS 17.4, shield card/buttons, notification sound, siren P4, pedometer background count, emergency path, extension `startMonitoring`, bedtime/day-roll callbacks, free-time change, motion-denied card, fail-closed shield, localization, dark mode).
 
 ## Runtime plan rows (for docs/release/runtime_test_plan.md §v1)
 | ID | Check | Expected |
 |---|---|---|
-| iOS-1 | Fresh install → onboarding; deny then approve Screen Time | Next disabled until approved; status "Allowed" |
-| iOS-2 | Free time 2 min, use a picked app | Warning notification ~1 min before; at 2 min siren notification + red siren card |
+| iOS-1 | Fresh install (iOS 17.4+) → onboarding; deny then approve Screen Time | Next disabled until approved |
+| iOS-2 | Free time 2 min, use a picked app | Warning ~1 min before; at 2 min siren notification + red siren card |
 | iOS-3 | Free time 0 after setup | Picked apps shielded immediately, no notification |
 | iOS-4 | Shield → "Walk to unlock" | App closes, notification; tap → walking screen, siren loops (also on silent) |
-| iOS-5 | Walk with screen locked, then unlock | Counter catches up, no double count; at 0 shield lifts, Home "Unlocked for 10 min" |
-| iOS-6 | Use the app through the grant | Warning 1 min before end, then shield again |
-| iOS-7 | Incoming call / leave walking screen / lock | Siren stops immediately (P4/E1); shield stays |
-| iOS-8 | Emergency unlock ×4 in one day | 1-3 lift the shield and appear in Settings history; button hidden after 3; shield again after 1 min of use within 30 min |
-| iOS-9 | Bedtime 23:00-07:00, reach free time at 23:30 | Only "It's bedtime" notification, no shield; next morning silent shield if free time was used after midnight |
-| iOS-10 | Midnight | Shields drop, full free time re-armed (a pending free-time change applied); stats move to a new day; streak counts siren-free days |
-| iOS-11 | Change free time mid-day; change steps / unlock minutes / bedtime | Caption "Today: n min. The new value starts tomorrow."; today's limit unchanged; other changes apply at once without extra minutes |
-| iOS-12 | Deny Motion & Fitness, get shielded | Red "Steps can't be counted" card on Home and Walk with Open Settings + emergency hint; no siren; shield stays |
-| iOS-13 | Switch language (Settings → ShortsHunter → Language) ko/ja/zh-Hans/zh-Hant, dark mode | All screens, shield and notifications translated; readable in dark mode |
+| iOS-5 | Walk with screen locked, then unlock | Counter catches up, no double count; at 0 shield lifts, "Unlocked for 10 min" |
+| iOS-6 | After 30+ min of use today, walk off a shield and use the app | Grant lasts the full 10 minutes (no immediate re-shield); warning 1 min before its end, then shield |
+| iOS-7 | Incoming call / leave walking screen / lock | Siren stops immediately; shield stays |
+| iOS-8 | Emergency unlock ×4 in one day | 1-3 lift the shield (history in Settings, last 30 days); button hidden after 3; shield again after 1 more minute of use within 30 min |
+| iOS-9 | Bedtime 23:00-07:00, reach free time at 23:30 | Only "It's bedtime" notification, no shield |
+| iOS-10 | Midnight | Shields drop, full free time (pending change applied); stats roll; streak counts siren-free days |
+| iOS-11 | Free time 0, shielded, not unlocked today → set free time 20 | Shield lifts at once, 20 min free time armed; after any use/unlock a change shows "starts tomorrow" |
+| iOS-12 | Deny Motion & Fitness, get shielded | Red card on Home and Walk with Open Settings + emergency hint; no siren; shield stays |
+| iOS-13 | Corrupt / empty app selection while a shield is due | No shield claimed: Home "Protection is off", setup asks for apps |
+| iOS-14 | Languages ko/ja/zh-Hans/zh-Hant, dark mode | All screens, shield, notifications translated and readable |
 
 ## Open questions / assumptions
-1. Resolved by the Lead (Q1-Q7, table above).
-2. `settingsChanged` (new in 1b) is how Q3's "steps / grant / bedtime apply immediately" is implemented without handing out fresh minutes: a running grant keeps its length, the new grant applies from the next walk; raising steps never lengthens a running shield (lowering clamps it).
-3. Remaining small leak: an app-selection change (`resync`) must restart the running threshold with the new tokens, so minutes used inside that segment are not deducted.
-4. Shield cards are static: no 500 ms flash (`alertSirenFlash` unused on iOS) and the steps line may be cached by the system until the shield is shown again.
-5. Added beyond the spec structure, required for a working build/distribution: `ios/Shared/`, `SupportingFiles/` (entitlements), time-sensitive-notifications entitlement (required for `.timeSensitive`), `PrivacyInfo.xcprivacy`, AppIcon. Extension targets are named `*Extension` so their modules don't collide with the ManagedSettings types `ShieldConfiguration` / `ShieldAction`.
+1. An app-selection change (`resync`) still restarts a running threshold with the new tokens, so minutes used in that segment are not deducted (Screen Time limitation).
+2. After a warning, a resync re-arms 1 minute (not the remaining grant/free time): the warning means less than a minute was left.
+3. Shield cards are static (no 500 ms flash; `alertSirenFlash` unused on iOS) and may be cached until shown again.
 
 ## blocked_by
 - none

@@ -28,7 +28,7 @@ struct WalkView: View {
         .navigationTitle("walk_unlock")
         .onAppear { model.beginWalk() }
         .onDisappear { model.endWalk() }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.beginWalk() } else { model.endWalk() }
         }
     }

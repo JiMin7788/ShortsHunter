@@ -12,7 +12,7 @@ third-party packages.
 
 | Path | What |
 |---|---|
-| `project.yml` | XcodeGen spec: app + 3 extensions + local package, iOS 16.0, entitlements, Info.plist keys |
+| `project.yml` | XcodeGen spec: app + 3 extensions + local package, iOS 17.4, entitlements, Info.plist keys |
 | `ShortsHunterCore/` | Foundation-only Swift package: `HunterSettings`, `LockStateMachine` (pure reducer), `StatsMath`, `EmergencyLog`, `SleepWindow`/`LocalDay`, `SharedStore` + XCTest |
 | `ShortsHunter/` | SwiftUI app: `Theme.swift` (04 §2 tokens), components, Onboarding, Home, Walk, Stats, Settings, `ScreenTimeController`, `PedometerSession`, `SirenAudio` |
 | `Shared/` | Compiled into the app, ShieldAction and ActivityMonitor: `LockEngine` (load → reduce → save → effects), Screen Time adapters (shield, DeviceActivity schedules), `Notifier` |
@@ -24,7 +24,7 @@ third-party packages.
 
 ## Build on a Mac
 
-Requirements: macOS 14.5+, Xcode 16+, an Apple developer account, a physical iPhone on iOS 16+ (Screen Time
+Requirements: macOS 14.5+, Xcode 16+, an Apple developer account, a physical iPhone on iOS 17.4+ (Screen Time
 APIs do not work in the Simulator).
 
 1. Install XcodeGen: `brew install xcodegen`
@@ -59,10 +59,14 @@ Connect account holder), then regenerate the provisioning profiles.
   CallKit is not linked (China App Store; the interruption already covers calls).
 - Free-time changes apply from the next day roll (Screen Time can't report partial usage); steps, unlock minutes
   and bedtime apply immediately without restarting a running threshold (`LockEvent.settingsChanged`).
-- Motion & Fitness denied: the shield stays (lifted by emergency unlock or at midnight); Home and the walking
-  screen explain why and open Settings.
+- Free-time changes also apply at once while the apps sit behind the standing shield and haven't been unlocked
+  today (no usage, nothing can leak — Lead decision R3).
+- Motion & Fitness denied: the shield stays (only an emergency unlock lifts it, or a new day if there is free
+  time); Home and the walking screen explain why and open Settings.
+- Home "Today" has no Resisted tile: iOS only learns "resisted" at day end; it is in the 7-day Stats totals (R2).
 - Shields never cover Phone or emergency calls (system apps can't be shielded).
-- Thresholds are restarted from "now" (`includesPastActivity: false` on iOS 17.4+), so a grant is N more
-  minutes of use.
+- Deployment target iOS 17.4 (Lead decision R1): every threshold uses `includesPastActivity: false`, so a
+  re-armed grant / strict / resync threshold counts only usage after it was armed (earlier iOS versions counted
+  from 00:00, which broke the walk → grant loop).
 - String keys are maintained by hand in the catalogs (`extractionState: manual`, `SWIFT_EMIT_LOC_STRINGS = NO`).
   Add every new key in all 5 languages.

@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import os
 import ShortsHunterCore
 
 /// The walking screen's siren loop (`AVAudioSession` `.playback`, so it sounds even with the silent switch on).

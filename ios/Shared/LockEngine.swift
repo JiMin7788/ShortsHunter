@@ -36,10 +36,12 @@ final class LockEngine {
         let (next, effects) = LockStateMachine.reduce(snapshot, event, env: env, cfg: settings)
         store.saveSnapshot(next)
         for effect in effects {
-            perform(effect, next: next, settings: settings, env: env)
-        }
-        if event == .resync || event == .settingsChanged {
-            ActivityScheduler.armBedtime(settings)
+            guard perform(effect, next: next, settings: settings, env: env) else {
+                // The shield could not be applied (no readable selection): never claim a shield that isn't there.
+                // Monitoring turns off; the app then shows "protection off" (no apps) and asks to finish setup.
+                stopMonitoring()
+                return store.loadSnapshot()
+            }
         }
         return next
     }
@@ -52,15 +54,15 @@ final class LockEngine {
         store.saveSnapshot(LockSnapshot())
     }
 
-    private func perform(_ effect: LockEffect, next: LockSnapshot, settings: HunterSettings, env: LockEnv) {
+    /// Performs one effect; false only when the shield could not be applied.
+    private func perform(_ effect: LockEffect, next: LockSnapshot, settings: HunterSettings, env: LockEnv) -> Bool {
         switch effect {
         case .applyShield:
-            ShieldController.apply(SelectionCodec.load(from: store))
+            return ShieldController.apply(SelectionCodec.load(from: store))
         case .removeShield:
             ShieldController.clear()
         case .startMonitoring(let minutes):
-            var name = DeviceActivityEvent.Name.limit
-            if case .granted = next.state { name = .grant }
+            let name: DeviceActivityEvent.Name = next.grantArmed ? .grant : .limit
             ActivityScheduler.startDaily(thresholdMin: minutes, event: name, selection: SelectionCodec.load(from: store))
         case .notify(let kind):
             Notifier.post(kind, stepsLeft: next.stepsRemaining ?? settings.unlockSteps)
@@ -73,5 +75,6 @@ final class LockEngine {
         case .stats(let delta):
             store.applyStats(delta, today: env.today)
         }
+        return true
     }
 }

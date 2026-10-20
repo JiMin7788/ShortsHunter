@@ -2,6 +2,7 @@ import DeviceActivity
 import FamilyControls
 import Foundation
 import ManagedSettings
+import os
 import ShortsHunterCore
 
 // Screen Time adapters shared by the app and the ShieldAction / ActivityMonitor extensions.
@@ -46,13 +47,19 @@ enum SelectionCodec {
 
 /// Applies / removes the shield (ManagedSettings). The system never shields Phone or emergency calls.
 enum ShieldController {
-    static func apply(_ selection: FamilyActivitySelection?) {
-        guard let s = selection else { return }
+    /// Shields the selected apps. Returns false — and shields nothing — when there is no readable, non-empty
+    /// selection, so callers never record a shield that wasn't applied (fail-closed, see `LockEngine`).
+    static func apply(_ selection: FamilyActivitySelection?) -> Bool {
+        guard let s = selection, SelectionCodec.count(s) > 0 else {
+            Log.screenTime.error("shield not applied: no readable app selection")
+            return false
+        }
         let store = ManagedSettingsStore(named: .hunter)
         store.shield.applications = s.applicationTokens.isEmpty ? nil : s.applicationTokens
         store.shield.applicationCategories = s.categoryTokens.isEmpty ? nil : .specific(s.categoryTokens)
         store.shield.webDomains = s.webDomainTokens.isEmpty ? nil : s.webDomainTokens
         store.shield.webDomainCategories = s.categoryTokens.isEmpty ? nil : .specific(s.categoryTokens)
+        return true
     }
 
     static func clear() {
@@ -63,8 +70,8 @@ enum ShieldController {
 /// Starts the DeviceActivity schedules that drive the ActivityMonitor extension.
 enum ActivityScheduler {
     /// Restarts the daily activity with one threshold event of `thresholdMin` usage minutes counted from now
-    /// (0 = schedule only). The 1-minute warning (`eventWillReachThresholdWarning`) is requested when the threshold
-    /// leaves room for it (≥ 2 minutes), so strict 1-minute limits come without a warning, as on Android.
+    /// (0 = schedule only). The 1-minute warning (`eventWillReachThresholdWarning`) comes from
+    /// `ThresholdPlan.warningTime` (none for strict 1-minute limits, as on Android).
     static func startDaily(thresholdMin: Int, event: DeviceActivityEvent.Name, selection: FamilyActivitySelection?) {
         let center = DeviceActivityCenter()
         center.stopMonitoring([.daily])
@@ -72,7 +79,7 @@ enum ActivityScheduler {
             intervalStart: DateComponents(hour: 0, minute: 0),
             intervalEnd: DateComponents(hour: 23, minute: 59),
             repeats: true,
-            warningTime: thresholdMin >= 2 ? DateComponents(minute: 1) : nil
+            warningTime: ThresholdPlan.warningTime(minutes: thresholdMin)
         )
         var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
         if thresholdMin > 0, let selection {
@@ -109,23 +116,15 @@ enum ActivityScheduler {
         DeviceActivityCenter().stopMonitoring()
     }
 
+    /// Lead decision R1 (iOS 17.4+): `includesPastActivity: false` makes a re-armed threshold count only usage
+    /// after (re)arming, so a grant really is N more minutes and the strict limit 1 more minute.
     private static func makeEvent(_ s: FamilyActivitySelection, minutes: Int) -> DeviceActivityEvent {
-        let threshold = DateComponents(hour: minutes / 60, minute: minutes % 60)
-        if #available(iOS 17.4, *) {
-            // Count only usage after (re)arming, so a grant really is N more minutes.
-            return DeviceActivityEvent(
-                applications: s.applicationTokens,
-                categories: s.categoryTokens,
-                webDomains: s.webDomainTokens,
-                threshold: threshold,
-                includesPastActivity: false
-            )
-        }
-        return DeviceActivityEvent(
+        DeviceActivityEvent(
             applications: s.applicationTokens,
             categories: s.categoryTokens,
             webDomains: s.webDomainTokens,
-            threshold: threshold
+            threshold: ThresholdPlan.components(minutes: minutes),
+            includesPastActivity: false
         )
     }
 }

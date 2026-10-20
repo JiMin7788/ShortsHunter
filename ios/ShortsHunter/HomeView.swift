@@ -92,10 +92,10 @@ struct HomeView: View {
             Text("home_today_header")
                 .font(Theme.Typography.section)
                 .foregroundStyle(Theme.primary)
+            // R2: no Resisted tile here — iOS only knows "resisted" at day end (it stays in the 7-day Stats totals).
             HStack(spacing: Theme.Space.m) {
                 StatTile(value: Text(day.sirens, format: .number), label: "stats_sirens")
                 StatTile(value: Text(day.stepsWalked, format: .number), label: "stats_steps")
-                StatTile(value: Text(day.resisted, format: .number), label: "stats_resisted", positive: true)
             }
             Card {
                 HStack {

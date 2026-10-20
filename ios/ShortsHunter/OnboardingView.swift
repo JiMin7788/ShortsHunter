@@ -47,7 +47,7 @@ struct OnboardingView: View {
         }
         .padding(Theme.Space.xl)
         .familyActivityPicker(isPresented: $showPicker, selection: $draft)
-        .onChange(of: draft) { newValue in model.setSelection(newValue) }
+        .onChange(of: draft) { _, newValue in model.setSelection(newValue) }
         .onAppear {
             draft = model.selection
             model.refreshPermissions()

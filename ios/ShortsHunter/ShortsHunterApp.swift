@@ -1,3 +1,4 @@
+import Combine
 import ShortsHunterCore
 import SwiftUI
 import UserNotifications
@@ -42,7 +43,7 @@ struct RootView: View {
         }
         .shortsHunterTheme()
         .onAppear { model.onForeground() }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.onForeground() }
         }
         .onReceive(router.$walkRequested) { requested in

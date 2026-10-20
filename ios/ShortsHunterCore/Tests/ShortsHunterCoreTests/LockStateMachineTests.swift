@@ -357,6 +357,61 @@ final class LockStateMachineTests: XCTestCase {
         XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 15)])
     }
 
+    func testResyncAfterGrantWarningReArmsOneGrantMinute() {
+        let start = snap(.warned, on: noon, usage: 30, armed: 10, grant: true)
+        let (s, fx) = reduce(start, .resync, cfg(freeTime: 30))
+        XCTAssertEqual(s.state, .warned)
+        XCTAssertTrue(s.grantArmed)
+        XCTAssertEqual(s.armedThresholdMin, 1)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)])
+        let (shielded, _) = reduce(s, .grantUsed, cfg(freeTime: 30))
+        XCTAssertTrue(shielded.shieldCounted, "the grant ending is a counted siren, not a standing shield")
+        XCTAssertFalse(shielded.grantArmed)
+    }
+
+    func testResyncAfterFreeTimeWarningReArmsOneLimitMinute() {
+        let start = snap(.warned, on: noon, usage: 0, armed: 30)
+        let (s, fx) = reduce(start, .resync, cfg(freeTime: 30))
+        XCTAssertEqual(s.state, .warned)
+        XCTAssertFalse(s.grantArmed)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)], "no fresh free time after a warning")
+    }
+
+    func testGrantFlagFollowsArmedEvent() {
+        let (granted, _) = reduce(snap(.shielded(stepsRemaining: 5), on: noon, usage: 30, counted: true),
+                                  .stepsWalked(5), cfg(freeTime: 30))
+        XCTAssertTrue(granted.grantArmed)
+        let (strict, _) = reduce(snap(.shielded(stepsRemaining: 5), on: noon, counted: true, grant: true),
+                                 .emergencyUnlock, cfg())
+        XCTAssertFalse(strict.grantArmed, "strict limit after an emergency is a limit event")
+    }
+
+    // MARK: R3 — free time under an unused standing shield
+
+    func testFreeTimeChangeAppliesNowUnderUnusedStandingShield() {
+        var c = cfg(freeTime: 0)
+        c.requestFreeTime(20)
+        let standing = snap(.shielded(stepsRemaining: 100), on: noon, usage: 0, counted: false)
+        XCTAssertEqual(LockStateMachine.settings(for: standing, env: env(noon, settings: c), cfg: c),
+                       cfg(freeTime: 20))
+        let (s, fx) = reduce(standing, .settingsChanged, c)
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(s.armedThresholdMin, 20)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 20)])
+    }
+
+    func testFreeTimeChangeWaitsWhenShieldFollowsUsage() {
+        var c = cfg(freeTime: 0)
+        c.requestFreeTime(20)
+        for start in [snap(.shielded(stepsRemaining: 100), on: noon, usage: 10, counted: false),
+                      snap(.shielded(stepsRemaining: 100), on: noon, usage: 0, counted: true)] {
+            XCTAssertEqual(LockStateMachine.settings(for: start, env: env(noon, settings: c), cfg: c).pendingFreeTimeMin, 20)
+            let (s, fx) = reduce(start, .settingsChanged, c)
+            XCTAssertEqual(s.state, .shielded(stepsRemaining: 100))
+            XCTAssertTrue(fx.isEmpty)
+        }
+    }
+
     func testFirstResyncStartsTheDay() {
         let (s, fx) = reduce(LockSnapshot(), .resync, cfg(freeTime: 15))
         XCTAssertEqual(s.day, today)

@@ -1,6 +1,8 @@
+import Combine
 import CoreMotion
 import FamilyControls
 import Foundation
+import os
 import ShortsHunterCore
 import UserNotifications
 
@@ -131,14 +133,26 @@ final class AppModel: ObservableObject {
     /// Saves a settings change (normalized). Steps / grant / bedtime apply now without restarting a running
     /// threshold (`LockEvent.settingsChanged`); free time goes through ``requestFreeTime(_:)``.
     func update(_ change: (inout HunterSettings) -> Void) {
-        var next = settings
+        // Start from the store: an extension may have rolled the day (and applied a pending free time) meanwhile.
+        let current = store.loadSettings()
+        var next = current
         change(&next)
         next = next.normalized()
-        guard next != settings else { return }
+        guard next != current else {
+            reload()
+            return
+        }
         store.saveSettings(next)
         settings = next
-        if monitoringActive { engine.send(.settingsChanged) }
+        if monitoringActive {
+            engine.send(.settingsChanged)
+            if Self.bedtimeChanged(current, next) { ActivityScheduler.armBedtime(store.loadSettings()) }
+        }
         reload()
+    }
+
+    private static func bedtimeChanged(_ a: HunterSettings, _ b: HunterSettings) -> Bool {
+        a.sleepEnabled != b.sleepEnabled || a.sleepStartMinute != b.sleepStartMinute || a.sleepEndMinute != b.sleepEndMinute
     }
 
     /// Lead decision Q3: a new daily free time takes effect at the next day roll.
@@ -148,23 +162,24 @@ final class AppModel: ObservableObject {
 
     func setSelection(_ newSelection: FamilyActivitySelection) {
         guard newSelection != selection else { return }
+        let wasActive = monitoringActive
         selection = newSelection
         SelectionCodec.save(newSelection, to: store)
-        applyMonitoring()
+        applyMonitoring(starting: !wasActive)
     }
 
     func completeOnboarding() {
-        var next = settings
+        var next = store.loadSettings()
         next.onboardingDone = true
         store.saveSettings(next)
         settings = next
         store.saveStats(StatsMath.startTracking(store.loadStats(), day: today))
-        applyMonitoring()
+        applyMonitoring(starting: true)
     }
 
     /// "Run setup again": shows onboarding; monitoring keeps running meanwhile.
     func rerunOnboarding() {
-        var next = settings
+        var next = store.loadSettings()
         next.onboardingDone = false
         store.saveSettings(next)
         settings = next
@@ -176,9 +191,12 @@ final class AppModel: ObservableObject {
         path = [.walk]
     }
 
-    private func applyMonitoring() {
+    /// Re-applies the state after a selection change or when monitoring starts; the bedtime activity is (re)armed
+    /// only when monitoring (re)starts (settings changes re-arm it in ``update(_:)`` when bedtime changed).
+    private func applyMonitoring(starting: Bool) {
         if monitoringActive {
             engine.send(.resync)
+            if starting { ActivityScheduler.armBedtime(store.loadSettings()) }
         } else if settings.onboardingDone && selectionCount == 0 {
             engine.stopMonitoring()
         }

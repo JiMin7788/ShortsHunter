@@ -39,7 +39,7 @@ Confirmed 2026-10-21: build OK, 100/100 unit tests, 0 Kotlin warnings, lint 0 er
 <!-- append -->
 
 ## iOS (Mac required)
-M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift test` → 58 tests, 0 failures). Everything below needs macOS + Xcode 16+ (and a device for runtime checks).
+M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift test` → 76 tests, 0 failures). Everything below needs macOS + Xcode 16+ (and a device for runtime checks).
 - [ ] Generate the Xcode project — no macOS/XcodeGen on Windows — `brew install xcodegen && cd ios && xcodegen generate`; confirm Project → Info → Localizations lists en, ko, ja, zh-Hans, zh-Hant (add missing ones with +, see `ios/README.md` step 5)
 - [ ] Build every target (ShortsHunter, ShieldConfigurationExtension, ShieldActionExtension, ActivityMonitorExtension) with 0 errors; note warnings in the M15 report — no Xcode/iOS SDK here (all iOS-framework code is UNVERIFIED) — `cd ios && xcodebuild -project ShortsHunter.xcodeproj -scheme ShortsHunter -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
 - [ ] Run core tests on macOS too — Linux run done; confirm with Apple Foundation — `cd ios/ShortsHunterCore && swift test`
@@ -47,7 +47,7 @@ M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift te
 - [ ] Device: Screen Time authorization (`.individual`) prompt, deny → onboarding blocks at step 2; approve → continue — needs iPhone — `ios/ShortsHunter/ScreenTimeController.swift`, `OnboardingView.swift`
 - [ ] Device: FamilyActivityPicker selection persists (App Group) and Settings shows system app labels — needs iPhone — `ios/ShortsHunter/SettingsView.swift`, `ios/Shared/ScreenTimeAdapters.swift` (`SelectionCodec`)
 - [ ] Device: threshold callbacks — free time 2+ min → warning notification 1 min before (`eventWillReachThresholdWarning`), then shield + siren notification at the threshold; free time 0 → shield right after setup — needs iPhone + real app usage — `ios/ActivityMonitor/HunterActivityMonitor.swift`
-- [ ] Device: threshold restarts count from "now" (grant = N more minutes, no immediate fire) on iOS 17.4+ (`includesPastActivity: false`) and on iOS 16/17.0-17.3 (old initializer) — semantics differ by OS version, needs devices — `ActivityScheduler.makeEvent`
+- [ ] Device: re-armed thresholds count from "now" (grant = N more minutes, strict = 1 more minute, no immediate fire after earlier usage today) — iOS 17.4+ only (Lead decision R1, `includesPastActivity: false`), needs a device — `ios/Shared/ScreenTimeAdapters.swift` (`makeEvent`)
 - [ ] Device: shield card shows siren copy in the alert palette (red, white text, figure.walk symbol), "Emergency unlock (n left)" hidden when 0 left — needs iPhone — `ios/ShieldConfiguration/ShieldConfigurationProvider.swift`
 - [ ] Device: shield primary button posts "Walk to unlock" notification and closes the app; tapping it opens the walking screen — needs iPhone — `ios/ShieldAction/ShieldActionHandler.swift`, `ShortsHunterApp.swift` (`NotificationRouter`)
 - [ ] Device: siren notification plays `siren.wav` (from the extension bundle or App Group Library/Sounds) at ringer volume; time-sensitive breaks through Focus when allowed — needs iPhone audio — `ios/Shared/Notifier.swift`, `SirenAudio.swift` (`SirenSound`)
@@ -59,7 +59,6 @@ M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift te
 - [ ] Device: day roll at midnight removes shields and re-arms full free time (intervalDidStart of `daily`); app launch next day catches up if the extension did not run — needs iPhone overnight — `LockStateMachine.startDay`, `AppModel.onForeground`
 - [ ] Device: 5 languages (switch via Settings → ShortsHunter → Language), Dark Mode readability, Dynamic Type on Home/Walk/Stats/Settings — needs iPhone — `ios/Resources/Localizable.xcstrings`, `ios/ShortsHunter/Theme.swift`
 - [ ] Request the Family Controls (Distribution) entitlement for com.shortshunter.app, .ShieldConfiguration, .ShieldAction, .ActivityMonitor — Apple approval needed before TestFlight/App Store — https://developer.apple.com/contact/request/family-controls-distribution
-- [ ] Re-render `ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png` from M12's final launcher vector once merged (current PNG drawn per 04 §7 by M15) — M12 vector not in this branch — `res/drawable/ic_launcher_foreground.xml` → 1024 px PNG
 - [ ] Device: free-time change in Settings shows "Today: n min. The new value starts tomorrow.", today's threshold is not restarted, the new value is armed after midnight; steps / unlock minutes / bedtime changes apply at once without fresh minutes — needs iPhone overnight — `ios/ShortsHunter/SettingsView.swift`, `LockStateMachine.settings(for:)`, `.settingsChanged`
 - [ ] Device: Motion & Fitness denied → Home and walking screen show the red "Steps can't be counted" card with Open Settings + emergency hint, no siren, shield stays — needs iPhone — `ios/ShortsHunter/Components.swift` (`MotionDeniedCard`)
 <!-- append -->

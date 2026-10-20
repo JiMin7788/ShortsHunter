@@ -198,6 +198,14 @@ final class PersistenceTests: XCTestCase {
         }
     }
 
+    func testSnapshotDecodesWithoutNewerFields() throws {
+        let old = Data(#"{"state":{"granted":{"untilUsageMin":40}},"day":20000,"usageMin":30,"armedThresholdMin":10,"shieldCounted":false}"#.utf8)
+        let s = try JSONDecoder().decode(LockSnapshot.self, from: old)
+        XCTAssertEqual(s.state, .granted(untilUsageMin: 40))
+        XCTAssertFalse(s.grantArmed)
+        XCTAssertNil(s.shieldedAt)
+    }
+
     func testWalkProgressNeverDoubleCounts() {
         var w = WalkProgress(shieldedAt: at(12), startedAt: at(12, 1))
         XCTAssertEqual(w.consume(cumulative: 30), 30)
