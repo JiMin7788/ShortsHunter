@@ -45,7 +45,7 @@ Sections in this order, all with M12 components:
 2. Free time: `IntSliderRow` 0-120 step 5, value "Off" at 0, caption explaining it (D8).
 3. Warning: vibration 0-10 ("Off" at 0), wait seconds 0-30.
 4. Siren: volume; **Preview** button (plays `AlertPreview` 3 s with the current volume + vibration count; label
-   switches to "Stop" while playing; stopped on leaving the screen via `DisposableEffect`; disabled with a caption
+   switches to "Stop" while playing; stopped on leaving the screen via `DisposableEffect` **and** on Lifecycle `ON_STOP` (screen off / call / home — P4); disabled with a caption
    while `ServiceStatus.alert` is `Warning` or `Siren`); stop-on-exit switch.
 5. Unlock: steps to unlock.
 6. Sleep mode: switch + start/end `TimeRow`.
