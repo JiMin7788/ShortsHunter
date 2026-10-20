@@ -1,6 +1,6 @@
 {
- "phase": "v1_wave7",
- "current_wave": 7,
+ "phase": "v1_wave8",
+ "current_wave": 8,
  "modules": {
   "M01": {
    "status": "pass",
@@ -82,13 +82,14 @@
    "note": "merged 7cbc678; minors fixed"
   },
   "M18": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged 252ed88; 14 minors fixed"
   },
   "FINAL_V1": {
-   "status": "pending",
-   "attempt": 0
+   "status": "in_progress",
+   "attempt": 1
   }
  },
- "updated": "2026-10-21T13:00:00+09:00"
+ "updated": "2026-10-21T15:00:00+09:00"
 }

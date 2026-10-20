@@ -36,3 +36,5 @@
 {"ts": "2026-10-21T12:00:00+09:00", "event": "verdict", "module": "M17", "verdict": "PASS", "attempt": 1, "note": "6 minors fixed (CRLF, ceil free time, short-form wording, stats day key, allowed copy, lifecycle dep by Lead); main 286/286, lint 0, design audit clean"}
 {"ts": "2026-10-21T12:00:00+09:00", "event": "assign", "module": "M18", "note": "wave 7"}
 {"ts": "2026-10-21T13:00:00+09:00", "event": "verdict", "module": "M15", "verdict": "PASS", "attempt": 2, "note": "attempt 1 FAIL (iOS<17.4 thresholds, missing Combine import, dead resisted tile); R1-R3; attempt 2 PASS + 5 minors fixed; merged"}
+{"ts": "2026-10-21T15:00:00+09:00", "event": "verdict", "module": "M18", "verdict": "PASS", "attempt": 1, "note": "onb_activity_body privacy fix (D10), iOS ja/zh aligned, 14 minors fixed; main all gates green (286 tests, lint 0, l10n strict 0, design clean, docs 0, iOS core 78)"}
+{"ts": "2026-10-21T15:00:00+09:00", "event": "assign", "module": "FINAL_V1", "note": "3 parallel whole-tree reviewers (A Android code, B design/function+iOS parity, C goals/docs/l10n/release) + emulator runtime pass"}
