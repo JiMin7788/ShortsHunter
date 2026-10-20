@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.shortshunter.app.R
 import kotlin.math.roundToInt
@@ -93,7 +94,8 @@ fun SwitchRow(
 /**
  * Numeric setting: discrete slider over [range] in increments of [step]. The thumb moves locally while dragging;
  * the snapped value is written once via [onCommit] when the drag ends. With [withStepper], tick marks are hidden
- * (too dense) and −/+ buttons beside the value commit `value ∓ step` within [range].
+ * (too dense) and −/+ buttons beside the value commit `value ∓ step` within [range]. Accessibility: the slider is
+ * announced as [label] with the formatted value as its state (not a percent of the range).
  *
  * @param valueText formats the (snapped) value shown next to the label, e.g. a string resource.
  */
@@ -111,6 +113,7 @@ fun IntSliderRow(
 ) {
     var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
     val snapped = snapToStep(position, range, step)
+    val shownValue = valueText(snapped) // composable: computed here, reused by the value text and the slider semantics
     val scheme = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -126,7 +129,7 @@ fun IntSliderRow(
                     modifier = Modifier.semantics { contentDescription = description },
                 ) { Text(stringResource(R.string.components_decrease)) }
             }
-            Text(text = valueText(snapped), style = MaterialTheme.typography.bodyLarge)
+            Text(text = shownValue, style = MaterialTheme.typography.bodyLarge)
             if (withStepper) {
                 val description = stringResource(R.string.components_increase_description)
                 TextButton(
@@ -142,6 +145,10 @@ fun IntSliderRow(
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = sliderSteps(range, step),
             onValueChangeFinished = { onCommit(snapToStep(position, range, step)) },
+            modifier = Modifier.semantics {
+                contentDescription = label
+                stateDescription = shownValue
+            },
             colors = SliderDefaults.colors(
                 thumbColor = scheme.primary,
                 activeTrackColor = scheme.primary,

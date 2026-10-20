@@ -36,6 +36,8 @@ class StatsTracker(private val zone: () -> ZoneId = { ZoneId.systemDefault() }) 
     fun openSessionMs(nowMs: Long): Long
     /** Closes an open visible period at [nowMs] (service teardown); returns its watch deltas. */
     fun flush(nowMs: Long): List<StatsDelta>
+    /** M16 L3: records the open period up to [nowMs] and reopens it at [nowMs] (60 s checkpoint while visible). */
+    fun checkpoint(nowMs: Long): List<StatsDelta>
 }
 
 // StatsMath.kt (pure)

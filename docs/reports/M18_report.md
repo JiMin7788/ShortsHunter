@@ -1,7 +1,28 @@
-# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors)
+# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors, FIX1 FX5)
 
 Branch: `wave7/M18` · Goals served: G3 (localization 100 %, glossary), G7 (release docs v1 in 5 languages),
 G2 (copy consistency: in-app disclosure = declaration, store copy = app behavior)
+
+## FIX1 (FX5) — branch `fix1/FX5`, `docs/release/**` only
+Source: `docs/modules/FIX1_FINAL_V1.md` (FX5, L-C1), `docs/reports/FINAL_V1_C_verdict.json` C1, C10, C11.
+
+| Issue | Fix |
+|---|---|
+| C1 (major) App Store free-time copy | All 5 App Store "Good to know" blocks now state the in-app rule, reusing `settings_free_time_next_day` from `ios/Resources/Localizable.xcstrings` per locale: changes start the next day because Screen Time can't tell how much free time is used; they apply right away only if the apps have been locked since the day started and haven't been used (R3, `LockStateMachine.unusedStandingShield`). The old "right away if you haven't used the apps yet today" is gone |
+| C1 (minor note) Motion denied | The 5 Motion lines add the new-day case, worded like the in-app `onb_motion_skip_warning`: "(or until a new day, if you have free time)" / "(자유 시간이 있다면 다음 날에도 풀려요)" / "（フリータイムを設定している場合は翌日にも解除されます）" / "（如设有自由时间，第二天也会解除）" / "（如設有自由時間，隔天也會解除）". zh-Hant 無法計步 → 無法計算步數 (as `motion_denied_title`) |
+| C10 Data-safety basis | §5 row and the pre-release check now list the merged-manifest permissions as found in a build (`app/build/intermediates/merged_manifest/debug/.../AndroidManifest.xml`): `VIBRATE`, `ACTIVITY_RECOGNITION`, plus androidx.core's `com.shortshunter.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. That permission is declared and used by the library with `protectionLevel="signature"` so only this app can reach its own non-exported runtime receivers; it is not a user permission and grants no data access. Anything else in `aapt dump permissions`, above all `INTERNET`, invalidates the answers |
+| C11 runtime plan strings | F1 → "Caught you watching Shorts!" (`overlay_warning_title`); §5 → "Protection is off" (`home_hero_off_title`). The only remaining Korean text is in M17-R8/R9, which deliberately test the Korean locale (language row "한국어", ko date format) |
+| New §v1 rows | New §v1.8 "FIX1" (pass criteria moved to §v1.9). FIX1-1 screen lock None + target content while the screen is off → no alert [A3]. FIX1-2 emergency unlock → screen off/on → Shorts again → strict siren inside the window, normal flow after it [A1, L-A1]. FIX1-3 force stop during a siren / the preview / an overlap → alarm volume restored on the next service connect or app start [A2, A8, L-A2]. FIX1-4 device without a step detector → Home card, onboarding line, `overlay_steps_no_sensor_body` [B1, L-B1]. FIX1-5 Settings strict-mode caption `settings_emergency_caption` [B3, L-B3]. FIX1-6 Stats per-day values above the bars [B7, L-B7]. FIX1-7 iOS notifications-off Home card + shield subtitle [B2]. E6b points to FIX1-4. FIX1-1 and FIX1-3 are added to the blocking P4/D6 pass criteria, FIX1-7 to the iOS gate |
+
+The rows name string keys rather than quoting copy, because FX1-FX4 are still writing the new strings; after they
+merge, M18 re-reviews the ja/zh wording of every new key (FIX1 plan).
+
+Verify (FX5):
+```
+== release docs check: 0 findings   (App Store descriptions ko 1033 / en 1902 / ja 1052 / zh-Hans 826 / zh-Hant 854 of 4000)
+== l10n: 153 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings
+```
+No Kotlin, resource or catalog file was touched, so `local_verify.sh` is unaffected by FX5.
 
 ## Review minors (verdict attempt 1: PASS with 14 minors, all fixed)
 | # | Fix |
@@ -181,7 +202,7 @@ Q3 accepted by the Lead (no trademarks in App Store keywords).
 | `values-b+zh+Hans` | 133 | 20 (20: other) | 153 |
 | `values-b+zh+Hant` | 133 | 20 (20: other) | 153 |
 
-### Glossary audit (count in Android strings | iOS catalogs | that locale's privacy policy; regenerated after the review minors)
+### Glossary audit (count in Android strings | iOS catalogs | that locale's privacy policy; regenerated in FX5)
 | Concept | ja | zh-Hans | zh-Hant |
 |---|---|---|---|
 | Shorts | ショート 8 \| 3 \| 2 | Shorts 8 \| 3 \| 2 | Shorts 8 \| 3 \| 2 |
@@ -228,14 +249,14 @@ Doc-only notes: zh-Hans policy lists "TikTok、TikTok Lite" and zh-Hant policy "
 Other ja bodies: siren steps "歩くと止まります · あと1000歩" 18, free time "今日の残りフリータイム：120分" 16, warning "30秒以内に離れてください" 13,
 emergency "緊急解除（残り3回）" 10.
 
-### Store listing limits (Python: code points; App Store keywords in UTF-8 bytes; regenerated after the review minors)
+### Store listing limits (Python: code points; App Store keywords in UTF-8 bytes; regenerated in FX5)
 | Locale | Play title / short / full | App Store name / subtitle / keywords (bytes) / description |
 |---|---|---|
-| ko | 21/30 · 54/80 · 1314/4000 | 21/30 · 14/30 · 92/100 · 950 |
-| en | 27/30 · 80/80 · 2456/4000 | 27/30 · 29/30 · 85/100 · 1740 |
-| ja | 25/30 · 53/80 · 1378/4000 | 25/30 · 14/30 · 100/100 · 962 |
-| zh-Hans | 20/30 · 52/80 · 1123/4000 | 20/30 · 12/30 · 86/100 · 781 |
-| zh-Hant | 20/30 · 52/80 · 1119/4000 | 20/30 · 12/30 · 86/100 · 807 |
+| ko | 21/30 · 54/80 · 1314/4000 | 21/30 · 14/30 · 92/100 · 1033 |
+| en | 27/30 · 80/80 · 2456/4000 | 27/30 · 29/30 · 85/100 · 1902 |
+| ja | 25/30 · 53/80 · 1378/4000 | 25/30 · 14/30 · 100/100 · 1052 |
+| zh-Hans | 20/30 · 52/80 · 1123/4000 | 20/30 · 12/30 · 86/100 · 826 |
+| zh-Hant | 20/30 · 52/80 · 1119/4000 | 20/30 · 12/30 · 86/100 · 854 |
 
 ### Release-doc claims spot-checked against code (AC5)
 | # | Claim (doc) | Code evidence | OK |
