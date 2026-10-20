@@ -22,6 +22,8 @@
     <!-- Setup problems -->
     <string name="home_problem_activity_label">身体活動の権限</string>
     <string name="home_problem_activity_value">未許可 — 歩数を数えられないため、サイレンを鳴らせません。タップして許可しましょう。</string>
+    <string name="home_problem_sensor_label">歩数センサー</string>
+    <string name="home_problem_sensor_value">非搭載 — このスマートフォンは歩数を数えられないため、サイレンを鳴らせません。警告だけが表示されます。</string>
     <string name="home_problem_battery_label">電池の最適化</string>
     <string name="home_problem_battery_value">除外されていません — スマートフォンがバックグラウンドで検出を止めることがあります。タップして変更しましょう。</string>
 

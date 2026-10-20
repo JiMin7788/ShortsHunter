@@ -3,6 +3,8 @@ package com.shortshunter.app.ui.home
 import com.shortshunter.app.alert.AlertState
 import com.shortshunter.app.settings.AppSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Pure Home logic: hero state, watched apps, free time left (M17 §2). */
@@ -104,5 +106,16 @@ class HomeStatusTest {
         assertEquals(0L, freeTimeLeftMs(0, 0L))
         assertEquals(0L, freeTimeLeftMs(-5, 0L))
         assertEquals(120 * 60_000L, freeTimeLeftMs(120, -1_000L))
+    }
+
+    // ---- stepSensorMissing (L-B1) ----
+
+    @Test
+    fun stepSensorMissing_onlyWhenPermittedButNoDetector() {
+        assertTrue(stepSensorMissing(activityAllowed = true, hasStepDetector = false))
+        assertFalse(stepSensorMissing(activityAllowed = true, hasStepDetector = true))
+        // Permission missing: the permission card is shown instead.
+        assertFalse(stepSensorMissing(activityAllowed = false, hasStepDetector = false))
+        assertFalse(stepSensorMissing(activityAllowed = false, hasStepDetector = true))
     }
 }

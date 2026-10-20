@@ -26,6 +26,9 @@
     <!-- Setup problems (shown only when something is missing) -->
     <string name="home_problem_activity_label">Physical activity permission</string>
     <string name="home_problem_activity_value">Not allowed — steps can\'t be counted, so no siren can start. Tap to allow.</string>
+    <!-- Permission granted but no step detector (L-B1). Also shown on onboarding step 3. No tap action. -->
+    <string name="home_problem_sensor_label">Step sensor</string>
+    <string name="home_problem_sensor_value">Not available — this phone can\'t count steps, so no siren can start. You only get warnings.</string>
     <string name="home_problem_battery_label">Battery optimization</string>
     <string name="home_problem_battery_value">Not exempt — your phone may stop detection in the background. Tap to change.</string>
 

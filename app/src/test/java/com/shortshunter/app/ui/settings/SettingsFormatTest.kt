@@ -1,5 +1,6 @@
 package com.shortshunter.app.ui.settings
 
+import com.shortshunter.app.alert.AlertConfig
 import com.shortshunter.app.settings.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -11,7 +12,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** Pure Settings helpers: volume percent mapping and the localized emergency log (M17 §4). */
+/** Pure Settings helpers: volume percent, preview availability, strict-mode minutes, emergency log (M17 §4). */
 class SettingsFormatTest {
 
     @Test
@@ -26,6 +27,22 @@ class SettingsFormatTest {
         for (p in volumePercentRange() step 10) assertEquals(p, volumeToPercent(percentToVolume(p)))
         assertEquals(70, volumeToPercent(0.7f)) // 0.7f * 100 = 69.99999 → rounded, not truncated
         assertEquals(100, volumeToPercent(1.0f))
+    }
+
+    @Test
+    fun previewBlock_alertFirst_thenCall_elseAvailable() {
+        assertEquals(PreviewBlock.NONE, previewBlock(alertActive = false, inCall = false))
+        assertEquals(PreviewBlock.CALL, previewBlock(alertActive = false, inCall = true))
+        assertEquals(PreviewBlock.ALERT, previewBlock(alertActive = true, inCall = false))
+        assertEquals(PreviewBlock.ALERT, previewBlock(alertActive = true, inCall = true))
+    }
+
+    @Test
+    fun strictWindowMinutes_wholeMinutes_fromAlertConfig() {
+        // L-B3: the emergency and free-time captions quote AlertConfig().strictWindowMs (E4: 30 min).
+        assertEquals(30, strictWindowMinutes(AlertConfig().strictWindowMs))
+        assertEquals(1, strictWindowMinutes(119_999L))
+        assertEquals(0, strictWindowMinutes(-60_000L))
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -27,7 +28,8 @@ import kotlin.math.max
 /**
  * 7-day bar chart (Canvas). Bars are scaled to the largest of [values] (all zero → only the flat baseline), drawn
  * in `primary`; the last bar is `secondary` when [highlightLast] (04 §2: today with 0 sirens). [labels] are drawn
- * below, one per bar slot. Accessibility: the whole chart is one node announcing [contentDescription].
+ * below, and [valueLabels] (optional, e.g. each day's formatted value) above the bars, one per bar slot, in
+ * `labelSmall` / `onSurfaceVariant`. Accessibility: the whole chart is one node announcing [contentDescription].
  */
 @Composable
 fun WeeklyBarChart(
@@ -36,6 +38,7 @@ fun WeeklyBarChart(
     highlightLast: Boolean,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    valueLabels: List<String> = emptyList(),
 ) {
     val scheme = MaterialTheme.colorScheme
     val barColor = scheme.primary
@@ -44,6 +47,20 @@ fun WeeklyBarChart(
     val fractions = barFractions(values)
     val description = contentDescription
     Column(modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description }) {
+        if (valueLabels.isNotEmpty()) {
+            // Bottom-aligned so a value that wraps to two lines still sits right above its bar.
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+                valueLabels.forEach { value ->
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
         Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT_DP.dp)) {
             val baseline = 1.dp.toPx()
             val plotHeight = size.height - baseline
@@ -102,12 +119,14 @@ private const val BAR_WIDTH_FRACTION = 0.5f
 @Composable
 private fun WeeklyBarChartPreview() {
     val locale = LocalConfiguration.current.locales[0]
+    val minutes = listOf(3f, 5f, 0f, 2f, 70f, 1f, 0.5f)
     PreviewFrame {
         WeeklyBarChart(
-            values = listOf(3f, 5f, 0f, 2f, 7f, 1f, 0.5f),
+            values = minutes,
             labels = DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW, locale) },
             highlightLast = true,
             contentDescription = stringResource(R.string.components_preview_chart),
+            valueLabels = minutes.map { formatDuration((it * 60_000f).toLong()) },
         )
     }
 }

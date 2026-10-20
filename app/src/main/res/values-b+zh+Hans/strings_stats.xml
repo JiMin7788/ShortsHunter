@@ -5,6 +5,8 @@
     <string name="stats_chart_title">每日观看时长</string>
     <string name="stats_chart_description">最近7天的观看时长：%1$s</string>
     <string name="stats_chart_day">%1$s：%2$s</string>
+    <string name="stats_chart_value_m">%1$d分</string>
+    <string name="stats_chart_value_hm">%1$d小时%2$d分</string>
     <string name="stats_empty">还没有统计数据。ShortsHunter 检测到短视频后，你的观看时长和忍住了几次都会显示在这里。</string>
 
     <string name="stats_tile_watch_time">观看时长</string>

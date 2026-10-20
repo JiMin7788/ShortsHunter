@@ -22,6 +22,8 @@
     <!-- Setup problems -->
     <string name="home_problem_activity_label">신체 활동 권한</string>
     <string name="home_problem_activity_value">허용 안 됨 — 걸음을 셀 수 없어 사이렌이 울리지 않아요. 눌러서 허용하기</string>
+    <string name="home_problem_sensor_label">걸음 센서</string>
+    <string name="home_problem_sensor_value">없음 — 이 휴대폰은 걸음을 셀 수 없어서 사이렌이 울리지 않아요. 경고만 받게 돼요.</string>
     <string name="home_problem_battery_label">배터리 최적화</string>
     <string name="home_problem_battery_value">예외 아님 — 백그라운드에서 감지가 멈출 수 있어요. 눌러서 변경하기</string>
 

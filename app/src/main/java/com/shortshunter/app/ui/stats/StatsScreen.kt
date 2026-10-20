@@ -27,6 +27,7 @@ import com.shortshunter.app.stats.StatsRepository
 import com.shortshunter.app.ui.components.AppTopBar
 import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.WeeklyBarChart
+import com.shortshunter.app.ui.components.durationParts
 import com.shortshunter.app.ui.components.formatDuration
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -96,7 +97,7 @@ fun StatsScreen(resumeTick: Int, onBack: () -> Unit) {
     }
 }
 
-/** "Last 7 days": chart of watch minutes (last bar = today) and the 7-day totals. */
+/** "Last 7 days": chart of watch minutes with each day's value above its bar (last bar = today), 7-day totals. */
 @Composable
 private fun WeekSection(week: List<DailyStats>) {
     val locale = LocalConfiguration.current.locales[0]
@@ -120,6 +121,7 @@ private fun WeekSection(week: List<DailyStats>) {
             R.string.stats_chart_description,
             ListFormatter.getInstance(locale).format(dayDescriptions),
         ),
+        valueLabels = chart.watchMs.map { chartValue(it) },
     )
     StatTileGrid(
         listOf(
@@ -147,4 +149,18 @@ private fun WeekSection(week: List<DailyStats>) {
             ),
         ),
     )
+}
+
+/**
+ * Compact watch time above a chart bar ("45m", "1h 5m"; seconds truncated like [formatDuration]): a bar slot is
+ * one seventh of the width, too narrow for "45 minutes".
+ */
+@Composable
+private fun chartValue(ms: Long): String {
+    val (hours, minutes) = durationParts(ms)
+    return if (hours > 0) {
+        stringResource(R.string.stats_chart_value_hm, hours, minutes)
+    } else {
+        stringResource(R.string.stats_chart_value_m, minutes)
+    }
 }

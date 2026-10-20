@@ -37,6 +37,7 @@
     <string name="settings_preview_stop">停止</string>
     <string name="settings_preview_caption">上の設定でサイレンとバイブレーションを再生します。</string>
     <string name="settings_preview_unavailable">警告やサイレンの作動中は使えません。</string>
+    <string name="settings_preview_in_call">通話中は使えません。</string>
     <string name="settings_stop_on_exit">ショート動画を離れたらサイレンを止める</string>
     <string name="settings_stop_on_exit_caption">オフの場合、歩き終えるまでサイレンは止まりません</string>
 
@@ -48,13 +49,16 @@
 
     <string name="settings_section_sleep">おやすみモード</string>
     <string name="settings_sleep_enabled">おやすみモードを使う</string>
-    <string name="settings_sleep_caption">就寝時間中はバイブレーションと警告だけで、サイレンは鳴りません</string>
+    <string name="settings_sleep_caption">就寝時間中はバイブレーションと就寝時間のカードだけで、サイレンは鳴りません</string>
     <string name="settings_sleep_start">開始時刻</string>
     <string name="settings_sleep_end">終了時刻</string>
 
     <string name="settings_section_emergency">緊急解除</string>
     <plurals name="settings_emergency_today">
         <item quantity="other">今日の使用：%1$d / %2$d回</item>
+    </plurals>
+    <plurals name="settings_emergency_caption">
+        <item quantity="other">1日%2$d回まで使えます。使うと、その後%1$d分間は警告もフリータイムもなく、すぐにサイレンが鳴ります（厳格モード）。</item>
     </plurals>
     <string name="settings_emergency_history">過去30日間</string>
     <string name="settings_emergency_empty">過去30日間に緊急解除はありません</string>
@@ -71,5 +75,5 @@
 
     <string name="settings_section_developer">開発者向け</string>
     <string name="settings_debug_dump">画面構造のデバッグダンプ</string>
-    <string name="settings_debug_dump_caption">オンにすると、画面構造がアプリのファイルフォルダに保存されます。開発時のみ使用してください。</string>
+    <string name="settings_debug_dump_caption">オンにすると、画面上のテキストを含む画面構造がアプリのファイルフォルダとデバッグログに保存されます。開発時のみ使用してください。</string>
 </resources>

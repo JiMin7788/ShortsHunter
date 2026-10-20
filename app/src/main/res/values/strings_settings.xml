@@ -45,6 +45,7 @@
     <string name="settings_preview_stop">Stop</string>
     <string name="settings_preview_caption">Plays the siren and vibration with the settings above.</string>
     <string name="settings_preview_unavailable">Not available while a warning or siren is on.</string>
+    <string name="settings_preview_in_call">Not available during a call.</string>
     <string name="settings_stop_on_exit">Stop the siren when you leave short-form videos</string>
     <string name="settings_stop_on_exit_caption">When off, the siren stops only after you finish your steps</string>
 
@@ -57,7 +58,7 @@
 
     <string name="settings_section_sleep">Sleep mode</string>
     <string name="settings_sleep_enabled">Use Sleep mode</string>
-    <string name="settings_sleep_caption">At bedtime, you\'ll only get vibration and the warning — no siren</string>
+    <string name="settings_sleep_caption">At bedtime, you\'ll only get a vibration and a bedtime card — no siren</string>
     <string name="settings_sleep_start">Start time</string>
     <string name="settings_sleep_end">End time</string>
 
@@ -66,6 +67,11 @@
     <plurals name="settings_emergency_today">
         <item quantity="one">Used today: %1$d of %2$d</item>
         <item quantity="other">Used today: %1$d of %2$d</item>
+    </plurals>
+    <!-- Strict mode (E4, L-B3). quantity = %1$d = strict-mode minutes (AlertConfig.strictWindowMs); %2$d = daily limit -->
+    <plurals name="settings_emergency_caption">
+        <item quantity="one">You can use up to %2$d a day. After each one, for the next %1$d minute the siren starts right away, with no warning or free time (strict mode).</item>
+        <item quantity="other">You can use up to %2$d a day. After each one, for the next %1$d minutes the siren starts right away, with no warning or free time (strict mode).</item>
     </plurals>
     <string name="settings_emergency_history">Last 30 days</string>
     <string name="settings_emergency_empty">No emergency unlocks in the last 30 days</string>
@@ -86,5 +92,5 @@
 
     <string name="settings_section_developer">Developer</string>
     <string name="settings_debug_dump">Debug screen-structure dump</string>
-    <string name="settings_debug_dump_caption">When on, the screen structure is saved to the app\'s files folder. Use for development only.</string>
+    <string name="settings_debug_dump_caption">When on, the screen structure, including on-screen text, is saved to the app\'s files folder and the debug log. Use for development only.</string>
 </resources>

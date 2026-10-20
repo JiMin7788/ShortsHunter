@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.shortshunter.app.effects.AlarmVolumeGuard
 import com.shortshunter.app.settings.AppSettings
 import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.home.HomeScreen
@@ -32,6 +33,7 @@ import com.shortshunter.app.ui.theme.ShortsHunterTheme
  * Single activity, edge-to-edge, every screen inside [ShortsHunterTheme]. Navigation is local state: onboarding until
  * [AppSettings.onboardingDone], then Home ⇄ Stats and Home ⇄ Settings; system / predictive back returns to Home.
  * [resumeTick] increments on every resume so screens re-read permission status after returning from system settings.
+ * On create, restores an alarm volume left raised by a process that died during a siren or preview (L-A2).
  */
 class MainActivity : ComponentActivity() {
 
@@ -40,6 +42,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // L-A2: a siren or preview cut off by a process death (force stop, crash) left the alarm volume raised.
+        AlarmVolumeGuard.restorePending(applicationContext)
         val repo = SettingsRepository.get(applicationContext)
         setContent {
             ShortsHunterTheme {

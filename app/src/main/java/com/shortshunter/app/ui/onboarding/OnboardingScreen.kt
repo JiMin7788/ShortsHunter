@@ -38,6 +38,7 @@ import com.shortshunter.app.R
 import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.Permissions
 import com.shortshunter.app.ui.components.StatusCard
+import com.shortshunter.app.ui.home.stepSensorMissing
 import kotlinx.coroutines.launch
 
 private const val STEP_INTRO = 0
@@ -65,6 +66,7 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
     // True while the onboardingDone write is in flight; prevents double submission.
     var saving by remember { mutableStateOf(false) }
     val batteryExempt = remember(resumeTick) { Permissions.isIgnoringBatteryOptimizations(context) }
+    val stepDetector = remember(context) { Permissions.hasStepDetector(context) }
 
     val activityLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -151,6 +153,14 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                         if (!activityGranted) Warning(stringResource(R.string.onb_activity_skip_warning))
                     } else {
                         Body(stringResource(R.string.onb_activity_not_needed))
+                    }
+                    if (stepSensorMissing(activityGranted, stepDetector)) {
+                        // L-B1: the same line as the Home problem card (one string for both screens).
+                        StatusCard(
+                            label = stringResource(R.string.home_problem_sensor_label),
+                            value = stringResource(R.string.home_problem_sensor_value),
+                            ok = false,
+                        )
                     }
                 }
                 STEP_BATTERY -> {

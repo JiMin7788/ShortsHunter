@@ -48,6 +48,14 @@ internal fun heroStatus(serviceOn: Boolean, targets: List<WatchedApp>, alert: Al
 }
 
 /**
+ * L-B1: step counting is permitted ([activityAllowed]) but the phone has no step detector, so no siren can start
+ * (E6). Shown as a problem card on Home and a line on onboarding step 3. While the permission is missing, the
+ * permission card is shown instead (granting it is the user's next step).
+ */
+internal fun stepSensorMissing(activityAllowed: Boolean, hasStepDetector: Boolean): Boolean =
+    activityAllowed && !hasStepDetector
+
+/**
  * Free time left today (D8): `max(0, allowance − today's watch time)`. Exact on Home because opening ShortsHunter
  * closes the current watch period (architecture §6.4). Negative inputs count as 0.
  */
