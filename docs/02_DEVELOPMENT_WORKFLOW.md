@@ -14,7 +14,8 @@
 implement → test (verify.sh) → check (self-check vs acceptance criteria) → review (Reviewer JSON)
    PASS  → module done, Lead advances
    FAIL  → Lead re-issues with issues[] (same Agent context if possible); attempt += 1
-   attempt == 3 and FAIL → NEEDS_LEAD_REDESIGN → halt that module, Lead reports to human
+   attempt == 3 and FAIL → NEEDS_LEAD_REDESIGN → (MVP) halt that module, Lead reports to human
+                                               → (v1) Lead rewrites the spec and restarts at attempt 1 (03 §5)
 ```
 
 ## 3. Waves (parallelism)
@@ -25,21 +26,28 @@ implement → test (verify.sh) → check (self-check vs acceptance criteria) →
 | 1 | M02, M03, M04, M05, M06, M10 | contracts |
 | 2 | M07, M08, M09 | wave 1 PASS |
 | 3 | Lead integration verify + final independent review + release checklist | wave 2 PASS |
+| 4-8 | v1: see `03_V1_GOALS.md` §4 (M11-M18, FINAL_V1) | MVP |
 
-Modules in one wave only touch disjoint files, so they run concurrently without merges.
+Modules in one wave only touch disjoint files, so they run concurrently. v1: each Agent works in its own git
+worktree (branch `wave<N>/<MODULE>`); the Lead merges PASSed branches into `main` (conflict-free by ownership).
 
 ## 4. Verification commands
 
+v1 (local machine, authoritative — run from the repo or worktree root in Git Bash):
 ```
-VERIFY_OUT=/tmp/sh-verify-<MODULE> tools/verify/verify.sh all
+bash tools/verify/local_verify.sh                       # testDebugUnitTest assembleDebug lintDebug
+bash tools/verify/local_verify.sh testDebugUnitTest     # quick loop while implementing
 ```
-Always set a module-unique `VERIFY_OUT` (parallel agents). A compile error in a file you don't own → do not fix;
-report it under `blocked_by`. Real build: `./gradlew testDebugUnitTest assembleDebug` (local only → CLAUDE_CODE_TODO).
+Green = `BUILD SUCCESSFUL`, all unit tests pass, `lint: 0 errors`, `kotlin warnings: 0`. Paste the summary lines
+into the report. A compile error in a file you don't own → do not fix; report it under `blocked_by`.
+MVP sandbox (no Gradle): `VERIFY_OUT=/tmp/sh-verify-<MODULE> tools/verify/verify.sh all`.
 
 ## 5. Agent Report (write to `docs/reports/<MODULE>_report.md`)
 
 Use `docs/reports/AGENT_REPORT_TEMPLATE.md`. Mandatory: files changed, criteria → evidence map,
 verify output summary (pass/fail counts, tiers), unverified items, open questions, contract_change_request.
+v1 adds: design-system checklist (04 §8 items that apply), localization checklist (05 §2-§3), and the G-goals the
+module contributes to.
 
 ## 6. Reviewer verdict (write to `docs/reports/<MODULE>_verdict.json`, JSON only)
 

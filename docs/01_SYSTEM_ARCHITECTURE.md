@@ -1,6 +1,7 @@
 # 01 — System Architecture
 
-Kotlin, Jetpack Compose (app UI only), minSdk 26, compile/target 35. Package root `com.shortshunter.app`.
+Kotlin, Jetpack Compose (app UI only), minSdk 26, compile/target 36 (D12). Package root `com.shortshunter.app`.
+iOS app: `ios/` (Swift/SwiftUI, Screen Time API, D11) — see `docs/modules/M15_IOS.md`.
 
 ## 1. Component diagram
 
@@ -16,7 +17,11 @@ Kotlin, Jetpack Compose (app UI only), minSdk 26, compile/target 35. Package roo
      VibrationPort  OverlayPort    SirenPort     StepPort    TimerPort
        (M05)          (M05)          (M05)        (M06)       (M07)
 
-  SettingsRepository (M04, DataStore) ── Flow<AppSettings> ──► service (config cache) + UI (M08/M09)
+  SettingsRepository (M14, DataStore) ── Flow<AppSettings> ──► service (config cache) + UI (M17)
+
+  v1: AlertController.onTransition(prev, event, next, now) ──► StatsTracker (M13, pure) ── deltas ──► StatsRepository
+      StatsRepository.today().watchMs + tracker.openSessionMs() ──► EnvPort.allowanceLeftMs() (D8)
+      StatsRepository.days ──► Home / Stats screens (M17)
 ```
 
 ## 2. Threading
@@ -27,30 +32,33 @@ by design. The only off-main work: DataStore writes (coroutines on `Dispatchers.
 file writes (single-thread executor). Settings are consumed via a `@Volatile` cached `AppSettings` updated
 from the Flow on the main dispatcher.
 
-## 3. File ownership (agents edit ONLY their files)
+## 3. File ownership (v1, waves 4-8 — agents edit ONLY their files)
 
-| Module | Owned paths (under `app/src/main/java/com/shortshunter/app/` unless absolute) |
+Paths under `app/src/main/java/com/shortshunter/app/` unless absolute; `res/` = `app/src/main/res/`;
+`values*` = every locale dir of that file. Tests mirror main under `app/src/test/java/com/shortshunter/app/`.
+
+| Module | Owned paths |
 |---|---|
-| Lead (contracts, M01) | `alert/AlertContracts.kt`, `detect/UiNode.kt`, Gradle files, `AndroidManifest.xml`, `res/xml/accessibility_service_config.xml`, `res/raw/siren.wav`, `res/values/strings.xml`, `tools/verify/**`, `docs/**`, `CLAUDE*.md` |
-| M02 Classifier | `detect/ShortFormRules.kt`, `detect/ShortFormClassifier.kt`, `app/src/test/.../detect/ShortFormClassifierTest.kt` |
-| M03 State machine | `alert/AlertStateMachine.kt`, `app/src/test/.../alert/AlertStateMachineTest.kt` |
-| M04 Settings | `settings/AppSettings.kt`, `settings/EmergencyLog.kt`, `settings/SettingsRepository.kt`, `settings/EmergencyLogRepository.kt`, tests `settings/*Test.kt` |
-| M05 Effects | `effects/VibrationController.kt`, `effects/SirenPlayer.kt`, `effects/OverlayPresenter.kt`, `res/values/strings_overlay.xml` |
-| M06 Env & steps | `env/SleepWindow.kt`, `env/ScreenStateMonitor.kt`, `env/CallStateMonitor.kt`, `env/StepSensor.kt`, test `env/SleepWindowTest.kt` |
-| M07 Integration | `alert/AlertController.kt`, `alert/HandlerTimer.kt`, `detect/AccessibilityUiNode.kt`, `detect/ShortsHunterService.kt`, `detect/ScreenDumper.kt`, delete-by-stub `detect/ScreenDumpService.kt`, test `alert/AlertControllerTest.kt`; may edit manifest `<service>` block only |
-| M08 Settings UI | `ui/settings/SettingsScreen.kt`, `res/values/strings_settings.xml` |
-| M09 Onboarding/Home | `MainActivity.kt`, `ui/onboarding/OnboardingScreen.kt`, `ui/home/HomeScreen.kt`, `ui/Permissions.kt`, `res/values/strings_onboarding.xml` |
-| M10 Release docs | `docs/release/**` |
-
-Test paths mirror main: `app/src/test/java/com/shortshunter/app/<pkg>/`.
+| Lead (M11, contracts) | `alert/AlertContracts.kt`, `detect/UiNode.kt`, `detect/TargetApps.kt`, Gradle files, `AndroidManifest.xml` (except delegated attributes below), `res/xml/**`, `res/raw/siren.wav`, `res/values*/strings.xml`, `tools/**`, `docs/**` except `docs/release/**`, `CLAUDE*.md`, `.agent-state/**` |
+| M12 Design system & overlay v2 | `ui/theme/**`, `ui/components/**`, `effects/OverlayPresenter.kt`, `effects/AlertPreview.kt`, `res/values*/strings_overlay.xml`, `res/values*/strings_components.xml`, `res/values*/themes.xml` (incl. `values-night`, `values-v31`), `res/drawable/ic_launcher_*.xml`, `res/mipmap-anydpi-v26/**`; manifest attributes `android:icon`, `android:roundIcon`, `android:theme` only |
+| M13 Stats | `stats/**`, tests `stats/**` |
+| M14 Core logic v2 | `detect/ShortFormRules.kt`, `detect/ShortFormClassifier.kt`, `alert/AlertStateMachine.kt`, `settings/**`, tests `detect/ShortFormClassifierTest.kt`, `alert/AlertStateMachineTest.kt`, `settings/**` |
+| M15 iOS | `ios/**` |
+| M16 Integration v2 | `alert/AlertController.kt`, `alert/HandlerTimer.kt`, `detect/AccessibilityUiNode.kt`, `detect/ShortsHunterService.kt`, `detect/ScreenDumper.kt`, `detect/GoneFilter.kt`, tests `alert/AlertControllerTest.kt`, `detect/GoneFilterTest.kt`; manifest `<service>` element only |
+| M17 App UI v2 | `MainActivity.kt`, `ui/home/**`, `ui/onboarding/**`, `ui/settings/**`, `ui/stats/**`, `ui/Permissions.kt`, `res/values*/strings_onboarding.xml`, `res/values*/strings_home.xml`, `res/values*/strings_settings.xml`, `res/values*/strings_stats.xml` |
+| M18 Localization + release docs | `res/values-ja/**`, `res/values-b+zh+Hans/**`, `res/values-b+zh+Hant/**` (translations of every string file), `docs/release/**` |
+| Frozen since MVP (edit only via Lead re-assignment) | `env/**` (M06), `effects/SirenPlayer.kt`, `effects/VibrationController.kt` (M05) |
 
 ## 4. Contracts (Lead-owned, frozen for the wave)
 
 - `alert/AlertContracts.kt` — `AlertConfig`, `AlertEnv`, `AlertState`, `AlertSnapshot`, `AlertEvent`,
   `OverlayModel`, `AlertEffect`, `Transition`, ports `VibrationPort`, `SirenPort`, `OverlayPort`, `StepPort`,
-  `TimerPort`, `EmergencyLogPort`, `EnvPort`.
-- `detect/UiNode.kt` — `UiNode`, `Box`.
-- `settings/AppSettings.kt` (M04) — field list fixed in M04 spec; M07/M08/M09 code against it.
+  `TimerPort`, `EmergencyLogPort`, `EnvPort`. v2 (wave 4): D8 free time — `AlertConfig.dailyAllowanceMs`,
+  `AlertEnv.allowanceLeftMs`, `AlertState.Allowed`, `AlertEvent.AllowanceElapsed`, `OverlayModel.AllowanceInfo`,
+  `AlertEffect.ScheduleAllowanceEnd/CancelAllowanceEnd`, `EnvPort.allowanceLeftMs()` (default 0).
+- `detect/UiNode.kt` — `UiNode`, `Box`. `detect/TargetApps.kt` — target package names (D9).
+- `settings/AppSettings.kt` (M14) — field list fixed in the M14 spec; M16/M17 code against it.
+- Stats API (M13 spec §API) — M16/M17 code against it.
 
 Need a contract change? Put it in the report's `contract_change_request`; do not edit.
 
@@ -62,8 +70,10 @@ Need a contract change? Put it in the report's `contract_change_request`; do not
 | android | `android.*` imports only | compile vs android.jar 35 |
 | androidx | any `androidx.*` / `kotlinx.*` import | NO — local Gradle only |
 
-Design consequence: keep logic in the pure tier; Android adapters thin; androidx only in settings persistence,
-service wiring, and UI.
+Since wave 4 the local Gradle build (`tools/verify/local_verify.sh`) compiles and lints **every** tier and runs all
+unit tests; it is the authoritative gate. `verify.sh` stays for the cloud sandbox only.
+Design consequence (unchanged): keep logic in the pure tier with JUnit tests; Android adapters thin; androidx only
+in persistence, service wiring and UI. Device behavior stays runtime-only (CLAUDE_CODE_TODO + runtime test plan).
 
 ## 6. Event pipeline in the service (M07)
 

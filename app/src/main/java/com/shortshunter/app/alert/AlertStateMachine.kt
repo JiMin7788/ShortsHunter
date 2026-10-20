@@ -66,6 +66,9 @@ object AlertStateMachine {
                 AlertEvent.ShortsGone -> Transition(base.copy(state = AlertState.Idle), stop(state))
                 else -> noOp(base)
             }
+
+            // Lead seam (wave 4): D8 not implemented yet; M24 replaces this row. Unreachable while allowance is 0.
+            is AlertState.Allowed -> noOp(base)
         }
     }
 
@@ -182,6 +185,7 @@ object AlertStateMachine {
         is AlertState.Siren ->
             listOf(AlertEffect.StopSiren, AlertEffect.StopSteps, AlertEffect.CancelVibration, AlertEffect.HideOverlay)
         AlertState.SleepAlert -> listOf(AlertEffect.CancelVibration, AlertEffect.HideOverlay)
+        is AlertState.Allowed -> listOf(AlertEffect.CancelAllowanceEnd)
     }
 
     private fun noOp(s: AlertSnapshot) = Transition(s, emptyList())

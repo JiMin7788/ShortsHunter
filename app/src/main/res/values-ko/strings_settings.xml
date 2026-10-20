@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">설정</string>
+    <string name="settings_back">뒤로</string>
+
+    <string name="settings_section_targets">감지 대상</string>
+    <string name="settings_youtube">YouTube Shorts</string>
+    <string name="settings_instagram">Instagram 릴스</string>
+
+    <string name="settings_section_warning">경고</string>
+    <string name="settings_vibration_count">진동 횟수</string>
+    <string name="settings_vibration_value">%1$d회</string>
+    <string name="settings_warning_delay">사이렌까지 대기 시간</string>
+    <string name="settings_warning_delay_value">%1$d초</string>
+
+    <string name="settings_section_siren">사이렌</string>
+    <string name="settings_volume">사이렌 볼륨</string>
+    <string name="settings_volume_value">%1$d%%</string>
+    <string name="settings_stop_on_exit">Shorts를 나가면 사이렌 끄기</string>
+    <string name="settings_stop_on_exit_caption">끄면 걸음을 채워야만 멈춰요</string>
+
+    <string name="settings_section_unlock">해제</string>
+    <string name="settings_unlock_steps">해제 걸음 수</string>
+    <string name="settings_unlock_steps_value">%1$d걸음</string>
+
+    <string name="settings_section_sleep">취침 모드</string>
+    <string name="settings_sleep_enabled">취침 모드 사용</string>
+    <string name="settings_sleep_caption">취침 시간에는 사이렌 없이 진동과 경고 화면만 표시돼요</string>
+    <string name="settings_sleep_start">시작 시간</string>
+    <string name="settings_sleep_end">종료 시간</string>
+
+    <string name="settings_section_emergency">긴급 해제 기록</string>
+    <string name="settings_emergency_today">오늘 %1$d / %2$d회</string>
+    <string name="settings_emergency_empty">최근 30일간 긴급 해제 기록이 없어요</string>
+
+    <string name="settings_section_developer">개발자</string>
+    <string name="settings_debug_dump">디버그 화면 구조 덤프</string>
+    <string name="settings_debug_dump_caption">켜면 화면 구조가 앱 파일 폴더에 저장돼요. 개발용으로만 사용하세요.</string>
+</resources>

@@ -104,6 +104,13 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
                 emergency.visibility = View.GONE
                 handler.postDelayed(autoHide, HINT_MS)
             }
+            is OverlayModel.AllowanceInfo -> { // Lead seam (wave 4): M12 restyles.
+                card.setBackgroundColor(COLOR_GRAY)
+                title.text = service.getString(R.string.overlay_allowance_title)
+                body.text = service.getString(R.string.overlay_allowance_body, model.minutesLeft)
+                emergency.visibility = View.GONE
+                handler.postDelayed(autoHide, HINT_MS)
+            }
             OverlayModel.Sleep -> {
                 card.setBackgroundColor(COLOR_DARK_BLUE)
                 title.text = service.getString(R.string.overlay_sleep_title)

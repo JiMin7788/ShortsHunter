@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ShortsHunter</string>
-    <string name="a11y_service_label">ShortsHunter 감지</string>
-    <string name="a11y_service_description">YouTube·Instagram 화면 구조를 읽어 Shorts/릴스 시청 여부만 판별합니다. 화면 내용은 저장하거나 기기 밖으로 전송하지 않으며, 다른 앱을 조작하지 않습니다.</string>
+    <string name="app_name" translatable="false">ShortsHunter</string>
+    <string name="a11y_service_label">ShortsHunter Detection</string>
+    <string name="a11y_service_description">Reads the screen structure of YouTube and Instagram, and which app is open (such as TikTok), only to detect when you\'re watching short-form videos. Screen content is never stored or sent off your device, and the app never performs actions in other apps.</string>
 </resources>

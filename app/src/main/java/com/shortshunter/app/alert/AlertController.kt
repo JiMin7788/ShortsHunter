@@ -60,6 +60,7 @@ class AlertController(
             inCall = env.inCall(),
             emergencyUsedToday = emergencyLog.usedToday(now),
             stepsAvailable = steps.isAvailable(),
+            allowanceLeftMs = env.allowanceLeftMs(now),
         )
         val t = AlertStateMachine.reduce(snapshot, event, alertEnv, config())
         snapshot = t.snapshot
@@ -87,6 +88,9 @@ class AlertController(
             AlertEffect.CancelWarning -> timer.cancel()
             is AlertEffect.RecordEmergency -> emergencyLog.record(effect.atMs)
             AlertEffect.EmergencyRejected -> Unit // Overlay already shows 0 left.
+            is AlertEffect.ScheduleAllowanceEnd ->
+                timer.schedule(effect.delayMs) { dispatch(AlertEvent.AllowanceElapsed) }
+            AlertEffect.CancelAllowanceEnd -> timer.cancel()
         }
     }
 }

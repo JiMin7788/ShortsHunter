@@ -18,8 +18,14 @@ Behavioral guidelines + project entry point. Read once per session, not re-expla
 ## Language Policy
 
 - Code, comments, docs, specs, reports, verdicts: **English**.
-- User-facing app strings (overlay, settings, onboarding): **Korean**, in the module's own `res/values/strings_<module>.xml`.
+- User-facing app strings: **English default** in `res/values/strings_<module>.xml`, Korean in `values-ko/`, and (wave 7+)
+  `values-ja/`, `values-b+zh+Hans/`, `values-b+zh+Hant/` — rules + glossary in `docs/05_LOCALIZATION.md`. iOS: String Catalog, same 5.
 - Human-facing session summaries: Korean, 1-2 lines.
+
+## Verification (local, authoritative since wave 4)
+
+`bash tools/verify/local_verify.sh` (JDK 21 + Android SDK on this machine; Gradle test + assemble + lint). Green =
+BUILD SUCCESSFUL, all tests pass, lint 0 errors, 0 Kotlin warnings. Agents run it in their own git worktree.
 
 ## Sandbox Handoff — `CLAUDE_CODE_TODO.md`
 
@@ -33,22 +39,26 @@ The moment you hit something the sandbox can't do (Gradle build, androidx compil
 | Purpose | Doc |
 |---|---|
 | Product rules (P1-P4), scope, decisions | `docs/00_PROJECT_OVERVIEW.md` |
+| v1 goals G1-G7, parity matrix, features, waves, loop rule | `docs/03_V1_GOALS.md` |
+| Design system (tokens, components, overlay, icon, audit) | `docs/04_DESIGN_SYSTEM.md` |
+| Localization (locales, rules, glossary, audit) | `docs/05_LOCALIZATION.md` |
 | Architecture, threading, contracts, file ownership | `docs/01_SYSTEM_ARCHITECTURE.md` |
 | Loop, report/verdict formats, waves | `docs/02_DEVELOPMENT_WORKFLOW.md` |
 | Role guides | `docs/review/{LEAD,AGENT,REVIEWER}_GUIDE.md` |
-| Module specs | `docs/modules/M01_*.md` – `M10_*.md` |
+| Module specs | `docs/modules/M01_*.md` – `M10_*.md` (MVP), `M11`–`M18` (v1) |
 | Templates | `docs/reports/AGENT_REPORT_TEMPLATE.md`, `docs/review/REVIEW_TEMPLATE.md` |
 | MVP done check | `docs/reports/release_checklist.md` |
 | Sandbox-blocked handoff | `CLAUDE_CODE_TODO.md` |
 
 ## Hard Rules (auto-FAIL)
 
-P1 on-device only (no network, no analytics) / P2 read screen structure only to classify Shorts/Reels, never store screen text outside debug dump mode / P3 never perform UI actions on other apps (no `performAction`, no gestures, no global actions) / P4 calls and screen-off always win (alert stops). Shared contracts (`alert/AlertContracts.kt`, `detect/UiNode.kt`) are Lead-owned: agents never edit them.
+P1 on-device only (no network, no analytics) / P2 read screen structure only to classify Shorts/Reels, never store screen text outside debug dump mode / P3 never perform UI actions on other apps (no `performAction`, no gestures, no global actions) / P4 calls and screen-off always win (alert stops). Shared contracts (`alert/AlertContracts.kt`, `detect/UiNode.kt`, `detect/TargetApps.kt`) are Lead-owned: agents never edit them.
 
 ## Loop (one line)
 
-`Lead assigns module → Agent implements from its M0X spec only + runs verify.sh + writes report → Reviewer compares spec vs code vs report, returns JSON verdict → PASS: next / FAIL: re-issue with issues / 3 FAILs: NEEDS_LEAD_REDESIGN, halt for human`
+`Lead assigns module → Agent implements from its spec only (own worktree) + runs local_verify.sh + writes report → Reviewer compares spec vs code vs report (design/l10n/parity included), returns JSON verdict → PASS: merge, next / FAIL: re-issue with issues / 3 FAILs: Lead rewrites the spec and restarts (v1; halt for human only for P1-P4/D1-D7 changes or phone-only steps)`
 
 ## Done
 
-All items in `docs/reports/release_checklist.md` (MVP section) checked → `phase: "mvp_done"`.
+MVP: `release_checklist.md` MVP section checked → `phase: "mvp_done"` (reached 2026-10-21).
+v1: `release_checklist.md` §v1 checked (G1-G7, FINAL_V1 PASS) → `phase: "v1_done"`.

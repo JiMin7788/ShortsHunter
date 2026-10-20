@@ -21,3 +21,6 @@
 {"ts": "2026-10-21T02:45:00+09:00", "event": "decision", "note": "contract change: AlertEnv.stepsAvailable, OverlayModel.StepsUnavailableHint, StepPort.isAvailable() default true; re-assign M03/M05/M06/M07 attempt 2"}
 {"ts": "2026-10-21T03:20:00+09:00", "event": "verdict", "module": "FINAL", "verdict": "PASS", "attempt": 2, "note": "100/100 tests; MVP sandbox checklist complete; local build + device checks in CLAUDE_CODE_TODO.md"}
 {"ts": "2026-10-21T03:25:00+09:00", "event": "local_build", "module": "ALL", "note": "Local Gradle: assembleDebug OK, 100/100 tests, lint 0 errors/16 warnings, no NewApi; ScreenDumpService.kt deleted; JDK21+SDK installed"}
+{"ts": "2026-10-21T04:00:00+09:00", "event": "decision", "module": "LEAD", "note": "Human: v1 = improve from tests, competitor parity, design/function consistency, iOS, ja/en/zh, rigorous review loop until goals. Docs 03/04/05, D8-D13 added."}
+{"ts": "2026-10-21T04:30:00+09:00", "event": "lead_fix", "module": "M11", "note": "compile/target 36 + AGP 8.10.1; data_extraction_rules + fullBackupContent=false; localeConfig; contracts v2 (D8 free time) + TargetApps (D9); seams in AlertStateMachine/AlertController/OverlayPresenter; strings en default + values-ko; local_verify.sh"}
+{"ts": "2026-10-21T05:00:00+09:00", "event": "assign", "module": "M12,M13,M14,M15", "note": "wave 5, one git worktree per agent"}

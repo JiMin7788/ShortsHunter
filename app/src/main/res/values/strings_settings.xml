@@ -1,42 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="settings_title">설정</string>
-    <string name="settings_back">뒤로</string>
-    <string name="settings_time_format">%1$02d:%2$02d</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- PluralsCandidate is ignored where the word after %d is invariant in English (sec, left, used) or the value is never 1 (steps: 10..1000). -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_time_format" translatable="false">%1$02d:%2$02d</string>
 
-    <string name="settings_section_targets">감지 대상</string>
+    <string name="settings_section_targets">What to detect</string>
     <string name="settings_youtube">YouTube Shorts</string>
-    <string name="settings_instagram">Instagram 릴스</string>
+    <string name="settings_instagram">Instagram Reels</string>
 
-    <string name="settings_section_warning">경고</string>
-    <string name="settings_vibration_count">진동 횟수</string>
-    <string name="settings_vibration_value">%1$d회</string>
-    <string name="settings_warning_delay">사이렌까지 대기 시간</string>
-    <string name="settings_warning_delay_value">%1$d초</string>
+    <string name="settings_section_warning">Warning</string>
+    <string name="settings_vibration_count">Vibration count</string>
+    <string name="settings_vibration_value">%1$d×</string>
+    <string name="settings_warning_delay">Delay before siren</string>
+    <string name="settings_warning_delay_value" tools:ignore="PluralsCandidate">%1$d sec</string>
 
-    <string name="settings_section_siren">사이렌</string>
-    <string name="settings_volume">사이렌 볼륨</string>
+    <string name="settings_section_siren">Siren</string>
+    <string name="settings_volume">Siren volume</string>
     <string name="settings_volume_value">%1$d%%</string>
-    <string name="settings_stop_on_exit">Shorts를 나가면 사이렌 끄기</string>
-    <string name="settings_stop_on_exit_caption">끄면 걸음을 채워야만 멈춰요</string>
+    <string name="settings_stop_on_exit">Stop the siren when you leave Shorts</string>
+    <string name="settings_stop_on_exit_caption">When off, the siren stops only after you finish your steps</string>
 
-    <string name="settings_section_unlock">해제</string>
-    <string name="settings_unlock_steps">해제 걸음 수</string>
-    <string name="settings_unlock_steps_value">%1$d걸음</string>
-    <string name="settings_decrease">−</string>
-    <string name="settings_increase">+</string>
+    <string name="settings_section_unlock">Unlock</string>
+    <string name="settings_unlock_steps">Steps to unlock</string>
+    <string name="settings_unlock_steps_value" tools:ignore="PluralsCandidate">%1$d steps</string>
+    <string name="settings_decrease" translatable="false">−</string>
+    <string name="settings_increase" translatable="false">+</string>
 
-    <string name="settings_section_sleep">취침 모드</string>
-    <string name="settings_sleep_enabled">취침 모드 사용</string>
-    <string name="settings_sleep_caption">취침 시간에는 사이렌 없이 진동과 경고 화면만 표시돼요</string>
-    <string name="settings_sleep_start">시작 시간</string>
-    <string name="settings_sleep_end">종료 시간</string>
+    <string name="settings_section_sleep">Sleep mode</string>
+    <string name="settings_sleep_enabled">Use Sleep mode</string>
+    <string name="settings_sleep_caption">At bedtime, you\'ll only get vibration and the warning — no siren</string>
+    <string name="settings_sleep_start">Start time</string>
+    <string name="settings_sleep_end">End time</string>
 
-    <string name="settings_section_emergency">긴급 해제 기록</string>
-    <string name="settings_emergency_today">오늘 %1$d / %2$d회</string>
-    <string name="settings_emergency_empty">최근 30일간 긴급 해제 기록이 없어요</string>
+    <string name="settings_section_emergency">Emergency unlock history</string>
+    <string name="settings_emergency_today" tools:ignore="PluralsCandidate">Today: %1$d of %2$d used</string>
+    <string name="settings_emergency_empty">No emergency unlocks in the last 30 days</string>
 
-    <string name="settings_section_developer">개발자</string>
-    <string name="settings_debug_dump">디버그 화면 구조 덤프</string>
-    <string name="settings_debug_dump_caption">켜면 화면 구조가 앱 파일 폴더에 저장돼요. 개발용으로만 사용하세요.</string>
+    <string name="settings_section_developer">Developer</string>
+    <string name="settings_debug_dump">Debug screen-structure dump</string>
+    <string name="settings_debug_dump_caption">When on, the screen structure is saved to the app\'s files folder. Use for development only.</string>
 </resources>

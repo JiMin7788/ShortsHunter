@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="overlay_warning_title">쇼츠 시청 감지!!</string>
-    <string name="overlay_warning_body">%1$d초 안에 나가세요</string>
-    <string name="overlay_siren_title">🚨 쇼츠 시청 경보 🚨</string>
-    <string name="overlay_siren_steps">%1$d걸음 걸으면 꺼져요</string>
-    <string name="overlay_emergency">긴급 해제 (%1$d회 남음)</string>
-    <string name="overlay_emergency_none">오늘 긴급 해제 모두 사용</string>
-    <string name="overlay_steps_unavailable_title">걸음 센서를 쓸 수 없어요</string>
-    <string name="overlay_steps_unavailable_body">신체 활동 권한을 허용해야 사이렌을 걸어서 끌 수 있어요</string>
-    <string name="overlay_sleep_title">취침 시간이에요</string>
-    <string name="overlay_sleep_body">쇼츠 그만 보고 자요</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- PluralsCandidate is ignored where the word after %d is invariant in English (sec, left, used) or the value is never 1 (steps: 10..1000). -->
+    <string name="overlay_warning_title">Caught you watching Shorts!</string>
+    <string name="overlay_warning_body" tools:ignore="PluralsCandidate">Leave within %1$d sec</string>
+    <string name="overlay_siren_title">🚨 Shorts alert 🚨</string>
+    <string name="overlay_siren_steps">Walk to stop it · Steps left: %1$d</string>
+    <string name="overlay_emergency" tools:ignore="PluralsCandidate">Emergency unlock (%1$d left)</string>
+    <string name="overlay_emergency_none">No emergency unlocks left today</string>
+    <string name="overlay_steps_unavailable_title">Step sensor unavailable</string>
+    <string name="overlay_steps_unavailable_body">Allow Physical activity permission to walk off the siren</string>
+    <string name="overlay_allowance_title">You\'re on free time</string>
+    <string name="overlay_allowance_body">Free time left today: %1$d min</string>
+    <string name="overlay_sleep_title">It\'s bedtime</string>
+    <string name="overlay_sleep_body">Enough Shorts. Get some sleep.</string>
 </resources>

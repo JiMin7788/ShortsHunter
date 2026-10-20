@@ -17,6 +17,8 @@ data class AlertConfig(
     val emergencyDailyLimit: Int = 3,
     /** After an emergency unlock, detection skips the warning and goes straight to siren. */
     val strictWindowMs: Long = 30 * 60_000L,
+    /** D8: daily free Shorts time. 0 = off (original zero-tolerance behavior). */
+    val dailyAllowanceMs: Long = 0L,
 )
 
 /** Environment sampled by the controller at the moment an event is reduced. */
@@ -27,6 +29,8 @@ data class AlertEnv(
     val emergencyUsedToday: Int,
     /** E6: StepPort.isAvailable(). false → never start a siren that cannot be walked off. */
     val stepsAvailable: Boolean = true,
+    /** D8: EnvPort.allowanceLeftMs(); remaining free Shorts time today (0 when allowance is off or used up). */
+    val allowanceLeftMs: Long = 0L,
 )
 
 sealed interface AlertState {
@@ -35,6 +39,8 @@ sealed interface AlertState {
     data class Siren(val stepsRemaining: Int) : AlertState
     /** Sleep window: vibration + overlay only, no siren, no steps. */
     data object SleepAlert : AlertState
+    /** D8: Shorts visible inside today's free time; no alert until [untilMs] (AllowanceElapsed). */
+    data class Allowed(val untilMs: Long) : AlertState
 }
 
 data class AlertSnapshot(
@@ -56,6 +62,8 @@ sealed interface AlertEvent {
     data object EmergencyUnlock : AlertEvent
     /** StepPort.start() returned false (no sensor or no permission). */
     data object StepsUnavailable : AlertEvent
+    /** D8: the timer scheduled by ScheduleAllowanceEnd fired (free time used up while watching). */
+    data object AllowanceElapsed : AlertEvent
 }
 
 sealed interface OverlayModel {
@@ -64,6 +72,8 @@ sealed interface OverlayModel {
     data object Sleep : OverlayModel
     /** E6: shown instead of a siren when steps can't be counted; presenter auto-hides after ~3 s. */
     data object StepsUnavailableHint : OverlayModel
+    /** D8: entering free time; presenter auto-hides after ~3 s. [minutesLeft] = ceil(allowanceLeftMs / 60 000). */
+    data class AllowanceInfo(val minutesLeft: Int) : OverlayModel
 }
 
 sealed interface AlertEffect {
@@ -79,6 +89,9 @@ sealed interface AlertEffect {
     data object CancelWarning : AlertEffect
     data class RecordEmergency(val atMs: Long) : AlertEffect
     data object EmergencyRejected : AlertEffect
+    /** D8: schedule AllowanceElapsed. Shares the single TimerPort slot with ScheduleWarning. */
+    data class ScheduleAllowanceEnd(val delayMs: Long) : AlertEffect
+    data object CancelAllowanceEnd : AlertEffect
 }
 
 data class Transition(val snapshot: AlertSnapshot, val effects: List<AlertEffect>)
@@ -116,4 +129,6 @@ interface EnvPort {
     fun nowMs(): Long
     fun inSleepWindow(nowMs: Long): Boolean
     fun inCall(): Boolean
+    /** D8: remaining free Shorts time today in ms (>= 0). Default 0 = allowance off, keeps simple fakes valid. */
+    fun allowanceLeftMs(nowMs: Long): Long = 0L
 }

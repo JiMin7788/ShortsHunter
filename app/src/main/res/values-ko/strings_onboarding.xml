@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Onboarding: common -->
+    <string name="onb_next">다음</string>
+    <string name="onb_prev">이전</string>
+    <string name="onb_skip">건너뛰기</string>
+    <string name="onb_status_on">켜짐</string>
+    <string name="onb_status_off">꺼짐</string>
+
+    <!-- Step 1: intro -->
+    <string name="onb_intro_title">ShortsHunter에 오신 걸 환영해요</string>
+    <string name="onb_intro_body">YouTube 쇼츠나 Instagram 릴스를 보기 시작하면 진동과 경고창으로 먼저 알려 드려요.\n\n그래도 계속 보면 알람 수준의 큰 사이렌이 울리고, 정해진 걸음 수(기본 100걸음)를 걸어야만 꺼져요.\n\n사이렌은 무음·진동 모드에서도 크게 울려요. 조용한 곳에서는 주의하세요. 통화 중이거나 화면이 꺼지면 즉시 멈춰요.</string>
+
+    <!-- Step 2: accessibility prominent disclosure (keep aligned with docs/release/accessibility_declaration.md §4) -->
+    <string name="onb_a11y_title">접근성 권한 안내</string>
+    <string name="onb_a11y_intro">ShortsHunter는 Android 접근성 서비스를 사용합니다.</string>
+    <string name="onb_a11y_read">• 읽는 정보: YouTube와 Instagram 앱의 화면 구조(화면 요소의 종류와 ID)</string>
+    <string name="onb_a11y_why">• 이유: 지금 보고 있는 화면이 쇼츠·릴스인지 판별해 경고(진동·경고창·사이렌)를 띄우기 위해서입니다.</string>
+    <string name="onb_a11y_not_stored">• 저장·전송하지 않음: 화면 정보는 판별 직후 버려지며, 기기 밖으로 전송되지 않습니다. 이 앱에는 인터넷 권한이 없습니다.</string>
+    <string name="onb_a11y_no_actions">• 다른 앱을 조작하지 않음: 화면을 읽기만 하며, 다른 앱을 대신 누르거나 움직이지 않습니다.</string>
+    <string name="onb_a11y_other_apps">• 다른 앱으로 이동했다는 사실은 \"쇼츠를 벗어남\"을 알기 위해서만 사용합니다.</string>
+    <string name="onb_a11y_consent_hint">아래 버튼을 누르면 이 내용에 동의하고 접근성 설정 화면으로 이동합니다. 설정에서 \"ShortsHunter 감지\"를 켜 주세요.\n동의하지 않으면 감지 기능을 사용할 수 없으며, 언제든 이 화면으로 돌아와 다시 동의할 수 있습니다.</string>
+    <string name="onb_a11y_debug_dump">개발용 디버그 덤프 모드를 직접 켠 경우에만, 화면 구조를 기기 내부 파일에 기록합니다. 기본값은 꺼짐입니다.</string>
+    <string name="onb_a11y_consent_button">동의하고 설정 열기</string>
+    <string name="onb_a11y_status">접근성 서비스: %1$s</string>
+    <string name="onb_a11y_need_enable">다음으로 넘어가려면 접근성 서비스를 켜 주세요.</string>
+
+    <!-- Step 3: activity recognition -->
+    <string name="onb_activity_title">신체 활동 권한</string>
+    <string name="onb_activity_body">사이렌을 끄려면 정해진 걸음 수를 걸어야 해요. 걸음을 세기 위해 휴대폰의 걸음 센서를 사용하며, 이를 위해 \"신체 활동\" 권한이 필요해요.\n\n걸음 기록은 저장하거나 전송하지 않아요.</string>
+    <string name="onb_activity_button">권한 허용하기</string>
+    <string name="onb_activity_status">신체 활동 권한: %1$s</string>
+    <string name="onb_activity_granted">허용됨</string>
+    <string name="onb_activity_denied">허용 안 됨</string>
+    <string name="onb_activity_open_app_settings">앱 설정에서 허용하기</string>
+    <string name="onb_activity_skip_warning">권한 없이 진행하면 걸음을 셀 수 없어서, 사이렌이 울려도 긴급 해제를 누른 것처럼 바로 꺼져요(긴급 해제 횟수는 차감되지 않음). 사실상 경고 효과가 크게 줄어들어요.</string>
+    <string name="onb_activity_not_needed">이 Android 버전에서는 별도 권한 없이 걸음을 셀 수 있어요.</string>
+
+    <!-- Step 4: battery optimization -->
+    <string name="onb_battery_title">배터리 최적화 예외</string>
+    <string name="onb_battery_body">삼성 등 일부 휴대폰은 배터리를 아끼려고 백그라운드 서비스를 강제로 종료해요. 그러면 쇼츠를 봐도 감지되지 않을 수 있어요.\n\n배터리 최적화 설정에서 ShortsHunter를 \"최적화하지 않음\"(또는 \"제한 없음\")으로 바꿔 주세요.</string>
+    <string name="onb_battery_button">배터리 최적화 설정 열기</string>
+    <string name="onb_battery_status">배터리 최적화 예외: %1$s</string>
+    <string name="onb_battery_exempt">적용됨</string>
+    <string name="onb_battery_not_exempt">적용 안 됨</string>
+    <string name="onb_battery_skip_note">나중에 홈 화면에서 다시 설정할 수 있어요.</string>
+
+    <!-- Step 5: done -->
+    <string name="onb_done_title">준비 완료!</string>
+    <string name="onb_done_body">이제 쇼츠·릴스를 보면 ShortsHunter가 알려 드려요. 진동 횟수, 대기 시간, 사이렌 음량, 걸음 수, 취침 시간은 설정에서 바꿀 수 있어요.</string>
+    <string name="onb_done_button">시작하기</string>
+
+    <!-- Home -->
+    <string name="home_title">ShortsHunter</string>
+    <string name="home_status_header">현재 상태</string>
+    <string name="home_a11y_label">접근성 서비스</string>
+    <string name="home_a11y_on">켜짐 — 쇼츠·릴스를 감지하고 있어요</string>
+    <string name="home_a11y_off">꺼짐 — 눌러서 접근성 설정 열기</string>
+    <string name="home_activity_label">걸음 권한(신체 활동)</string>
+    <string name="home_activity_on">허용됨</string>
+    <string name="home_activity_off">허용 안 됨 — 사이렌이 바로 꺼져요. 눌러서 허용하기</string>
+    <string name="home_battery_label">배터리 최적화 예외</string>
+    <string name="home_battery_on">적용됨</string>
+    <string name="home_battery_off">적용 안 됨 — 눌러서 설정 열기</string>
+    <string name="home_emergency_label">오늘 긴급 해제</string>
+    <string name="home_emergency_value">%1$d / %2$d회 사용</string>
+    <string name="home_siren_mode_label">사이렌 모드</string>
+    <string name="home_siren_mode_continue">쇼츠를 나가도 걸음을 다 걸을 때까지 계속 울림</string>
+    <string name="home_siren_mode_stop">쇼츠를 나가면 사이렌이 꺼짐</string>
+    <string name="home_open_settings">설정</string>
+    <string name="home_rerun_onboarding">온보딩 다시 보기</string>
+</resources>
