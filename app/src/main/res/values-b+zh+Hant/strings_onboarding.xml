@@ -27,7 +27,7 @@
 
     <!-- Step 3: activity recognition -->
     <string name="onb_activity_title">體能活動權限</string>
-    <string name="onb_activity_body">要停止警報，你必須走完設定的步數。ShortsHunter 會使用手機的計步感應器計算步數，因此需要「體能活動」權限。\n\n你的步數絕不會被儲存或傳送到任何地方。</string>
+    <string name="onb_activity_body">要停止警報，你必須走完設定的步數。ShortsHunter 會使用手機的計步感應器計算步數，因此需要「體能活動」權限。\n\n步數只會在你的裝置上計算。只會保留為了停止警報而走的每日步數（顯示在統計中），絕不會傳送到任何地方。</string>
     <string name="onb_activity_button">授予權限</string>
     <string name="onb_activity_status">體能活動權限</string>
     <string name="onb_activity_granted">已允許</string>

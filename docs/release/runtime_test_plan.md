@@ -229,7 +229,7 @@ Build, signing, Family Controls entitlement and the device list: `CLAUDE_CODE_TO
 | iOS-11 | Free time 0, shielded, not unlocked today → set free time 20 | Shield lifts at once, 20 min armed; after any use/unlock a change shows "starts tomorrow" | |
 | iOS-12 | Deny Motion & Fitness, get shielded | Red card on Home and Walk with Open Settings + emergency hint; no siren; shield stays | |
 | iOS-13 | Corrupt / empty app selection while a shield is due | No shield claimed: Home "Protection is off", setup asks for apps | |
-| iOS-14 | Languages ko / ja / zh-Hans / zh-Hant, dark mode | All screens, shield and notifications translated and readable; shared copy worded like Android (M18 follow-up aligns the String Catalog) | |
+| iOS-14 | Languages ko / ja / zh-Hans / zh-Hant, dark mode | All screens, shield and notifications translated and readable; ja/zh wording matches Android for shared concepts (String Catalog aligned in M18 attempt 1b) | |
 
 ### v1.8 Pass criteria (v1 exit)
 

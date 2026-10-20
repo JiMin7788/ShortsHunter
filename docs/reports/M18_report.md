@@ -1,7 +1,94 @@
-# M18 Agent Report — attempt 1
+# M18 Agent Report — attempt 1 (+ 1b follow-up)
 
 Branch: `wave7/M18` · Goals served: G3 (localization 100 %, glossary), G7 (release docs v1 in 5 languages),
 G2 (copy consistency: in-app disclosure = declaration, store copy = app behavior)
+
+## Follow-up (attempt 1b, Lead re-assignments after `main` was merged: iOS app + "iOS (Mac required)")
+
+### 1. Steps wording (old open question 1, privacy accuracy)
+- `onb_activity_body` (Lead re-assigned the en + ko values to M18) said steps are "never stored", but D10 stats keep a
+  daily steps-walked count on the device. New last paragraph, all 5 locales:
+  - en: "Steps are counted only on your device. The app keeps just a daily count of the steps you walk to stop sirens
+    (shown in Stats) and never sends it anywhere."
+  - ko: "걸음은 기기 안에서만 세요. 사이렌을 끄려고 걸은 걸음 수만 하루 단위로 통계에 남고, 어디로도 전송하지 않아요."
+  - ja / zh-Hans / zh-Hant: the same statement ("…1日ごとの合計（統計に表示）だけ…どこにも送信されることはありません" /
+    "只会保留为停止警报而走的每日步数（显示在统计中），绝不会发送到任何地方" / "只會保留為了停止警報而走的每日步數（顯示在統計中），絕不會傳送到任何地方").
+- Grep for other "not stored" claims (all 5 locales of `res/`, both iOS catalogs, `docs/release/`: stored / 저장 / 保存 /
+  存储 / 儲存 / "never" / "stay"): the rest are true and unchanged. They cover screen content (`a11y_service_description`,
+  `onb_a11y_not_stored`), "everything stays on this device" (`settings_offline`), and iOS "Steps are counted only on your
+  iPhone and never sent anywhere" / "Steps stay on your iPhone" (no storage claim). The privacy policies already said
+  "only the number of steps walked during sirens, added to today's statistics", so no doc change was needed for this claim.
+  `accessibility_declaration.md` §4 does not contain `onb_activity_body`, and its 85 strings still match.
+
+### 2. iOS String Catalogs: ja / zh-Hans / zh-Hant aligned (spec Q6; keys, en, ko untouched)
+Rules applied:
+- Identical en on both platforms → identical ja/zh wording. All 30 shared keys with the same en now equal Android
+  (placeholders mapped `%1$d` ↔ `%lld`).
+- Same concept → same words, as on Android and in 05 §5:
+  - "watching": 見張る / 监测 / 監測 (was 見守る / 关注 / 關注)
+  - permission: ja 権限 (was 許可)
+  - siren card: サイレンカード / 警报卡片 / 警報卡片
+  - walking screen: 歩行画面 / 步行页面 / 步行畫面
+  - default: ja デフォルト (was 初期設定)
+  - stats tiles (Sirens, Steps walked, Emergency unlocks): same as the Android tiles
+  - "no analytics": 分析工具 (zh-Hant was the CN-style 數據)
+- Typography as on Android: ja has a space between Latin words and kana/kanji ("ShortsHunter を", "iPhone の"); zh has
+  no space around numbers ("还剩%lld步", "最近7天"); " · " separator as in the overlay.
+- iOS-only shield concept: ブロック / 屏蔽 / 封鎖 (catalog terms kept, matching ko 차단). zh-Hant keeps Apple's platform
+  words for generic UI ("App", "點一下", "打開"), the same way Android uses its own system terms. No shared key contains them.
+- `docs/release` aligned to the same terms: the iOS rows of the ja/ko/zh privacy policies (シールド / 쉴드 / 防護罩 /
+  锁定 → ブロック / 차단 / 封鎖 / 屏蔽) and the App Store descriptions (lock → shield / ブロック / 屏蔽 / 封鎖 / 차단;
+  zh-Hant "App").
+
+Changed keys: 58 keys, 122 values.
+- `Localizable.xcstrings`:
+  - shared with Android: `home_hero_off_title` (ja), `onb_intro_title` (ja), `overlay_emergency` (zh-Hans, zh-Hant),
+    `overlay_sleep_body` (ja), `overlay_warning_title` (ja, zh-Hans, zh-Hant), `settings_emergency_empty` (zh-Hans,
+    zh-Hant), `settings_section_about` (ja), `settings_unlock_steps_value` (zh-Hans, zh-Hant), `stats_week_header`
+    (zh-Hans, zh-Hant), `overlay_siren_steps` (ja, zh-Hans, zh-Hant), `settings_emergency_today` (ja, zh-Hans, zh-Hant),
+    `stats_streak_caption` (ja)
+  - same en as an Android key under another name: `home_rerun_onboarding` (ja), `stats_best_streak` (ja),
+    `stats_emergency` (ja, zh-Hans, zh-Hant), `stats_sirens` (ja, zh-Hans, zh-Hant), `stats_steps` (zh-Hans, zh-Hant),
+    `shield_subtitle_no_emergency` (ja, zh-Hans, zh-Hant), `home_emergency_value` (ja, zh-Hans, zh-Hant)
+  - iOS-only:
+    - home and notifications: `home_hero_off_body`, `home_hero_on_body`, `home_state_shielded`, `notif_siren_body`,
+      `notif_walk_body` (ja, zh-Hans, zh-Hant); `home_state_free_time`, `home_state_granted`, `home_state_strict`,
+      `home_state_warned`, `notif_warning_body` (zh-Hans, zh-Hant)
+    - motion: `motion_denied_body` (ja), `motion_denied_title` (zh-Hant), `onb_motion_body` (ja, zh-Hans, zh-Hant),
+      `onb_motion_title` (ja), `onb_motion_skip_warning` (ja, zh-Hant)
+    - onboarding: `onb_apps_body` (ja), `onb_apps_count` (zh-Hans, zh-Hant), `onb_done_body_ios`, `onb_intro_body_ios`,
+      `onb_notif_body`, `onb_screentime_intro`, `onb_screentime_shield` (ja, zh-Hans, zh-Hant), `onb_screentime_local`
+      (zh-Hans, zh-Hant)
+    - settings: `settings_apps`, `settings_privacy_body` (ja, zh-Hans, zh-Hant); `settings_apps_value`,
+      `settings_emergency_caption`, `settings_free_time_caption`, `settings_free_time_pending`, `settings_minutes_value`
+      (zh-Hans, zh-Hant); `settings_language_caption` (ja)
+    - stats and walking: `stats_chart_a11y`, `stats_days`, `stats_streak_days`, `walk_done_body`, `walk_emergency_hint`,
+      `walk_progress` (zh-Hans, zh-Hant); `walk_siren_hint` (zh-Hans)
+- `InfoPlist.xcstrings`: `NSMotionUsageDescription` (ja: space convention, "ShortsHunter が").
+
+Validation (Python):
+- Both catalogs parse as JSON. The writer is byte-identical on an unchanged round trip, so the formatting is unchanged.
+- Key set and order unchanged: 114 + 2 keys, 583 string units, every key has en, ko, ja, zh-Hans and zh-Hant, every
+  unit has state `translated`.
+- en and ko are byte-equal to `HEAD`. Every unit has the same placeholder multiset as en; ja/zh stay plain units where en
+  has plural variants.
+- No zh number spacing, no ja Latin-word spacing gaps, none of the replaced variants left.
+- `check_release_docs.py` now also counts every glossary term in the iOS catalogs (column 2): 0 variants, 0
+  wrong-script characters.
+
+### Verify (after 1b)
+```
+== l10n: 153 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings
+== unit tests: 286/286 passed, 0 failures, 0 errors, 0 skipped
+== lint: 0 errors, 7 warnings
+== kotlin warnings: 0
+BUILD SUCCESSFUL in 5s
+disclosure: 85 strings compared (5 locales), 0 mismatches
+== release docs check: 0 findings
+iOS catalog validation: OK
+```
+Open questions from attempt 1: Q1 fixed above, Q2 resolved by the merge (§v1.7 points to the merged TODO section),
+Q3 accepted by the Lead (no trademarks in App Store keywords).
 
 ## Files changed
 `res/` = `app/src/main/res/`.
@@ -179,17 +266,17 @@ emergency "緊急解除（残り3回）" 10.
   M12-M17 reports (IDs kept) and the 14 iOS rows of the M15 report.
 
 ## Open questions / assumptions
-1. **en/ko `onb_activity_body` vs v1 stats (for the Lead, en/ko owner):** it says "Your steps are never stored or sent
+1. **(Fixed in 1b)** **en/ko `onb_activity_body` vs v1 stats:** it says "Your steps are never stored or sent
    anywhere" / "걸음 기록은 저장하거나 전송하지 않아요", but since D10 the app stores a daily "steps walked" count on the
    device. I translated it faithfully (ja/zh say the same). Suggested en: "Your steps never leave your phone. Only a
    daily step count is kept for your stats." The privacy policies describe the real behavior (steps only as a daily
    total, on device).
-2. **iOS String Catalog alignment (follow-up):** the catalog is not in this worktree. Wording to mirror there: ja
+2. **(Done in 1b)** **iOS String Catalog alignment:** the catalog is not in this worktree. Wording to mirror there: ja
    ショート / リール / フリータイム / 我慢できた / 連続記録 / ショート動画の視聴回数; zh-Hans "TikTok（抖音）", 警报 for siren;
    overlay/shield titles as in `strings_overlay.xml`.
-3. `CLAUDE_CODE_TODO.md` "iOS (Mac required)" exists only on `wave5/M15` (not merged yet). Runtime plan §v1.7 points to
+3. **(Resolved by the merge)** `CLAUDE_CODE_TODO.md` "iOS (Mac required)" existed only on `wave5/M15` at attempt 1. Runtime plan §v1.7 points to
    it by name and copies the 14 iOS rows from the M15 report, so it stays valid after the merge.
-4. App Store keywords contain no third-party trademarks (Apple 2.3.7), so "tiktok", "youtube", "instagram", "reels"
+4. **(Accepted by the Lead)** App Store keywords contain no third-party trademarks (Apple 2.3.7), so "tiktok", "youtube", "instagram", "reels"
    are left out; Play has no keyword field. Human decision if broader keywords are wanted.
 5. `docs/release/check_release_docs.py` sits in my owned folder; the Lead may move it to `tools/verify/` for FINAL_V1.
 6. App Store/Play copy uses "ShortsHunter - Shorts Siren" (en) / "ShortsHunter - 쇼츠 경보기" (ko, kept from M10) as titles;

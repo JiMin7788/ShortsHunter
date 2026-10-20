@@ -54,19 +54,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$lld回中%1$lld回使用"
+            "value" : "%1$lld / %2$lld回使用"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已用 %1$lld/%2$lld 次"
+            "value" : "已用%1$lld / %2$lld次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已用 %1$lld/%2$lld 次"
+            "value" : "已用%1$lld / %2$lld次"
           }
         }
       }
@@ -89,19 +89,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリーンタイムへのアクセスかアプリの選択が足りません。タップしてセットアップを完了してください。"
+            "value" : "スクリーンタイムへのアクセスかアプリの選択が足りません。タップしてセットアップを完了しましょう。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少屏幕使用时间权限或所选应用。点按完成设置向导。"
+            "value" : "缺少屏幕使用时间权限或所选应用。点按即可完成设置向导。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少螢幕使用時間權限或所選 App。點一下完成設定精靈。"
+            "value" : "缺少螢幕使用時間權限或所選 App。點一下即可完成設定精靈。"
           }
         }
       }
@@ -124,7 +124,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保護がオフです"
+            "value" : "保護はオフです"
           }
         },
         "zh-Hans" : {
@@ -171,19 +171,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリーンタイムが選んだ%lld件を見守っています"
+            "value" : "スクリーンタイムが選んだ%lld件を見張っています"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "屏幕使用时间正在关注你选择的 %lld 项"
+            "value" : "屏幕使用时间正在监测你选择的%lld项"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "螢幕使用時間正在關注你選擇的 %lld 項"
+            "value" : "螢幕使用時間正在監測你選擇的%lld項"
           }
         }
       }
@@ -241,7 +241,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "セットアップをやり直す"
+            "value" : "セットアップをもう一度行う"
           }
         },
         "zh-Hans" : {
@@ -317,13 +317,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日自由时间：%lld 分钟"
+            "value" : "每日自由时间：%lld分钟"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日自由時間：%lld 分鐘"
+            "value" : "每日自由時間：%lld分鐘"
           }
         }
       }
@@ -352,13 +352,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已解锁：可使用 %lld 分钟"
+            "value" : "已解锁：可使用%lld分钟"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已解鎖：可使用 %lld 分鐘"
+            "value" : "已解鎖：可使用%lld分鐘"
           }
         }
       }
@@ -381,19 +381,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ブロック中・残り%lld歩"
+            "value" : "ブロック中 · あと%lld歩"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已屏蔽 · 还剩 %lld 步"
+            "value" : "已屏蔽 · 还剩%lld步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已封鎖 · 還剩 %lld 步"
+            "value" : "已封鎖 · 還剩%lld步"
           }
         }
       }
@@ -422,13 +422,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "严格模式持续到 %@：使用 1 分钟就会再次屏蔽"
+            "value" : "严格模式持续到%@：使用1分钟就会再次屏蔽"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "嚴格模式持續到 %@：使用 1 分鐘就會再次封鎖"
+            "value" : "嚴格模式持續到%@：使用1分鐘就會再次封鎖"
           }
         }
       }
@@ -457,13 +457,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不到 1 分钟就会被屏蔽"
+            "value" : "不到1分钟就会被屏蔽"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不到 1 分鐘就會被封鎖"
+            "value" : "不到1分鐘就會被封鎖"
           }
         }
       }
@@ -556,7 +556,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunterの「モーションとフィットネス」がオフのため、歩いてブロックを解除できません。解除できるのは緊急解除か、フリータイムを設定している場合は翌日です。設定でオンにしてください。"
+            "value" : "ShortsHunter の「モーションとフィットネス」がオフのため、歩いてブロックを解除できません。解除できるのは緊急解除か、フリータイムを設定している場合は翌日です。設定でオンにしてください。"
           }
         },
         "zh-Hans" : {
@@ -603,7 +603,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法計步"
+            "value" : "無法計算步數"
           }
         }
       }
@@ -626,19 +626,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "時間切れです！%lld歩歩くと解除されます。"
+            "value" : "時間切れです！%lld歩あるくと解除されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "时间到！走 %lld 步即可解锁。"
+            "value" : "时间到！走%lld步即可解锁。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "時間到！走 %lld 步即可解鎖。"
+            "value" : "時間到！走%lld步即可解鎖。"
           }
         }
       }
@@ -661,19 +661,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タップしてShortsHunterを開き、歩き始めましょう。残り%lld歩"
+            "value" : "タップして ShortsHunter を開き、歩き始めましょう。あと%lld歩"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按打开 ShortsHunter 开始走路。还剩 %lld 步"
+            "value" : "点按打开 ShortsHunter 开始走路。还剩%lld步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點一下打開 ShortsHunter 開始走路。還剩 %lld 步"
+            "value" : "點一下打開 ShortsHunter 開始走路。還剩%lld步"
           }
         }
       }
@@ -702,13 +702,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还有 1 分钟就会被屏蔽。现在就关掉应用吧。"
+            "value" : "还有1分钟就会被屏蔽。现在就关掉应用吧。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再 1 分鐘就會被封鎖。現在就關掉 App 吧。"
+            "value" : "再1分鐘就會被封鎖。現在就關掉 App 吧。"
           }
         }
       }
@@ -801,7 +801,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube、Instagram、TikTokなど、ショート動画を見るアプリを選んでください。フリータイムとブロックは選んだアプリ全体に適用されます。"
+            "value" : "YouTube、Instagram、TikTok など、ショート動画を見るアプリを選んでください。フリータイムとブロックは、選んだアプリすべてにまとめて適用されます。"
           }
         },
         "zh-Hans" : {
@@ -877,13 +877,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已选择：%lld 项"
+            "value" : "已选择：%lld项"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已選擇：%lld 項"
+            "value" : "已選擇：%lld項"
           }
         }
       }
@@ -976,19 +976,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これからShortsHunterが選んだアプリを見守ります。フリータイム、解除に必要な歩数、解除後の利用時間、就寝時間は設定で変更できます。"
+            "value" : "これからは、選んだアプリを ShortsHunter が見張ります。フリータイム、解除に必要な歩数、解除後の利用時間、就寝時間は設定で変更できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从现在起，ShortsHunter 会关注你选择的应用。你可以在设置中修改自由时间、解锁所需步数、解锁后可用时长和就寝时间。"
+            "value" : "从现在起，ShortsHunter 会监测你选择的应用。你可以在设置中更改自由时间、解锁所需步数、解锁后可用时长和就寝时间。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從現在起，ShortsHunter 會關注你選擇的 App。你可以在設定中修改自由時間、解鎖所需步數、解鎖後可用時間和就寢時間。"
+            "value" : "從現在起，ShortsHunter 會監測你選擇的 App。你可以在設定中變更自由時間、解鎖所需步數、解鎖後可用時間和就寢時間。"
           }
         }
       }
@@ -1081,19 +1081,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube、Instagram、TikTokなど、ショート動画を見るアプリを選んでください。1日のフリータイムを超えて使うと、サイレン画面でブロックされます。\n\nブロックを解除するには、決められた歩数（初期設定は100歩）を歩きます。数分使えるようになり、その後またブロックされます。\n\n歩行画面のサイレンはマナーモードでも大きく鳴ります。電話がかかってくるとすぐに止まります。"
+            "value" : "YouTube、Instagram、TikTok など、ショート動画を見るアプリを選んでください。1日のフリータイムを超えて使うと、サイレンカードでブロックされます。\n\nブロックを解除するには、決められた歩数（デフォルトは100歩）を歩きます。数分使えるようになり、その後またブロックされます。\n\n歩行画面のサイレンは、サイレントモードでも大きな音で鳴ります。電話がかかってくると、すぐに止まります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择你常看短视频的应用，比如 YouTube、Instagram 和 TikTok（抖音）。超过每天的自由时间后，这些应用会被警报画面屏蔽。\n\n要解除屏蔽，需要走够设定的步数（默认 100 步）。之后可以再用几分钟，然后会再次被屏蔽。\n\n在走路画面中，即使开启静音，警报也会大声响起。来电时会立即停止。"
+            "value" : "选择你常看短视频的应用，比如 YouTube、Instagram 和 TikTok（抖音）。超过每天的自由时间后，这些应用会被警报卡片屏蔽。\n\n要解除屏蔽，需要走完指定的步数（默认100步）。之后可以再用几分钟，然后会再次被屏蔽。\n\n在步行页面中，即使开启静音模式，警报也会很响。来电时会立即停止。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇你常看短影音的 App，例如 YouTube、Instagram 和 TikTok。超過每天的自由時間後，這些 App 會被警報畫面封鎖。\n\n要解除封鎖，需要走滿設定的步數（預設 100 步）。之後可以再用幾分鐘，然後會再次被封鎖。\n\n在走路畫面中，即使開啟靜音，警報也會大聲響起。來電時會立即停止。"
+            "value" : "選擇你常看短影音的 App，例如 YouTube、Instagram 和 TikTok。超過每天的自由時間後，這些 App 會被警報卡片封鎖。\n\n要解除封鎖，必須走完設定的步數（預設100步）。之後可以再用幾分鐘，然後會再次被封鎖。\n\n在步行畫面中，即使開啟靜音模式，警報也會很大聲。來電時會立即停止。"
           }
         }
       }
@@ -1116,7 +1116,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunterへようこそ"
+            "value" : "ShortsHunter へようこそ"
           }
         },
         "zh-Hans" : {
@@ -1151,19 +1151,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ブロックを解除するには、決められた歩数を歩きます。ShortsHunterはiPhoneのモーションセンサーで歩数を数えるため、「モーションとフィットネス」の許可が必要です。\n\n歩数はiPhone内でのみ数えられ、どこにも送信されません。"
+            "value" : "ブロックを解除するには、決められた歩数を歩く必要があります。ShortsHunter は iPhone のモーションセンサーで歩数を数えるため、「モーションとフィットネス」の権限が必要です。\n\n歩数は iPhone 内でのみ数え、どこにも送信されることはありません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要解除屏蔽，需要走够设定的步数。ShortsHunter 通过 iPhone 的运动传感器计步，因此需要“运动与健身”权限。\n\n步数只在你的 iPhone 上计算，不会发送到任何地方。"
+            "value" : "要解除屏蔽，需要走完指定的步数。ShortsHunter 通过 iPhone 的运动传感器计步，因此需要“运动与健身”权限。\n\n步数只在你的 iPhone 上计算，绝不会发送到任何地方。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要解除封鎖，需要走滿設定的步數。ShortsHunter 透過 iPhone 的動作感應器計步，因此需要「動作與健身」權限。\n\n步數只在你的 iPhone 上計算，不會傳送到任何地方。"
+            "value" : "要解除封鎖，必須走完設定的步數。ShortsHunter 會透過 iPhone 的動作感應器計算步數，因此需要「動作與健身」權限。\n\n步數只會在你的 iPhone 上計算，絕不會傳送到任何地方。"
           }
         }
       }
@@ -1221,7 +1221,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この許可がないと歩数を数えられないため、ブロックは緊急解除でしか解除できません（フリータイムを設定している場合は翌日にも解除されます）。"
+            "value" : "この権限がないと歩数を数えられないため、ブロックは緊急解除でしか解除できません（フリータイムを設定している場合は翌日にも解除されます）。"
           }
         },
         "zh-Hans" : {
@@ -1233,7 +1233,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有此權限就無法計步，封鎖只能透過緊急解鎖解除（如設有自由時間，隔天也會解除）。"
+            "value" : "沒有這項權限就無法計算步數，封鎖只能透過緊急解鎖解除（如設有自由時間，隔天也會解除）。"
           }
         }
       }
@@ -1291,7 +1291,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "モーションとフィットネスの許可"
+            "value" : "モーションとフィットネスの権限"
           }
         },
         "zh-Hans" : {
@@ -1361,19 +1361,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunterはブロックの1分前に警告し、ブロック時にサイレンを鳴らし、「歩いて解除」をタップすると歩行画面を開きます。通知がオフだとブロック画面だけが表示されます。"
+            "value" : "ShortsHunter はブロックの1分前に警告し、ブロック時にサイレンを鳴らし、「歩いて解除」をタップすると歩行画面を開きます。通知がオフだと、ブロック画面だけが表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter 会在屏蔽前 1 分钟发出警告，屏蔽时响起警报，点按“走路解锁”时打开走路画面。关闭通知后，你只会看到屏蔽画面。"
+            "value" : "ShortsHunter 会在屏蔽前1分钟发出警告，屏蔽时响起警报，点按“走路解锁”时打开步行页面。关闭通知后，你只会看到屏蔽页面。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter 會在封鎖前 1 分鐘發出警告，封鎖時響起警報，點一下「走路解鎖」時打開走路畫面。關閉通知後，你只會看到封鎖畫面。"
+            "value" : "ShortsHunter 會在封鎖前1分鐘發出警告，封鎖時響起警報，點一下「走路解鎖」時打開步行畫面。關閉通知後，你只會看到封鎖畫面。"
           }
         }
       }
@@ -1606,19 +1606,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunterはAppleのスクリーンタイムを使って、選んだアプリだけを見守ります。"
+            "value" : "ShortsHunter は Apple のスクリーンタイムを使って、選んだアプリだけを見張ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter 使用 Apple 的屏幕使用时间，只关注你选择的应用。"
+            "value" : "ShortsHunter 使用 Apple 的屏幕使用时间，只监测你选择的应用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter 使用 Apple 的螢幕使用時間，只關注你選擇的 App。"
+            "value" : "ShortsHunter 使用 Apple 的螢幕使用時間，只監測你選擇的 App。"
           }
         }
       }
@@ -1647,13 +1647,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 数据不会离开你的设备：本应用不联网，没有数据分析，也不需要账号。"
+            "value" : "• 数据不会离开你的设备：本应用不联网，没有分析工具，也不需要账号。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 資料不會離開你的裝置：本 App 不連網，沒有數據分析，也不需要帳號。"
+            "value" : "• 資料不會離開你的裝置：本 App 不連網，沒有分析工具，也不需要帳號。"
           }
         }
       }
@@ -1711,19 +1711,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 行うこと：フリータイムが終わると、それらのアプリをサイレン画面でブロックします。アプリ内を操作したり変更したりすることはありません。"
+            "value" : "• 行うこと：フリータイムが終わると、それらのアプリをサイレンカードでブロックします。アプリ内をタップしたり変更したりすることは一切ありません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 它会做什么：自由时间用完后，用警报画面屏蔽这些应用。它不会在应用内点按或更改任何内容。"
+            "value" : "• 它会做什么：自由时间用完后，用警报卡片屏蔽这些应用。它绝不会在这些应用中点按或更改任何内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 它會做什麼：自由時間用完後，用警報畫面封鎖這些 App。它不會在 App 內點按或更改任何內容。"
+            "value" : "• 它會做什麼：自由時間用完後，用警報卡片封鎖這些 App。它絕不會點選或更改這些 App 中的任何內容。"
           }
         }
       }
@@ -1857,13 +1857,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "紧急解锁（剩 %lld 次）"
+            "value" : "紧急解锁（还剩%lld次）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "緊急解鎖（剩 %lld 次）"
+            "value" : "緊急解鎖（還剩%lld次）"
           }
         }
       }
@@ -1921,19 +1921,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歩くと止まります・残り%lld歩"
+            "value" : "歩くと止まります · あと%lld歩"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走路才能停止 · 还剩 %lld 步"
+            "value" : "走路即可停止 · 还剩%lld步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走路才能停止 · 還剩 %lld 步"
+            "value" : "走路即可停止 · 還剩%lld步"
           }
         }
       }
@@ -1991,7 +1991,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ショートはもう十分。そろそろ寝ましょう。"
+            "value" : "ショートはここまで。もう寝ましょう。"
           }
         },
         "zh-Hans" : {
@@ -2061,19 +2061,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ショート視聴を検知！"
+            "value" : "ショート視聴、見つけました！"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发现你在看 Shorts！"
+            "value" : "抓到你在看 Shorts 了！"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "抓到你在看 Shorts！"
+            "value" : "抓到你在看 Shorts 了！"
           }
         }
       }
@@ -2096,19 +2096,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "見守るアプリ"
+            "value" : "見張るアプリ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关注的应用"
+            "value" : "监测的应用"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關注的 App"
+            "value" : "監測的 App"
           }
         }
       }
@@ -2137,13 +2137,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已选 %lld 项"
+            "value" : "已选%lld项"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已選 %lld 項"
+            "value" : "已選%lld項"
           }
         }
       }
@@ -2172,13 +2172,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天最多 3 次。使用后 30 分钟内，每次使用 1 分钟就会再次屏蔽（严格模式）。"
+            "value" : "每天最多3次。使用后30分钟内，每次使用1分钟就会再次屏蔽（严格模式）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天最多 3 次。使用後 30 分鐘內，每次使用 1 分鐘就會再次封鎖（嚴格模式）。"
+            "value" : "每天最多3次。使用後30分鐘內，每次使用1分鐘就會再次封鎖（嚴格模式）。"
           }
         }
       }
@@ -2207,13 +2207,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 30 天没有紧急解锁记录"
+            "value" : "最近30天内没有紧急解锁记录"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 30 天沒有緊急解鎖紀錄"
+            "value" : "最近30天內沒有緊急解鎖紀錄"
           }
         }
       }
@@ -2236,19 +2236,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日：%2$lld回中%1$lld回使用"
+            "value" : "今日の使用：%1$lld / %2$lld回"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天：已用 %1$lld/%2$lld 次"
+            "value" : "今天已用：%1$lld / %2$lld次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天：已用 %1$lld/%2$lld 次"
+            "value" : "今天已用：%1$lld / %2$lld次"
           }
         }
       }
@@ -2312,13 +2312,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天在被屏蔽前可使用所选应用的时长。设为 0 则立即屏蔽。"
+            "value" : "每天在被屏蔽前可使用所选应用的时长。设为0则立即屏蔽。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天在被封鎖前可使用所選 App 的時間。設為 0 則立即封鎖。"
+            "value" : "每天在被封鎖前可使用所選 App 的時間。設為0則立即封鎖。"
           }
         }
       }
@@ -2417,13 +2417,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天为 %lld 分钟，新值明天起生效。"
+            "value" : "今天为%lld分钟，新值明天起生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天為 %lld 分鐘，新值明天起生效。"
+            "value" : "今天為%lld分鐘，新值明天起生效。"
           }
         }
       }
@@ -2551,7 +2551,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOSの設定でShortsHunterを開きます。このiPhoneで複数の言語を使っている場合、そこに「言語」の項目が表示されます。"
+            "value" : "iOS の設定で ShortsHunter を開きます。この iPhone で複数の言語を使っている場合は、そこに「言語」の項目が表示されます。"
           }
         },
         "zh-Hans" : {
@@ -2592,13 +2592,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 分钟"
+            "value" : "%lld分钟"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 分鐘"
+            "value" : "%lld分鐘"
           }
         }
       }
@@ -2621,19 +2621,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ネットワーク、分析ツール、アカウントはありません。スクリーンタイムがアプリに渡すのは匿名のトークンだけで、何を見ているかはわかりません。統計はすべてこのiPhoneにだけ保存されます。"
+            "value" : "ネットワーク、分析ツール、アカウントはありません。スクリーンタイムがアプリに渡すのは匿名のトークンだけで、何を見ているかはわかりません。統計はすべてこの iPhone 内にとどまります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不联网、无数据分析、无需账号。屏幕使用时间只提供匿名的应用令牌，本应用无法得知你在看什么。所有统计数据只保存在这台 iPhone 上。"
+            "value" : "不联网、无分析工具、无需账号。屏幕使用时间只提供匿名的应用令牌，本应用无法得知你在看什么。所有统计数据都只保存在这台 iPhone 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不連網、無數據分析、不需帳號。螢幕使用時間只提供匿名的 App 權杖，本 App 無法得知你在看什麼。所有統計資料只儲存在這台 iPhone 上。"
+            "value" : "不連網、無分析工具、不需帳號。螢幕使用時間只提供匿名的 App 權杖，本 App 無法得知你在看什麼。所有統計資料都只保存在這台 iPhone 上。"
           }
         }
       }
@@ -2656,7 +2656,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このアプリについて"
+            "value" : "アプリについて"
           }
         },
         "zh-Hans" : {
@@ -3117,13 +3117,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 步"
+            "value" : "%lld步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 步"
+            "value" : "%lld步"
           }
         }
       }
@@ -3181,19 +3181,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歩くと止まります・残り%lld歩\n今日の緊急解除は使い切りました"
+            "value" : "歩くと止まります · あと%lld歩\n今日の緊急解除は使い切りました"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走路才能停止 · 还剩 %lld 步\n今天的紧急解锁已用完"
+            "value" : "走路即可停止 · 还剩%lld步\n今天的紧急解锁已用完"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走路才能停止 · 還剩 %lld 步\n今天的緊急解鎖已用完"
+            "value" : "走路即可停止 · 還剩%lld步\n今天的緊急解鎖已用完"
           }
         }
       }
@@ -3216,7 +3216,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最高連続記録"
+            "value" : "最高の連続記録"
           }
         },
         "zh-Hans" : {
@@ -3257,13 +3257,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 7 天达到上限 %1$lld 次，今天 %2$lld 次。"
+            "value" : "最近7天达到上限%1$lld次，今天%2$lld次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 7 天達到上限 %1$lld 次，今天 %2$lld 次。"
+            "value" : "最近7天達到上限%1$lld次，今天%2$lld次。"
           }
         }
       }
@@ -3339,13 +3339,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 天"
+            "value" : "%lld天"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 天"
+            "value" : "%lld天"
           }
         }
       }
@@ -3368,19 +3368,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "緊急解除"
+            "value" : "緊急解除回数"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "紧急解锁"
+            "value" : "紧急解锁次数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "緊急解鎖"
+            "value" : "緊急解鎖次數"
           }
         }
       }
@@ -3473,19 +3473,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイレン"
+            "value" : "サイレン回数"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "警报"
+            "value" : "警报次数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "警報"
+            "value" : "警報次數"
           }
         }
       }
@@ -3514,13 +3514,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "步行步数"
+            "value" : "已走步数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "步行步數"
+            "value" : "已走步數"
           }
         }
       }
@@ -3578,7 +3578,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイレンも緊急解除もなかった連続日数"
+            "value" : "サイレンも緊急解除もない日が続いた日数"
           }
         },
         "zh-Hans" : {
@@ -3631,13 +3631,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🔥 %lld 天"
+            "value" : "🔥 %lld天"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🔥 %lld 天"
+            "value" : "🔥 %lld天"
           }
         }
       }
@@ -3736,13 +3736,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 7 天"
+            "value" : "最近7天"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 7 天"
+            "value" : "最近7天"
           }
         }
       }
@@ -3771,13 +3771,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你可以使用 %lld 分钟，之后会再次屏蔽。"
+            "value" : "你可以使用%lld分钟，之后会再次屏蔽。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你可以使用 %lld 分鐘，之後會再次封鎖。"
+            "value" : "你可以使用%lld分鐘，之後會再次封鎖。"
           }
         }
       }
@@ -3841,13 +3841,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "真有急事？打开被屏蔽的应用并点按“紧急解锁”（剩 %lld 次）。"
+            "value" : "真有急事？打开被屏蔽的应用并点按“紧急解锁”（还剩%lld次）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "真的有急事？打開被封鎖的 App 並點一下「緊急解鎖」（剩 %lld 次）。"
+            "value" : "真的有急事？打開被封鎖的 App 並點一下「緊急解鎖」（還剩%lld次）。"
           }
         }
       }
@@ -3911,13 +3911,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已走 %1$lld/%2$lld 步"
+            "value" : "已走%1$lld / %2$lld步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已走 %1$lld/%2$lld 步"
+            "value" : "已走%1$lld / %2$lld步"
           }
         }
       }
@@ -3946,7 +3946,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走完、离开此画面或来电时，警报会停止。"
+            "value" : "走完、离开此页面或来电时，警报会停止。"
           }
         },
         "zh-Hant" : {

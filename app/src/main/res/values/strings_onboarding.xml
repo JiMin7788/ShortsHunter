@@ -28,7 +28,7 @@
 
     <!-- Step 3: activity recognition -->
     <string name="onb_activity_title">Physical activity permission</string>
-    <string name="onb_activity_body">To stop the siren, you have to walk a set number of steps. ShortsHunter counts them with your phone\'s step sensor, which needs the \"Physical activity\" permission.\n\nYour steps are never stored or sent anywhere.</string>
+    <string name="onb_activity_body">To stop the siren, you have to walk a set number of steps. ShortsHunter counts them with your phone\'s step sensor, which needs the \"Physical activity\" permission.\n\nSteps are counted only on your device. The app keeps just a daily count of the steps you walk to stop sirens (shown in Stats) and never sends it anywhere.</string>
     <string name="onb_activity_button">Grant permission</string>
     <string name="onb_activity_status">Physical activity permission</string>
     <string name="onb_activity_granted">Allowed</string>

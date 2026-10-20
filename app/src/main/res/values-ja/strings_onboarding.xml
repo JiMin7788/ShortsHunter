@@ -27,7 +27,7 @@
 
     <!-- Step 3: activity recognition -->
     <string name="onb_activity_title">身体活動の権限</string>
-    <string name="onb_activity_body">サイレンを止めるには、決められた歩数を歩く必要があります。ShortsHunter はスマートフォンの歩数センサーで歩数を数えるため、「身体活動」の権限が必要です。\n\n歩数が保存されたり、どこかに送信されたりすることはありません。</string>
+    <string name="onb_activity_body">サイレンを止めるには、決められた歩数を歩く必要があります。ShortsHunter はスマートフォンの歩数センサーで歩数を数えるため、「身体活動」の権限が必要です。\n\n歩数は端末内でのみ数えます。残るのは、サイレンを止めるために歩いた歩数の1日ごとの合計（統計に表示）だけで、どこにも送信されることはありません。</string>
     <string name="onb_activity_button">権限を許可</string>
     <string name="onb_activity_status">身体活動の権限</string>
     <string name="onb_activity_granted">許可済み</string>

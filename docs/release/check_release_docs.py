@@ -3,13 +3,14 @@
 
 Usage (repo root): python docs/release/check_release_docs.py
   1. overlay  — CJK overlay strings with realistic maximum numbers: title <= 16, body <= 24 chars (05 §3)
-  2. glossary — every glossary term (05 §5) counted per locale; known conflicting variants and wrong-script
-                characters (zh-Hans vs zh-Hant) reported
+  2. glossary — every glossary term (05 §5) counted per locale in the Android strings, the iOS String Catalogs and
+                the privacy policy; known conflicting variants and wrong-script characters (zh-Hans vs zh-Hant) reported
   3. listing  — play_listing_draft.md field limits (Play title 30 / short 80 / full 4000; App Store name 30 /
                 subtitle 30 / keywords 100 UTF-8 bytes)
   4. disclosure — accessibility_declaration.md §4 equals the resource strings verbatim (5 locales)
 """
 import glob
+import json
 import os
 import re
 import sys
@@ -95,21 +96,34 @@ PAIRS = ('们們 这這 个個 时時 间間 设設 关關 开開 会會 应應 
          '测測 须須 启啟 项項 实實 际際 网網 络絡 连連 续續 图圖 读讀 确確 认認 护護 击擊 执執 响響 钮鈕 页頁 传傳 资資 讯訊').split()
 
 
+def ios_text(loc):
+    """All values of one locale in ios/Resources/*.xcstrings (plural variants included)."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(ROOT, 'ios', 'Resources', '*.xcstrings'))):
+        for e in json.load(open(p, encoding='utf-8'))['strings'].values():
+            x = e['localizations'].get(loc, {})
+            if 'stringUnit' in x:
+                out.append(x['stringUnit']['value'])
+            for cases in x.get('variations', {}).values():
+                out.extend(c['stringUnit']['value'] for c in cases.values())
+    return '\n'.join(out)
+
+
 def check_glossary():
     bad = 0
     for loc, d in CJK[1:]:
-        s = '\n'.join(load(d).values())
+        s, ios = '\n'.join(load(d).values()), ios_text(loc)
         policy = os.path.join(DOCS, f'privacy_policy_{loc}.md')
         doc = open(policy, encoding='utf-8').read() if os.path.exists(policy) else ''
-        print(f'glossary {loc} (count in Android strings | privacy_policy_{loc}.md)')
+        print(f'glossary {loc} (count in Android strings | iOS catalogs | privacy_policy_{loc}.md)')
         for concept, m in GLOSSARY:
             term, variants = m[loc]
-            hits = [(v, len(re.findall(v, s))) for v in variants if re.findall(v, s)]
+            hits = [(v, len(re.findall(v, s + ios))) for v in variants if re.findall(v, s + ios)]
             bad += bool(hits)
             print(f'  {"OK " if not hits else "VAR"} {concept:29s} {term:24s} {len(re.findall(term, s)):3d} | '
-                  f'{len(re.findall(term, doc)):3d}' + (f'  variants: {hits}' if hits else ''))
+                  f'{len(re.findall(term, ios)):3d} | {len(re.findall(term, doc)):3d}' + (f'  variants: {hits}' if hits else ''))
         wrong = {p[1] for p in PAIRS} if loc == 'zh-Hans' else {p[0] for p in PAIRS} if loc == 'zh-Hant' else set()
-        chars = sorted({c for c in s + doc if c in wrong})
+        chars = sorted({c for c in s + ios + doc if c in wrong})
         if wrong:
             print(f'  wrong-script characters: {chars or "none"}')
         bad += bool(chars)
