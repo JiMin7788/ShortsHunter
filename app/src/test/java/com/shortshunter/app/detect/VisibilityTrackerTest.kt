@@ -1,0 +1,476 @@
+package com.shortshunter.app.detect
+
+import com.shortshunter.app.alert.AlertConfig
+import com.shortshunter.app.alert.AlertController
+import com.shortshunter.app.alert.AlertEvent
+import com.shortshunter.app.alert.AlertEvent.ScreenOff
+import com.shortshunter.app.alert.AlertEvent.ShortsGone
+import com.shortshunter.app.alert.AlertEvent.ShortsVisible
+import com.shortshunter.app.alert.AlertState
+import com.shortshunter.app.alert.EmergencyLogPort
+import com.shortshunter.app.alert.EnvPort
+import com.shortshunter.app.alert.OverlayModel
+import com.shortshunter.app.alert.OverlayPort
+import com.shortshunter.app.alert.SirenPort
+import com.shortshunter.app.alert.StepPort
+import com.shortshunter.app.alert.TimerPort
+import com.shortshunter.app.alert.VibrationPort
+import com.shortshunter.app.stats.StatsDelta
+import com.shortshunter.app.stats.StatsTracker
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneOffset
+
+class VisibilityTrackerTest {
+
+    private val own = "com.shortshunter.app"
+    private val main = "com.shortshunter.app.MainActivity"
+    private val ime = "com.samsung.android.honeyboard"
+    private val youtube = TargetApps.YOUTUBE
+    private val launcher = "com.sec.android.app.launcher"
+    private val messenger = "com.facebook.orca"
+    private val targets = setOf(youtube, TargetApps.INSTAGRAM)
+
+    private class FakeTimer : TimerPort {
+        var pending: (() -> Unit)? = null
+        var delay = -1L
+        var schedules = 0
+        override fun schedule(delayMs: Long, action: () -> Unit) {
+            pending = action; delay = delayMs; schedules++
+        }
+        override fun cancel() { pending = null }
+        fun fire() {
+            val a = pending ?: throw AssertionError("nothing scheduled")
+            pending = null
+            a()
+        }
+    }
+
+    /** Active window whose root is [rootPkg]; the classifier answers [shortForm]. */
+    private class FakeWindow : ActiveWindowPort {
+        var rootPkg: String? = null
+        var shortForm = true
+        var reads = 0
+        val classified = ArrayList<String>()
+        override fun read(decide: (rootPkg: String?, isShortForm: (pkg: String) -> Boolean) -> Boolean?): Boolean? {
+            reads++
+            return decide(rootPkg) { pkg -> classified += pkg; shortForm }
+        }
+    }
+
+    private val events = ArrayList<AlertEvent>()
+    private val throttle = FakeTimer()
+    private val checkpoint = FakeTimer()
+    private val window = FakeWindow()
+    private var checkpoints = 0
+
+    private fun tracker(
+        screenOn: Boolean = true,
+        dispatch: (AlertEvent) -> Unit = { events += it },
+        onCheckpoint: () -> Unit = { checkpoints++ },
+    ) = VisibilityTracker(own, main, window, { ime }, throttle, checkpoint, dispatch, onCheckpoint, screenOn)
+
+    private fun loaded(screenOn: Boolean = true) = tracker(screenOn).apply { onSettings(targets) }
+
+    /** A content change of target [pkg] in front, then the 300 ms throttle fires. */
+    private fun VisibilityTracker.showTarget(shortForm: Boolean = true, pkg: String = youtube) {
+        window.rootPkg = pkg
+        window.shortForm = shortForm
+        assertTrue(onEvent(pkg, isWindowChange = false, className = null))
+        throttle.fire()
+    }
+
+    // ---- §6.2 / §6.3: throttle + dedup (moved from the service) ----
+
+    @Test
+    fun targetEvents_throttledToOneClassification_onlyChangesAreDispatched() {
+        val t = loaded()
+        window.rootPkg = youtube
+        assertTrue(t.onEvent(youtube, isWindowChange = false, className = null))
+        assertTrue(t.onEvent(youtube, isWindowChange = true, className = "Shorts"))
+        assertEquals(1, throttle.schedules)
+        assertEquals(VisibilityTracker.THROTTLE_MS, throttle.delay)
+        assertEquals(0, window.reads)
+        throttle.fire()
+        assertEquals(listOf(youtube), window.classified)
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+        assertTrue(t.lastVisible)
+
+        t.showTarget() // same result: not dispatched again
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+
+        t.showTarget(shortForm = false) // YouTube home: not Shorts any more
+        assertEquals(listOf(ShortsVisible, ShortsGone), events)
+        assertFalse(t.lastVisible)
+    }
+
+    // ---- A6: nothing is detected before the first settings emission ----
+
+    @Test
+    fun a6_beforeSettingsLoad_everyEventIsIgnored() {
+        val t = tracker()
+        window.rootPkg = youtube
+        assertFalse(t.onEvent(youtube, isWindowChange = true, className = "Shorts"))
+        assertFalse(t.onEvent(youtube, isWindowChange = false, className = null))
+        assertFalse(t.onEvent(own, isWindowChange = true, className = main))
+        assertFalse(t.onEvent(launcher, isWindowChange = true, className = "Launcher"))
+        assertNull(throttle.pending)
+        assertEquals(0, window.reads)
+        assertTrue(events.isEmpty())
+
+        // Stored settings have YouTube off: its events are no longer target events (no false warning).
+        t.onSettings(setOf(TargetApps.INSTAGRAM))
+        assertFalse(t.onEvent(youtube, isWindowChange = false, className = null))
+        assertNull(throttle.pending)
+
+        t.onSettings(targets)
+        t.showTarget()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+    }
+
+    // ---- A3 / E1: screen off ----
+
+    @Test
+    fun a3_screenOff_dispatchesScreenOff_forgetsVisibility_cancelsPendingWork() {
+        val t = loaded()
+        t.showTarget()
+        window.rootPkg = youtube // a chat head over Shorts: root still YouTube
+        t.onEvent(messenger, isWindowChange = true, className = "ChatHead")
+        assertTrue(t.goneCheckPending)
+        assertNotNull(throttle.pending)
+        assertNotNull(checkpoint.pending)
+
+        t.onScreenOff()
+        assertEquals(listOf(ShortsVisible, ScreenOff), events)
+        assertFalse(t.lastVisible)
+        assertFalse(t.goneCheckPending)
+        assertNull(throttle.pending)
+        assertNull(checkpoint.pending)
+    }
+
+    @Test
+    fun a3_whileScreenOff_noEventIsClassified_untilScreenOn() {
+        val t = loaded()
+        t.onScreenOff()
+        events.clear()
+        window.rootPkg = youtube // screen lock "None": Shorts is still the active window
+        assertFalse(t.onEvent(youtube, isWindowChange = true, className = "Shorts"))
+        assertFalse(t.onEvent(youtube, isWindowChange = false, className = null))
+        assertFalse(t.onEvent(own, isWindowChange = true, className = main))
+        assertFalse(t.onEvent(launcher, isWindowChange = true, className = "Launcher"))
+        assertNull(throttle.pending)
+        assertEquals(0, window.reads)
+        assertTrue(events.isEmpty())
+
+        t.onScreenOn()
+        t.showTarget()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+    }
+
+    @Test
+    fun a3_screenOffAtConnect_ignoresEventsUntilScreenOn() {
+        val t = loaded(screenOn = false)
+        window.rootPkg = youtube
+        assertFalse(t.onEvent(youtube, isWindowChange = false, className = null))
+        assertEquals(0, window.reads)
+        t.onScreenOn()
+        t.showTarget()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+    }
+
+    @Test
+    fun a3_classificationQueuedBeforeScreenOff_neverEmitsVisible() {
+        val t = loaded()
+        window.rootPkg = youtube
+        t.onEvent(youtube, isWindowChange = false, className = null)
+        val stale = throttle.pending!! // e.g. a timer callback already dequeued when the broadcast arrives
+        t.onScreenOff()
+        events.clear()
+        stale()
+        assertEquals(0, window.reads)
+        assertTrue(events.isEmpty())
+        assertFalse(t.lastVisible)
+    }
+
+    // ---- GoneFilter decisions through the tracker (M16 §3, L1, L2) ----
+
+    @Test
+    fun recheck_whileVisible_otherAppInFront_goneAtOnce() {
+        val t = loaded()
+        t.showTarget()
+        window.rootPkg = launcher
+        assertFalse(t.onEvent(launcher, isWindowChange = true, className = "Launcher"))
+        assertEquals(listOf(ShortsVisible, ShortsGone), events) // immediate re-check, no 300 ms delay
+        assertFalse(t.goneCheckPending)
+        assertNull(checkpoint.pending)
+        throttle.fire() // follow-up: still Gone, not dispatched twice
+        assertEquals(listOf(ShortsVisible, ShortsGone), events)
+    }
+
+    @Test
+    fun recheck_whileNotVisible_isIgnored_L2() {
+        val t = loaded()
+        window.rootPkg = launcher
+        t.onEvent(launcher, isWindowChange = true, className = "Launcher")
+        assertEquals(0, window.reads)
+        assertNull(throttle.pending)
+        assertFalse(t.goneCheckPending)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun recheck_floatingWindow_keepsShorts_followUpWithoutRootMeansGone_L1() {
+        val t = loaded()
+        t.showTarget()
+        window.rootPkg = youtube
+        t.onEvent(messenger, isWindowChange = true, className = "ChatHead")
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events) // immediate check still sees Shorts
+        assertTrue(t.goneCheckPending) // L1: the immediate Classify keeps the re-check open
+        window.rootPkg = null
+        throttle.fire()
+        assertEquals(listOf(ShortsVisible, ShortsGone), events)
+        assertFalse(t.goneCheckPending)
+    }
+
+    @Test
+    fun recheck_floatingWindow_followUpStillShorts_noGone() {
+        val t = loaded()
+        t.showTarget()
+        window.rootPkg = youtube
+        t.onEvent(messenger, isWindowChange = true, className = "ChatHead")
+        throttle.fire()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+        assertFalse(t.goneCheckPending)
+        assertTrue(t.lastVisible)
+    }
+
+    @Test
+    fun ownMainActivity_goneNow_cancelsPendingClassification() {
+        val t = loaded()
+        t.showTarget()
+        t.onEvent(youtube, isWindowChange = false, className = null)
+        assertNotNull(throttle.pending)
+        val reads = window.reads
+        t.onEvent(own, isWindowChange = true, className = main)
+        assertEquals(listOf(ShortsVisible, ShortsGone), events)
+        assertNull(throttle.pending)
+        assertEquals(reads, window.reads) // no classification needed
+    }
+
+    @Test
+    fun systemUiKeyboardOverlayAndNonWindowEvents_neverMeanGone() {
+        val t = loaded()
+        t.showTarget()
+        val reads = window.reads
+        t.onEvent(GoneFilter.SYSTEM_UI, isWindowChange = true, className = "NotificationShade")
+        t.onEvent(ime, isWindowChange = true, className = "SoftInputWindow")
+        t.onEvent(own, isWindowChange = true, className = "android.widget.FrameLayout") // our overlay window
+        t.onEvent(launcher, isWindowChange = false, className = null) // not a window change
+        assertEquals(reads, window.reads)
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+        assertFalse(t.goneCheckPending)
+    }
+
+    // ---- L3 checkpoint + teardown ----
+
+    @Test
+    fun checkpoint_everyMinuteWhileVisible_stopsWhenGone() {
+        val t = loaded()
+        t.showTarget()
+        assertEquals(VisibilityTracker.CHECKPOINT_MS, checkpoint.delay)
+        checkpoint.fire()
+        checkpoint.fire()
+        assertEquals(2, checkpoints)
+        assertNotNull(checkpoint.pending) // rescheduled
+        t.showTarget(shortForm = false)
+        assertNull(checkpoint.pending)
+        assertEquals(2, checkpoints)
+    }
+
+    @Test
+    fun reset_cancelsEverything_dispatchesNothing() {
+        val t = loaded()
+        t.showTarget()
+        t.onEvent(youtube, isWindowChange = false, className = null)
+        t.reset()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+        assertNull(throttle.pending)
+        assertNull(checkpoint.pending)
+        assertFalse(t.lastVisible)
+        assertFalse(t.goneCheckPending)
+    }
+
+    // ==== Scenarios with the real AlertController + StatsTracker (FIX1 A13) ====
+
+    /** Service-like wiring: tracker -> controller -> ports, stats via onTransition and the checkpoint. */
+    private inner class Rig(strictWindowMs: Long = 30 * 60_000L) {
+        var now = 1_000_000L
+        val log = ArrayList<String>()
+        var sirenOn = false
+        var shown: OverlayModel? = null
+        var onTap: (() -> Unit)? = null
+        var onStep: (() -> Unit)? = null
+        val alertTimer = FakeTimer()
+        val records = ArrayList<Long>()
+        val stats = StatsTracker { ZoneOffset.UTC }
+        val deltas = ArrayList<StatsDelta>()
+        val controller = AlertController(
+            vibration = object : VibrationPort {
+                override fun pulse(count: Int) { log += "vibrate" }
+                override fun cancel() = Unit
+            },
+            siren = object : SirenPort {
+                override fun start(volume: Float) { sirenOn = true; log += "siren.start" }
+                override fun stop() { sirenOn = false }
+            },
+            overlay = object : OverlayPort {
+                override fun show(model: OverlayModel, onEmergencyTap: () -> Unit) {
+                    shown = model; onTap = onEmergencyTap
+                }
+                override fun hide() { shown = null; onTap = null }
+            },
+            steps = object : StepPort {
+                override fun start(onStep: () -> Unit): Boolean { this@Rig.onStep = onStep; return true }
+                override fun stop() { onStep = null }
+            },
+            timer = alertTimer,
+            emergencyLog = object : EmergencyLogPort {
+                override fun usedToday(nowMs: Long): Int = records.size
+                override fun record(atMs: Long) { records += atMs }
+            },
+            env = object : EnvPort {
+                override fun nowMs(): Long = now
+                override fun inSleepWindow(nowMs: Long): Boolean = false
+                override fun inCall(): Boolean = false
+            },
+            config = { AlertConfig(unlockSteps = 3, strictWindowMs = strictWindowMs) },
+            onTransition = { p, e, n, at -> deltas += stats.onTransition(p, e, n, at) },
+        )
+        val tracker = VisibilityTracker(
+            own, main, window, { ime }, throttle, checkpoint, controller::dispatch,
+            onCheckpoint = { deltas += stats.checkpoint(now) },
+            screenOn = true,
+        ).apply { onSettings(targets) }
+
+        /** Shorts -> warning -> siren -> emergency unlock while still on Shorts. */
+        fun emergencyUnlockOnShorts() {
+            tracker.showTarget()
+            assertTrue(controller.snapshot.state is AlertState.Warning)
+            alertTimer.fire()
+            assertTrue(sirenOn)
+            onTap!!()
+            assertFalse(sirenOn)
+            assertTrue(controller.snapshot.rearmRequired)
+        }
+
+        /** Screen off, screen on, then other apps (launcher, ShortsHunter): no ShortsGone reaches the controller. */
+        fun screenOffThenOtherApps() {
+            tracker.onScreenOff()
+            now += 60_000L
+            tracker.onScreenOn()
+            window.rootPkg = launcher
+            tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
+            tracker.onEvent(own, isWindowChange = true, className = main)
+            assertFalse(tracker.lastVisible)
+        }
+    }
+
+    @Test
+    fun scenario_lA1_emergencyOnShorts_screenOff_otherApps_shortsAgainInStrictWindow_sirenAtOnce() {
+        val rig = Rig()
+        rig.emergencyUnlockOnShorts()
+        rig.screenOffThenOtherApps()
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        rig.now += 5 * 60_000L // still inside the 30 min strict window
+        rig.log.clear()
+        rig.tracker.showTarget()
+        assertEquals(listOf("vibrate", "siren.start"), rig.log) // strict: no warning
+        assertEquals(AlertState.Siren(3), rig.controller.snapshot.state)
+        assertEquals(OverlayModel.Siren(3, 2), rig.shown)
+    }
+
+    @Test
+    fun scenario_lA1_emergencyOnShorts_screenOff_otherApps_shortsHoursLater_warns() {
+        val rig = Rig()
+        rig.emergencyUnlockOnShorts()
+        rig.screenOffThenOtherApps()
+        rig.now += 3 * 60 * 60_000L
+        rig.log.clear()
+        rig.tracker.showTarget()
+        assertEquals(listOf("vibrate"), rig.log)
+        assertEquals(AlertState.Warning(rig.now + 3_000L), rig.controller.snapshot.state)
+    }
+
+    @Test
+    fun scenario_a3_screenOffDuringSiren_stopsIt_andShortsEventsWhileOffStartNothing() {
+        val rig = Rig()
+        rig.tracker.showTarget()
+        rig.alertTimer.fire()
+        assertTrue(rig.sirenOn)
+        rig.tracker.onScreenOff()
+        assertFalse(rig.sirenOn)
+        assertNull(rig.shown)
+        rig.log.clear()
+        // No keyguard: TikTok-style content changes keep arriving with the screen off.
+        rig.tracker.onEvent(youtube, isWindowChange = false, className = null)
+        assertNull(throttle.pending)
+        assertTrue(rig.log.isEmpty())
+        assertEquals(AlertState.Idle, rig.controller.snapshot.state)
+        assertFalse(rig.controller.snapshot.shortsVisible)
+    }
+
+    @Test
+    fun scenario_checkpointsThenShortsGone_watchTimeCountedOnce() {
+        val rig = Rig()
+        val t0 = rig.now
+        rig.tracker.showTarget()
+        rig.now = t0 + 60_000L
+        checkpoint.fire()
+        rig.now = t0 + 120_000L
+        checkpoint.fire()
+        rig.now = t0 + 150_000L
+        window.rootPkg = launcher
+        rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher") // swipe home
+        assertEquals(150_000L, rig.deltas.sumOf { it.watchMs })
+        assertEquals(1, rig.deltas.sumOf { it.sessions })
+        assertEquals(1, rig.deltas.sumOf { it.resisted }) // left during the warning
+        assertNull(checkpoint.pending)
+        assertTrue(rig.stats.flush(rig.now).isEmpty())
+    }
+
+    @Test
+    fun scenario_checkpointThenScreenOff_watchTimeCountedOnce() {
+        val rig = Rig()
+        val t0 = rig.now
+        rig.tracker.showTarget()
+        rig.now = t0 + 60_000L
+        checkpoint.fire()
+        rig.now = t0 + 90_000L
+        rig.tracker.onScreenOff()
+        assertEquals(90_000L, rig.deltas.sumOf { it.watchMs })
+        assertNull(checkpoint.pending)
+        assertTrue(rig.stats.flush(rig.now).isEmpty())
+    }
+
+    @Test
+    fun scenario_teardownOrder_resetShutdownFlush_watchTimeCountedOnce() {
+        val rig = Rig()
+        val t0 = rig.now
+        rig.tracker.showTarget()
+        rig.now = t0 + 60_000L
+        checkpoint.fire()
+        rig.now = t0 + 100_000L
+        // The service's tearDown(): tracker reset, controller shutdown (ScreenOff), then the stats flush.
+        rig.tracker.reset()
+        rig.controller.shutdown()
+        rig.deltas += rig.stats.flush(rig.now)
+        assertEquals(100_000L, rig.deltas.sumOf { it.watchMs })
+        assertEquals(AlertState.Idle, rig.controller.snapshot.state)
+        assertNull(checkpoint.pending)
+        assertNull(throttle.pending)
+    }
+}

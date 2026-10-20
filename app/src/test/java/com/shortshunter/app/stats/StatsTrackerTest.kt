@@ -254,6 +254,7 @@ class StatsTrackerTest {
         val r = Run().apply { allowanceLeftMs = 60_000L }
         val t0 = ms(21, 10, 0)
         assertTrue(r.send(ShortsVisible, t0).state is AlertState.Allowed)
+        r.allowanceLeftMs = 0L // used up when the timer fires (FIX1 L-A4: >= 1 s left would re-enter Allowed)
         assertTrue(r.send(AllowanceElapsed, t0 + 60_000).state is AlertState.Warning)
         assertEquals(AlertState.Idle, r.send(ShortsGone, t0 + 62_000).state)
         assertEquals(DailyStats(day(21), sessions = 1, resisted = 1, watchMs = 62_000), r.on(21))
@@ -264,6 +265,7 @@ class StatsTrackerTest {
         val r = Run(cfg.copy(warningDelayMs = 0L)).apply { allowanceLeftMs = 60_000L }
         val t0 = ms(21, 10, 0)
         assertTrue(r.send(ShortsVisible, t0).state is AlertState.Allowed)
+        r.allowanceLeftMs = 0L // used up when the timer fires (FIX1 L-A4)
         assertEquals(AlertState.Siren(3), r.send(AllowanceElapsed, t0 + 60_000).state)
         assertEquals(DailyStats(day(21), sessions = 1, sirens = 1), r.on(21))
     }
