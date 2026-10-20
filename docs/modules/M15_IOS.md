@@ -83,6 +83,15 @@ about. All strings via the String Catalog in 5 languages (05).
 - Q6 iOS-only keys are aligned with Android keys by M17/M18 (M18 owns the final ja/zh wording on both platforms).
 - Q7 AppIcon is re-rendered from the M12 vector (`app/src/main/res/drawable/ic_launcher_*.xml`) after M12 merges.
 
+## Lead decisions (after review attempt 1)
+- R1 Deployment target **iOS 17.4** (was 16.0): `DeviceActivityEvent(..., includesPastActivity: false)` makes re-armed
+  thresholds (grant, strict, resync) count from the restart; iOS 16.0-17.3 counted from 00:00 and broke the walk →
+  grant loop. Remove the pre-17.4 code paths. (iOS 17.4+ is the overwhelming majority in 2026.)
+- R2 iOS Home "Today" has no Resisted tile (iOS only knows it at day end); Resisted stays in the 7-day Stats totals.
+  Documented platform difference.
+- R3 A free-time change applies immediately while the state is a standing shield with today's usage 0 (no minutes can
+  leak); otherwise from the next day roll (Q3).
+
 ## Acceptance criteria
 - AC1 `ios/project.yml` defines the 4 targets + package dependency, deployment iOS 16.0, app group + Family Controls
   entitlements files, Info.plist keys (`NSMotionUsageDescription`, localized). README lists exact Mac build steps.
