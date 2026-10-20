@@ -241,7 +241,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解除中：最大%lld分使うと再びブロックされます"
+            "value" : "解除中：最大%lld分まで使えます。その後またブロックされます"
           }
         },
         "zh-Hans" : {
@@ -3644,7 +3644,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아직 통계가 없어요. 고른 앱이 한도에 도달하면 사이렌, 걸은 걸음, 참은 기록이 여기에 표시돼요."
+            "value" : "아직 통계가 없어요. 고른 앱이 한도에 도달하면 사이렌, 걸은 걸음, 참은 날이 여기에 표시돼요."
           }
         },
         "ja" : {
@@ -3966,19 +3966,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上限に到達"
+            "value" : "上限到達回数"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "达到上限"
+            "value" : "达到上限次数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "達到上限"
+            "value" : "達到上限次數"
           }
         }
       }

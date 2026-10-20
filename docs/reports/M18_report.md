@@ -1,7 +1,80 @@
-# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors, FIX1 FX5)
+# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors, FIX1 FX5, FIX2 FY4)
 
 Branch: `wave7/M18` · Goals served: G3 (localization 100 %, glossary), G7 (release docs v1 in 5 languages),
 G2 (copy consistency: in-app disclosure = declaration, store copy = app behavior)
+
+## FIX2 (FY4) — branch `fix2/FY4` (from `main` with FX1-FX5, FY2, FY3 merged)
+Source: `docs/modules/FIX2_RUNTIME.md` (FY4), `docs/modules/FIX1_FINAL_V1.md`, `docs/reports/RUNTIME_EMULATOR_report.md` O4,
+the FX1-FX4 / FY1-FY3 reports.
+
+### 1. Re-review of every string key added or changed since the M18 merge (`252ed88`)
+- **Android** (`git diff 252ed88 -- app/src/main/res`, 9 new + 4 changed keys × ko/ja/zh-Hans/zh-Hant):
+  - new: `components_time_cancel`, `components_time_ok`, `home_problem_sensor_label`, `home_problem_sensor_value`,
+    `overlay_steps_no_sensor_body`, `settings_preview_in_call`, `settings_emergency_caption` (plural),
+    `stats_chart_value_m`, `stats_chart_value_hm`
+  - changed: `onb_a11y_debug_dump`, `settings_sleep_caption`, `settings_debug_dump_caption`
+  - All meanings are faithful. Glossary terms are right (歩数センサー / 计步传感器 / 計步感應器, 厳格モード / 严格模式 / 嚴格模式,
+    就寝時間のカード / 就寝时间卡片 / 就寢時間卡片). The problem-card pattern matches the existing cards ("未許可 — …" →
+    "非搭載 — …").
+  - Overlay `overlay_steps_no_sensor_body` is within the CJK limit: ja 21, zh 14, ko 19 of 24.
+  - One fix: ja `components_time_ok` 決定 → **OK** (Android's own dialog label, as in the M3 picker).
+- **iOS** (`git diff 252ed88 -- ios/Resources`, 36 keys new or changed by FX4 and the Lead; 17 old keys removed or
+  renamed):
+  - Shared-concept keys equal Android (`home_streak_*`, `home_tile_emergency_today`, `onb_skip`, `settings_off`,
+    `settings_rerun_onboarding`, `settings_section_*`, `settings_version %@`, `stats_streak_*`, `stats_tile_*`,
+    `settings_emergency_today`, `settings_language`).
+  - iOS-only keys use ブロック / 屏蔽 / 封鎖 and Apple zh-TW words (App, 點一下), as accepted in M18.
+  - Fixes:
+    - ja `home_state_granted`: "最大%lld分使うと再びブロックされます" read as "using N min re-blocks you". Now
+      "解除中：最大%lld分まで使えます。その後またブロックされます" (= en "up to N min of use, then the shield returns").
+    - `stats_tile_limits`: ja 上限に到達 → **上限到達回数**, zh-Hans 达到上限 → **达到上限次数**, zh-Hant 達到上限 →
+      **達到上限次數**. This matches the other count tiles (サイレン回数 / 警报次数 / 警報次數).
+    - ko `stats_empty_ios`: 참은 기록 → **참은 날** (see the decision below).
+- **Decision: the iOS-only concept "days resisted"** = ko **참은 날**, ja **我慢できた日数**, zh-Hans **忍住了的天数**, zh-Hant
+  **忍住了的天數**. Each is built on the glossary "resisted" term (참았어요 / 我慢できた / 忍住了) plus "day(s)". It is used
+  consistently in `stats_tile_resisted_days`, `stats_resisted_caption_ios` and `stats_empty_ios` in all four locales.
+  Proposal for the Lead (05 §5 is Lead-owned): add a row "days resisted (iOS) | Days resisted | 참은 날 | 我慢できた日数 |
+  忍住了的天数 | 忍住了的天數".
+- en untouched; no en key looked wrong.
+
+### 2. Release docs
+- `accessibility_declaration.md` §4 regenerated from the resources: the new `onb_a11y_debug_dump` (on-screen text +
+  debug log, FX3) in 5 locales; check 85/85 verbatim.
+- §2 gains a "Window list (FIX2, FY1)" paragraph:
+  - `flagRetrieveInteractiveWindows` lets the service read `getWindows()`, looking only at type, package and PiP state.
+  - View structure is read only for full-screen windows of enabled targets.
+  - PiP = left; a same-app dialog = stays.
+  - Nothing is stored or sent.
+  - The Play answer in §3 lists the window list as processed transiently on-device.
+  - The in-app disclosure text is unchanged: "what it reads" and "switched to another app" already cover it.
+  - FY1 itself is not in this branch yet; the paragraph describes its merged behavior (FY1 report, L-R1..L-R3).
+- `runtime_test_plan.md`:
+  - O4: O1 lists only non-targets; a new **O1b** makes the TikTok family a **Yes** row (whole app, D9). The §5 bypass
+    line says TikTok is a target, not a bypass.
+  - E6b: exact no-sensor copy (`overlay_steps_no_sensor_body`, `home_problem_sensor_*`).
+  - FIX1-3: covers both restore paths (service connect, FX1; app launch, FX3).
+  - New FIX1-8..18 from the FX1-FX4 reports: strict seed after reconnect [A11], cold-start emergency count [A16],
+    VoIP call [A7], free time across midnight [A4], settings-loaded gate [A6], preview during a call [A9], flash while
+    walking [A5], TalkBack sliders [A10], sleep and debug-dump captions [B10, C8], iOS walk total [B9], iOS fresh
+    install (empty Stats, 4 tiles, Run setup again, Skip / caption / progress) [B4, B6, B11].
+  - New §v1.9 **FIX2** with FIX2-1..8:
+    - FY1: PiP, same-app dialog (plus the open full-screen-sheet case), reconnect, window-list regression incl. split
+      screen
+    - FY2: sliders, phrase line breaking, M3 time picker
+    - FY3: onboarding progress bar
+  - Pass criteria moved to §v1.10, with the PiP / dialog rows and the new iOS rows added.
+
+### Verify (FY4)
+```
+== l10n: 162 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings
+== release docs check: 0 findings   (glossary: 0 variants, 0 wrong-script characters; disclosure 85/85; overlay OK)
+== unit tests: 369/369 passed, 0 failures, 0 errors, 0 skipped
+== lint: 0 errors, 7 warnings
+== kotlin warnings: 0
+BUILD SUCCESSFUL in 28s
+iOS catalogs: valid JSON, 123 + 2 keys × en/ko/ja/zh-Hans/zh-Hant, all units translated, placeholders = en,
+  zh number spacing / ja Latin spacing clean; en unchanged; the only ko change is stats_empty_ios (re-assigned).
+```
 
 ## FIX1 (FX5) — branch `fix1/FX5`, `docs/release/**` only
 Source: `docs/modules/FIX1_FINAL_V1.md` (FX5, L-C1), `docs/reports/FINAL_V1_C_verdict.json` C1, C10, C11.

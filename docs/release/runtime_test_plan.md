@@ -54,7 +54,8 @@ confirm cancel.
 
 | # | Screen | Expected | Result |
 |---|---|---|---|
-| O1 | Launcher, Chrome (incl. youtube.com/shorts in browser), KakaoTalk | No (browser/other apps are out of scope). TikTok is a target since v1 (D9): see §v1 M14-5 / M16-6 | |
+| O1 | Launcher, Chrome (incl. youtube.com/shorts in browser), KakaoTalk | No (browser and non-target apps are out of scope, E5) | |
+| O1b | TikTok-family app (TikTok, TikTok Lite; Douyin if installed), TikTok toggle on (default) — any screen, incl. profile / search | **Yes**: the whole app is a target (D9); toggle off → No. Details: §v1 M14-5 / M16-6 | |
 | O2 | Notification shade pulled down over a Short | alert continues; no "left Shorts" (arch §6.4) | |
 | O3 | Recents screen from a Short | treated as leaving (`<CONFIRM>`) | |
 
@@ -89,7 +90,7 @@ confirm cancel.
 | E4d | 4th emergency in one day | button unavailable / refused | |
 | E4e | Day rollover | count resets `<CONFIRM local midnight>` | |
 | E6a | Revoke Physical activity permission, trigger siren | siren treated as unlocked + overlay hint; not counted as emergency | |
-| E6b | Device without step detector (if available) | no siren, treated as an unlock (not an emergency); the hint card, Home and onboarding name the missing sensor: see §v1 FIX1-4 | |
+| E6b | Device without step detector (if available), Physical activity allowed | no siren, treated as an unlock (not an emergency); hint card body "This phone can't count steps. Warnings only." (`overlay_steps_no_sensor_body`); Home red card "Step sensor — Not available …" (`home_problem_sensor_*`), also on onboarding step 3: see §v1 FIX1-4 | |
 
 ## 4. Battery and background survival (Samsung)
 
@@ -113,7 +114,7 @@ confirm cancel.
 | Force-stop / uninstall the app | Ends everything |
 | Mute alarm volume during siren | Siren forces volume (D6) — verify it can't be lowered `<record behaviour>` |
 | Phone call / fake VoIP mode (E2) | Safety rule |
-| Watch via mobile browser / other short-form apps | Out of scope (E5) |
+| Watch via mobile browser / other short-form apps (Facebook Reels, Snapchat Spotlight, …) | Out of scope (E5). The TikTok family is a whole-app target since v1 (D9), not a bypass |
 | Shake phone to fake steps | Possible with step detector; record if trivial |
 
 ## 6. Pass criteria (stage 5 exit)
@@ -240,19 +241,47 @@ key in all 5 locales.
 |---|---|---|---|
 | FIX1-1 | Screen lock set to **None**. Open YouTube Shorts and a TikTok-family app, press power (screen off) and leave the video playing so the app keeps changing its content; after a while turn the screen on | While the screen is off: no vibration, overlay or siren, even though the target app keeps sending content changes [A3]. After screen-on with Shorts visible, the normal flow starts | |
 | FIX1-2 | Emergency unlock while still on Shorts → power off → power on → launcher or another app → open Shorts again: once inside the 30-min strict window, once after it | Inside the window: siren at once (strict). After it: normal warning → siren. A whole session never passes without an alert (L-A1) [A1] | |
-| FIX1-3 | Note the alarm volume (e.g. 2/7). Start a siren, then `adb shell am force-stop com.shortshunter.app` (or App info → Force stop) while it sounds; re-enable the accessibility service. Repeat with the 3 s Settings preview and relaunching the app; repeat with preview and siren overlapping (multi-window) | Alarm volume back to the noted value as soon as the service connects or the app starts (`AlarmVolumeGuard.restorePending`); overlapping preview + siren also end at the noted value (L-A2) [A2, A8] | |
+| FIX1-3 | Note the alarm volume (e.g. 2/7). Start a siren, then `adb shell am force-stop com.shortshunter.app` (or App info → Force stop) while it sounds; re-enable the accessibility service (service path, FX1) and, separately, open the app from the launcher (MainActivity path, FX3). Repeat with the 3 s Settings preview and relaunching the app; repeat with preview and siren overlapping (multi-window) | Alarm volume back to the noted value as soon as the service connects or the app starts (`AlarmVolumeGuard.restorePending`); overlapping preview + siren also end at the noted value (L-A2) [A2, A8] | |
 | FIX1-4 | Device without a step detector (emulator or a phone without `TYPE_STEP_DETECTOR`), Physical activity allowed: open Home and onboarding step 3, then trigger a siren | Home shows a step-sensor problem card instead of a clean "Protected"; onboarding step 3 says this phone can't count steps; the hint card uses the no-sensor body (`overlay_steps_no_sensor_body`), not "Allow Physical activity permission"; no siren, not counted as an emergency unlock (L-B1) [B1] | |
 | FIX1-5 | Settings → Emergency unlocks | The caption under "Used today" discloses strict mode: up to 3 a day; after one, for 30 minutes the siren starts right away with no warning or free time (`settings_emergency_caption`, L-B3) [B3] | |
 | FIX1-6 | Stats after a few days of use (one day ≥ 1 h, one day with 0) | Every one of the 7 bars shows its watch time above it ("1h 5m" style, "0" on empty days), readable in light and dark; TalkBack still reads the one chart description (L-B7) [B7] | |
 | FIX1-7 | iOS: skip or deny notifications in onboarding, finish setup, get shielded; then allow notifications in iOS Settings and return | Home shows a "notifications are off" problem card with Open Settings; the shield subtitle tells you to open ShortsHunter to walk off the shield (the "Walk to unlock" notification can't appear); after allowing, the card disappears and the normal subtitle returns [B2] | |
+| FIX1-8 | Emergency unlock → disable and re-enable the accessibility service (or force-stop + re-enable) within 30 min → open Shorts | Siren at once: strict mode is seeded from the emergency log after a reconnect [A11] | |
+| FIX1-9 | Cold start straight into a siren (service just enabled, Shorts on screen) | The emergency pill shows the real count within ~1 s without a step [A16] | |
+| FIX1-10 | VoIP call (e.g. KakaoTalk / WhatsApp) starts during a siren; also an ongoing VoIP call while opening Shorts | Siren stops; no detection during the call (`AudioManager.mode` ≠ NORMAL, incl. communication mode) [A7] | |
+| FIX1-11 | Daily free time > 0, watch Shorts across local midnight | At 00:xx a new free-time card appears (new day's allowance), no warning (L-A4) [A4] | |
+| FIX1-12 | Restart the device or the service with a toggled-off target app in front, then switch to an enabled one | No alert before settings are loaded; the enabled target is detected afterwards [A6] | |
+| FIX1-13 | Unlocked phone: start the Settings preview, then receive a call (heads-up); tap the preview during a ringing / active call | Preview stops at once (API 31+); nothing plays during a call; caption "Not available during a call." (`settings_preview_in_call`) [A9] | |
+| FIX1-14 | Walk at normal cadence during a siren | Card keeps alternating red / dark red every 500 ms while steps and the progress bar update (no flash reset) [A5] | |
+| FIX1-15 | TalkBack on the Settings sliders | Read as label + value text, e.g. "Steps to unlock, 100 steps", "Daily free time, Off" — never a percent [A10] | |
+| FIX1-16 | Settings captions in 5 languages: Sleep mode; debug build → Developer section and onboarding step 2 | Sleep caption says vibration + bedtime card, no siren (`settings_sleep_caption`) [B10]; debug-dump caption and onboarding line mention on-screen text and the debug log (`settings_debug_dump_caption`, `onb_a11y_debug_dump`; = `accessibility_declaration.md` §4) [C8] | |
+| FIX1-17 | iOS: change "Steps to unlock" while shielded, then open the walking screen | The walk total stays at the steps the shield started with [B9] | |
+| FIX1-18 | iOS fresh install | Stats shows the empty-state text; Home "Today" shows 4 tiles; Settings › About › "Run setup again" restarts onboarding; onboarding has Skip on the notifications step, its consequence caption and a progress bar [B4, B6, B11] | |
 
-### v1.9 Pass criteria (v1 exit)
+### v1.9 FIX2: fixes from the emulator runtime pass
+
+Rows for `docs/modules/FIX2_RUNTIME.md` (Lead decisions L-R1..L-R4; `docs/reports/RUNTIME_EMULATOR_report.md` §4
+findings in brackets).
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| FIX2-1 | YouTube Shorts warning → HOME while YouTube auto-enters picture-in-picture; leave the PiP Short over the launcher; then expand it back to full screen | HOME cancels the warning at once and counts as resisted (+1); a Short in PiP never alerts; back to full screen → warning starts (L-R1) [B1] | |
+| FIX2-2 | Signed out: on a Short open the comments → comment box → account-picker dialog appears during the warning; then close it | The warning keeps counting (no reset, resisted unchanged); after closing, the same countdown continues (L-R2) [B3]. Also try a full-screen bottom sheet of YouTube over a Short and note the result (FY1 open question) | |
+| FIX2-3 | A Short is playing; disable and re-enable the accessibility service (or run `adb shell uiautomator dump`) without touching the screen | Warning within ~1 s without a swipe (L-R4) [B4] | |
+| FIX2-4 | Window-list regression during a warning: pull the notification shade, open the comment keyboard, a chat head appears; then press Home, switch app, open Recents, open ShortsHunter; finally split screen with Shorts in one half | Shade / keyboard / chat head: warning continues. Home / other app / Recents / ShortsHunter: cancels. Split screen with Shorts visible: warning (L-R3) | |
+| FIX2-5 | Settings sliders in light and dark mode | Filled part indigo, empty part neutral gray (no green); "Off" looks empty, 100 % looks full; tick marks visible (FY2) [U1] | |
+| FIX2-6 | Settings and Home in 한국어 and 日本語 on Android 13+ and on ≤ 12 | Captions break between phrases, never inside a word, on 13+; unchanged rendering below 13 (FY2) [U3] | |
+| FIX2-7 | Sleep mode start / end time | Material 3 24-hour clock dialog in brand colors with localized Cancel / OK (`components_time_cancel` / `components_time_ok`); OK saves, Cancel / back keep the old value; survives rotation; scrolls in landscape (FY2) [U5] | |
+| FIX2-8 | Onboarding step bar in light and dark mode | Indigo progress on a neutral gray track, no green, no end dot; grows 1/5 → 5/5 with Next / Back (FY3) [U6] | |
+
+### v1.10 Pass criteria (v1 exit)
 
 - §6 still holds (MVP). P4 rows are blocking: E1/E2/F7, M12-R1 (touch pass-through), M17-R7 (preview stops on screen
   off), iOS-7, FIX1-1 (no alert while the screen is off) and FIX1-3 (alarm volume restored after a force
   stop, D6) — any FAIL = no release.
-- No false "left Shorts" in M16-1/M16-3 and every M16-2 cancel within ~0.3 s.
+- No false "left Shorts" in M16-1/M16-3/FIX2-2/FIX2-4 and every M16-2 cancel within ~0.3 s; a Short in PiP never
+  alerts (FIX2-1).
 - Stats rows (M13-*, M16-5, M16-8) lose at most 60 s of watch time; streak values match the definition (no siren and
   no emergency unlock).
 - All M18 rows PASS in every locale; any untranslated or clipped string is a FAIL logged in `CLAUDE_CODE_TODO.md`.
-- iOS rows run on a real iPhone (Screen Time does not work in the Simulator); iOS-1..iOS-14 and FIX1-7 PASS before TestFlight.
+- iOS rows run on a real iPhone (Screen Time does not work in the Simulator); iOS-1..iOS-14, FIX1-7, FIX1-17 and FIX1-18 PASS before TestFlight.
