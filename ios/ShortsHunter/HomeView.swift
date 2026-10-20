@@ -58,7 +58,7 @@ struct HomeView: View {
                     Label("walk_unlock", systemImage: "figure.walk")
                         .frame(maxWidth: .infinity, minHeight: Theme.minTouchTarget)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PrimaryButtonStyle())
             case .granted(let until):
                 stateLine(Text("home_state_granted \(max(0, until - model.snapshot.usageMin))"), "lock.open.fill")
             case .warned:

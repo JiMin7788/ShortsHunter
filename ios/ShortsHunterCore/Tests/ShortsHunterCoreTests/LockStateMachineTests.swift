@@ -325,12 +325,22 @@ final class LockStateMachineTests: XCTestCase {
     }
 
     func testSettingsChangedNeverRestartsRunningThreshold() {
-        for state in [LockState.monitoring, .warned, .granted(untilUsageMin: 40)] {
-            let start = snap(state, on: noon, usage: 30, armed: 10)
+        let running = [snap(.monitoring, on: noon, usage: 0, armed: 30),
+                       snap(.warned, on: noon, usage: 0, armed: 30),
+                       snap(.granted(untilUsageMin: 40), on: noon, usage: 30, armed: 10, grant: true)]
+        for start in running {
             let (s, fx) = reduce(start, .settingsChanged, cfg(freeTime: 30, steps: 200, grant: 5))
             XCTAssertEqual(s, start)
-            XCTAssertTrue(fx.isEmpty, "\(state)")
+            XCTAssertTrue(fx.isEmpty, "\(start.state)")
         }
+    }
+
+    func testSleepModeTurnedOffAtBedtimeShieldsWithoutFreeTime() {
+        let late = at(23, 30)
+        let night = snap(.monitoring, on: late, usage: 0, armed: 1) // free time 0, bedtime 1-minute threshold
+        let (s, fx) = reduce(night, .settingsChanged, cfg(freeTime: 0, sleep: false), at: late)
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 100))
+        XCTAssertEqual(fx, [.applyShield, .startMonitoring(thresholdMin: 0)])
     }
 
     func testSettingsChangedBedtimeOffShieldsUsedUpFreeTime() {
@@ -363,6 +373,7 @@ final class LockStateMachineTests: XCTestCase {
         XCTAssertEqual(s.state, .warned)
         XCTAssertTrue(s.grantArmed)
         XCTAssertEqual(s.armedThresholdMin, 1)
+        XCTAssertEqual(s.usageMin, 39, "usage + armed still ends at the grant's end (30 + 10)")
         XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)])
         let (shielded, _) = reduce(s, .grantUsed, cfg(freeTime: 30))
         XCTAssertTrue(shielded.shieldCounted, "the grant ending is a counted siren, not a standing shield")
@@ -375,6 +386,14 @@ final class LockStateMachineTests: XCTestCase {
         XCTAssertEqual(s.state, .warned)
         XCTAssertFalse(s.grantArmed)
         XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)], "no fresh free time after a warning")
+    }
+
+    func testResyncAfterWarningBooksUsedMinutes() {
+        let start = snap(.warned, on: noon, usage: 0, armed: 30)
+        let (resynced, _) = reduce(start, .resync, cfg(freeTime: 30))
+        XCTAssertEqual(resynced.usageMin, 29)
+        let (reached, _) = reduce(resynced, .thresholdReached, cfg(freeTime: 30))
+        XCTAssertEqual(reached.usageMin, 30, "free time fully booked, nothing handed out again later")
     }
 
     func testGrantFlagFollowsArmedEvent() {

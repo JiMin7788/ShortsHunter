@@ -39,7 +39,7 @@ Confirmed 2026-10-21: build OK, 100/100 unit tests, 0 Kotlin warnings, lint 0 er
 <!-- append -->
 
 ## iOS (Mac required)
-M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift test` → 76 tests, 0 failures). Everything below needs macOS + Xcode 16+ (and a device for runtime checks).
+M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift test` → 78 tests, 0 failures). Everything below needs macOS + Xcode 16+ (and a device for runtime checks).
 - [ ] Generate the Xcode project — no macOS/XcodeGen on Windows — `brew install xcodegen && cd ios && xcodegen generate`; confirm Project → Info → Localizations lists en, ko, ja, zh-Hans, zh-Hant (add missing ones with +, see `ios/README.md` step 5)
 - [ ] Build every target (ShortsHunter, ShieldConfigurationExtension, ShieldActionExtension, ActivityMonitorExtension) with 0 errors; note warnings in the M15 report — no Xcode/iOS SDK here (all iOS-framework code is UNVERIFIED) — `cd ios && xcodebuild -project ShortsHunter.xcodeproj -scheme ShortsHunter -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
 - [ ] Run core tests on macOS too — Linux run done; confirm with Apple Foundation — `cd ios/ShortsHunterCore && swift test`

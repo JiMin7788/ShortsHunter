@@ -207,6 +207,8 @@ final class AppModel: ObservableObject {
 
     /// Walking screen visible and app active: siren on, pedometer counting from the walk start.
     func beginWalk() {
+        // The shield may have been lifted elsewhere (emergency unlock, day roll) before RootView reloads.
+        reload()
         guard !walking, let shieldedAt = snapshot.shieldedAt, snapshot.stepsRemaining != nil else { return }
         walking = true
         lastGrantMin = nil

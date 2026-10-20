@@ -1,6 +1,17 @@
-# M15 Agent Report — attempt 2
+# M15 Agent Report — attempt 2 (+ review attempt 2 minors)
 
 Branch: `wave5/M15` · Goals served: G4, G2, G3, G6 · Decisions: D11, Q1-Q7, R1-R3
+
+## Review attempt 2 minors (verdict PASS, fixed before merge)
+| # | Issue | Fix | Evidence |
+|---|---|---|---|
+| 1 | Prominent buttons: white label on dark-mode `primary` (#BAC3FF) ≈ 1.7:1 | `PrimaryButtonStyle` in `Components.swift` (`Theme.primary` background, `Theme.onPrimary` label, ≥ 48 pt, 50 % when disabled) replaces all 8 `.borderedProminent` buttons (Home, Onboarding ×6, `MotionDeniedCard`) | grep: no `borderedProminent` left |
+| 2 | resync in `.warned` lost the used minutes | Books `usageMin += armedThresholdMin - 1` with the 1-minute re-arm, so usage + armed still ends at the original threshold | `testResyncAfterWarningBooksUsedMinutes`; grant case asserts usage 39 in `testResyncAfterGrantWarningReArmsOneGrantMinute` |
+| 3 | Sleep mode turned off at night (free time 0, bedtime 1-minute threshold) changed nothing | `settingsChanged` gets the sleepEnded row: `.monitoring` with no free time left, not strict, outside bedtime → `armLimit` (standing shield); `testSettingsChangedNeverRestartsRunningThreshold` now uses realistic running states (free time left / running grant) | `testSleepModeTurnedOffAtBedtimeShieldsWithoutFreeTime` |
+| 4 | `beginWalk` could start the siren for a shield lifted meanwhile | `beginWalk` calls `reload()` before its guard | `AppModel.swift` |
+| 5 | Copy | `settings_free_time_next_day` now names the R3 case exactly ("locked since the day started and you haven't used them yet"); `notif_warning_body` is neutral ("1 minute left before the shield. Close the app now.") — all 5 locales | catalog check `OK` |
+
+Core after these fixes: `Executed 78 tests, with 0 failures (0 unexpected)` (Swift 6.4.1 Linux/WSL), clean build 0 warnings; catalogs 114 + 2 keys `OK`; `project.yml` `OK`. `CLAUDE_CODE_TODO.md`: only the iOS header count changed (lines 65-76 left to the Lead).
 
 ## Review fixes (verdict attempt 1 → attempt 2)
 | # | Severity | Issue | Fix | Evidence |
@@ -27,7 +38,7 @@ Branch: `wave5/M15` · Goals served: G4, G2, G3, G6 · Decisions: D11, Q1-Q7, R1
 - `.../LockStateMachine.swift` — `LockState`, `LockEvent` (incl. documented `resync`, `settingsChanged`), `LockEffect`, `NotificationKind`, `LockSnapshot` (+ `grantArmed`, tolerant decoding), `LockEnv`, pure `LockStateMachine.reduce`, `settings(for:env:cfg:)`, `unusedStandingShield`
 - `.../ThresholdPlan.swift` — threshold components + warning time (attempt 2)
 - `.../StatsMath.swift`, `.../EmergencyLog.swift`, `.../SleepWindow.swift`, `.../SharedStore.swift` — stats/streaks, emergency log (fail-closed), bedtime window + `LocalDay`, store protocol + `WalkProgress` + `UserDefaultsSharedStore`
-- `ios/ShortsHunterCore/Tests/ShortsHunterCoreTests/{LockStateMachineTests,CoreHelpersTests,ThresholdPlanTests,TestSupport}.swift` — 76 XCTest cases + fakes
+- `ios/ShortsHunterCore/Tests/ShortsHunterCoreTests/{LockStateMachineTests,CoreHelpersTests,ThresholdPlanTests,TestSupport}.swift` — 78 XCTest cases + fakes
 - `ios/Shared/{LockEngine,ScreenTimeAdapters,Notifier}.swift` — engine (fail-closed shield), Screen Time adapters, notifications + local logger
 - `ios/ShieldConfiguration/ShieldConfigurationProvider.swift`, `ios/ShieldAction/ShieldActionHandler.swift`, `ios/ActivityMonitor/HunterActivityMonitor.swift` — the 3 extensions
 - `ios/ShortsHunter/*.swift` — `ShortsHunterApp` (+ `NotificationRouter`), `AppModel`, `Theme`, `Components` (+ `MotionDeniedCard`), Onboarding/Home/Walk/Stats/Settings views, `ScreenTimeController`, `PedometerSession`, `SirenAudio` (no CallKit)
@@ -53,7 +64,7 @@ Branch: `wave5/M15` · Goals served: G4, G2, G3, G6 · Decisions: D11, Q1-Q7, R1
 | AC | Evidence | Status |
 |---|---|---|
 | AC1 project.yml | 4 targets + `packages: ShortsHunterCore` dependency in each; deployment iOS 17.4 (R1 replaces the spec's 16.0); `CODE_SIGN_ENTITLEMENTS` → `SupportingFiles/*.entitlements` (family-controls + `group.com.shortshunter.app`); `NSMotionUsageDescription` localized via `InfoPlist.xcstrings`; README "Build on a Mac" steps 1-7. PyYAML parse + structural check (targets, bundle ids, extension points, principal classes exist in sources, every source path exists, entitlements plist content, 17.4) → `OK` | PASS (generation/build runtime-only: no Mac) |
-| AC2 core Foundation-only, ≥ 25 tests | Only `import Foundation` in `Sources/`. 76 XCTest cases: `LockStateMachineTests` 48 (dayRolled ×7, warning ×3, threshold/grant ×5, steps ×4, emergency/strict ×8, bedtime ×3, resync ×8, grant flag ×1, free-time change/settingsChanged ×7, R3 ×2), `SettingsTests` 6, `SleepWindowTests` 5, `EmergencyLogTests` 5, `StatsMathTests` 6 (stats, streak), `PersistenceTests` 4, `ThresholdPlanTests` 2. **Run:** Swift 6.4.1 (Linux, WSL) `swift test` → `Executed 76 tests, with 0 failures (0 unexpected)`; clean `swift build --build-tests` → 0 warnings | PASS (verified) |
+| AC2 core Foundation-only, ≥ 25 tests | Only `import Foundation` in `Sources/`. 78 XCTest cases: `LockStateMachineTests` 50 (dayRolled ×7, warning ×3, threshold/grant ×5, steps ×4, emergency/strict ×8, bedtime ×3, resync ×9, grant flag ×1, free-time change/settingsChanged ×8, R3 ×2), `SettingsTests` 6, `SleepWindowTests` 5, `EmergencyLogTests` 5, `StatsMathTests` 6 (stats, streak), `PersistenceTests` 4, `ThresholdPlanTests` 2. **Run:** Swift 6.4.1 (Linux, WSL) `swift test` → `Executed 78 tests, with 0 failures (0 unexpected)`; clean `swift build --build-tests` → 0 warnings | PASS (verified) |
 | AC3 every mapping row has iOS code | "Android → iOS mapping" below | PASS (runtime-only behavior logged) |
 | AC4 P1/P2/P4 | Grep over `ios/**/*.swift`: no `URLSession`, `URLRequest`, `NWConnection`, `Network`, analytics, `WKWebView`, `performAction`, CallKit; no third-party packages. P2: only opaque `FamilyActivitySelection` tokens stored; system-rendered `Label(token)`. P4: any `AVAudioSession` interruption stops the siren and a call blocks activating it; `WalkView` stops it on leaving / backgrounding (E1) | PASS (audio behavior runtime-only) |
 | AC5 String Catalog | 114 catalog keys = 114 keys used in code; every key en, ko, ja, zh-Hans, zh-Hant `translated`; placeholder parity per locale/plural; glossary checks (05 §5) → `OK`; 29 keys share Android names with identical en/ko copy | PASS |
@@ -77,7 +88,7 @@ Branch: `wave5/M15` · Goals served: G4, G2, G3, G6 · Decisions: D11, Q1-Q7, R1
 ## Verify
 - Android Gradle build: not applicable — M15 changes no Android file (`ios/`, `CLAUDE_CODE_TODO.md`, this report).
 - Core (Swift 6.4.1-RELEASE, x86_64-unknown-linux-gnu, via WSL; package copied to `/tmp/shcore`):
-  - `swift test` → `Executed 76 tests, with 0 failures (0 unexpected)`
+  - `swift test` → `Executed 78 tests, with 0 failures (0 unexpected)`
   - clean `swift build --build-tests` → `Build complete!`, 0 warnings / 0 errors
 - String Catalogs: valid JSON; script → `catalog keys: 114, used keys: 114, InfoPlist keys: 2` / `OK: no issues`.
 - `project.yml`: PyYAML parse + structural check → `OK: project.yml structure valid`.

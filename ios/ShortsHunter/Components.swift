@@ -16,6 +16,22 @@ extension View {
     func shortsHunterTheme() -> some View { modifier(ShortsHunterTheme()) }
 }
 
+/// Filled primary button: `onPrimary` label on `primary` (04 §2/§8.8 — readable in light and dark, unlike the
+/// system prominent style's fixed white label), at least 48 pt high. Used for every prominent action.
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.Typography.label)
+            .foregroundStyle(Theme.onPrimary)
+            .padding(.horizontal, Theme.Space.l)
+            .frame(minHeight: Theme.minTouchTarget)
+            .background(Theme.primary, in: RoundedRectangle(cornerRadius: Theme.Radius.medium))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
+    }
+}
+
 /// Rounded `surfaceContainer` card (medium shape, no elevation).
 struct Card<Content: View>: View {
     private let content: Content
@@ -254,7 +270,7 @@ struct MotionDeniedCard: View {
                 .font(Theme.Typography.body)
                 .fixedSize(horizontal: false, vertical: true)
             Button("onb_open_settings", action: onOpenSettings)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PrimaryButtonStyle())
                 .frame(minHeight: Theme.minTouchTarget)
             if emergencyLeft > 0 {
                 Text("walk_emergency_hint \(emergencyLeft)").font(Theme.Typography.caption)

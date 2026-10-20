@@ -35,11 +35,11 @@ struct OnboardingView: View {
                 Spacer()
                 if step == .done {
                     Button("onb_done_button") { model.completeOnboarding() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PrimaryButtonStyle())
                         .frame(minHeight: Theme.minTouchTarget)
                 } else {
                     Button("onb_next") { move(1) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PrimaryButtonStyle())
                         .frame(minHeight: Theme.minTouchTarget)
                         .disabled(!canContinue)
                 }
@@ -67,7 +67,7 @@ struct OnboardingView: View {
             paragraph("onb_screentime_shield")
             if model.screenTimeStatus != .approved {
                 Button("onb_screentime_button") { Task { await model.requestScreenTime() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
             }
             Text("onb_screentime_status \(allowed(model.screenTimeStatus == .approved))")
                 .font(Theme.Typography.label)
@@ -79,7 +79,7 @@ struct OnboardingView: View {
             paragraph("onb_motion_body")
             if model.motionStatus == .notDetermined {
                 Button("onb_motion_button") { model.requestMotion() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
             } else if !model.motionAllowed {
                 Button("onb_open_settings") { openAppSettings() }
             }
@@ -93,7 +93,7 @@ struct OnboardingView: View {
             paragraph("onb_notif_body")
             if model.notificationStatus == .notDetermined {
                 Button("onb_notif_button") { Task { await model.requestNotifications() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
             } else if !model.notificationsAllowed {
                 Button("onb_open_settings") { openAppSettings() }
             }
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                 draft = model.selection
                 showPicker = true
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(PrimaryButtonStyle())
             Text("onb_apps_count \(model.selectionCount)")
                 .font(Theme.Typography.label)
             if model.selectionCount == 0 {

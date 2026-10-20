@@ -285,6 +285,8 @@ public enum LockStateMachine {
             return env.inSleepWindow ? bedtimeStarted(n, env: env, cfg: cfg) : (n, [])
         case .sleepNotified where !env.inSleepWindow:
             return armLimit(s, env: env, cfg: cfg)
+        case .monitoring where freeTimeLeft(s, cfg) <= 0 && !strictActive(s, env) && !env.inSleepWindow:
+            return armLimit(s, env: env, cfg: cfg) // Sleep mode turned off at night: same as sleepEnded
         default:
             return (s, [])
         }
@@ -370,8 +372,10 @@ public enum LockStateMachine {
         case .monitoring:
             return armLimit(s, env: env, cfg: cfg)
         case .warned:
-            // Less than a minute was left when the warning came: re-arm 1 minute of the same event (grant or limit).
+            // Less than a minute was left when the warning came: re-arm 1 minute of the same event (grant or limit),
+            // booking the rest as used so usage + armed still ends where the original threshold did.
             var n = s
+            n.usageMin = s.usageMin + max(0, s.armedThresholdMin - strictThresholdMin)
             n.armedThresholdMin = strictThresholdMin
             return (n, [.removeShield, .startMonitoring(thresholdMin: strictThresholdMin)])
         case .granted(let until):

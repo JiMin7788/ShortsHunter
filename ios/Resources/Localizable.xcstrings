@@ -684,31 +684,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 minute left before the shield. Close the app now to keep your streak."
+            "value" : "1 minute left before the shield. Close the app now."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1분 뒤에 차단돼요. 지금 앱을 닫으면 연속 기록을 지킬 수 있어요."
+            "value" : "1분 뒤에 차단돼요. 지금 앱을 닫으세요."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あと1分でブロックされます。今アプリを閉じれば連続記録を守れます。"
+            "value" : "あと1分でブロックされます。今すぐアプリを閉じましょう。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还有 1 分钟就会被屏蔽。现在关掉应用，就能保住连续天数。"
+            "value" : "还有 1 分钟就会被屏蔽。现在就关掉应用吧。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再 1 分鐘就會被封鎖。現在關掉 App，就能保住連續天數。"
+            "value" : "再 1 分鐘就會被封鎖。現在就關掉 App 吧。"
           }
         }
       }
@@ -2329,31 +2329,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changes start the next day, because Screen Time can't tell how much free time is already used. While the apps are locked and you haven't unlocked them today, a change applies right away."
+            "value" : "Changes start the next day, because Screen Time can't tell how much free time is already used. If the apps have been locked since the day started and you haven't used them yet, a change applies right away."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "바꾼 값은 다음 날부터 적용돼요. 스크린 타임은 자유 시간을 얼마나 썼는지 알려 주지 않거든요. 단, 앱이 차단된 채 오늘 아직 해제한 적이 없다면 바로 적용돼요."
+            "value" : "바꾼 값은 다음 날부터 적용돼요. 스크린 타임은 자유 시간을 얼마나 썼는지 알려 주지 않거든요. 단, 하루가 시작된 뒤로 앱이 계속 차단돼 있고 아직 쓰지 않았다면 바로 적용돼요."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "変更は翌日から適用されます。スクリーンタイムでは、フリータイムをどれだけ使ったか分からないためです。ただし、アプリがブロック中で今日まだ解除していなければ、すぐに適用されます。"
+            "value" : "変更は翌日から適用されます。スクリーンタイムでは、フリータイムをどれだけ使ったか分からないためです。ただし、1日の始まりからアプリがブロックされたままで、まだ使っていなければ、すぐに適用されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更改从第二天起生效，因为屏幕使用时间无法告知自由时间已用了多少。如果应用仍被屏蔽且今天尚未解锁过，更改会立即生效。"
+            "value" : "更改从第二天起生效，因为屏幕使用时间无法告知自由时间已用了多少。如果应用从当天开始就一直被屏蔽且你还没用过，更改会立即生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "變更從隔天起生效，因為螢幕使用時間無法得知自由時間已用了多少。如果 App 仍被封鎖且今天尚未解鎖過，變更會立即生效。"
+            "value" : "變更從隔天起生效，因為螢幕使用時間無法得知自由時間已用了多少。如果 App 從當天開始就一直被封鎖且你還沒用過，變更會立即生效。"
           }
         }
       }
