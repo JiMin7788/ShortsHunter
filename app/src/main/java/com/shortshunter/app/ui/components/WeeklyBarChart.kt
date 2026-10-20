@@ -13,10 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.shortshunter.app.R
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 import kotlin.math.max
 
 /**
@@ -96,12 +101,13 @@ private const val BAR_WIDTH_FRACTION = 0.5f
 @ThemePreviews
 @Composable
 private fun WeeklyBarChartPreview() {
+    val locale = LocalConfiguration.current.locales[0]
     PreviewFrame {
         WeeklyBarChart(
             values = listOf(3f, 5f, 0f, 2f, 7f, 1f, 0.5f),
-            labels = listOf("M", "T", "W", "T", "F", "S", "S"),
+            labels = DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW, locale) },
             highlightLast = true,
-            contentDescription = "Sirens in the last 7 days",
+            contentDescription = stringResource(R.string.components_preview_chart),
         )
     }
 }

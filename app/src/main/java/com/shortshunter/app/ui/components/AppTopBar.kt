@@ -43,5 +43,5 @@ fun AppTopBar(
 @ThemePreviews
 @Composable
 private fun AppTopBarPreview() {
-    PreviewFrame { AppTopBar(title = "Settings", onBack = {}) }
+    PreviewFrame { AppTopBar(title = stringResource(R.string.components_preview_title), onBack = {}) }
 }

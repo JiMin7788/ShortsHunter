@@ -228,19 +228,24 @@ fun NavRow(
     }
 }
 
-// ---- Previews (sample text is preview-only, never shown to users) ----
+// ---- Previews (sample text from components_preview_* resources, 04 §5) ----
 
 @ThemePreviews
 @Composable
 private fun SectionHeaderPreview() {
-    PreviewFrame { SectionHeader(text = "Siren") }
+    PreviewFrame { SectionHeader(text = stringResource(R.string.components_preview_title)) }
 }
 
 @ThemePreviews
 @Composable
 private fun SwitchRowPreview() {
     PreviewFrame {
-        SwitchRow(label = "Use Sleep mode", checked = true, onCheckedChange = {}, caption = "No siren at bedtime")
+        SwitchRow(
+            label = stringResource(R.string.components_preview_label),
+            checked = true,
+            onCheckedChange = {},
+            caption = stringResource(R.string.components_preview_caption),
+        )
     }
 }
 
@@ -249,11 +254,11 @@ private fun SwitchRowPreview() {
 private fun IntSliderRowPreview() {
     PreviewFrame {
         IntSliderRow(
-            label = "Steps to unlock",
+            label = stringResource(R.string.components_preview_label),
             value = 100,
             range = 10..1000,
             step = 10,
-            valueText = { "$it" },
+            valueText = { it.toString() },
             onCommit = {},
             withStepper = true,
         )
@@ -263,11 +268,19 @@ private fun IntSliderRowPreview() {
 @ThemePreviews
 @Composable
 private fun TimeRowPreview() {
-    PreviewFrame { TimeRow(label = "Start time", minuteOfDay = 23 * 60, onPicked = {}) }
+    PreviewFrame {
+        TimeRow(label = stringResource(R.string.components_preview_label), minuteOfDay = 23 * 60, onPicked = {})
+    }
 }
 
 @ThemePreviews
 @Composable
 private fun NavRowPreview() {
-    PreviewFrame { NavRow(label = "Language", value = "English", onClick = {}) }
+    PreviewFrame {
+        NavRow(
+            label = stringResource(R.string.components_preview_label),
+            value = stringResource(R.string.components_preview_value),
+            onClick = {},
+        )
+    }
 }

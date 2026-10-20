@@ -8,4 +8,10 @@
     <plurals name="duration_m">
         <item quantity="other">%1$d분</item>
     </plurals>
+
+    <string name="components_preview_title">화면 제목</string>
+    <string name="components_preview_label">설정 이름</string>
+    <string name="components_preview_caption">설정에 대한 짧은 설명</string>
+    <string name="components_preview_value">값</string>
+    <string name="components_preview_chart">최근 7일 막대 그래프</string>
 </resources>

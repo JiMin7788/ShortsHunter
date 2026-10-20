@@ -7,7 +7,10 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** AC1: the Compose schemes equal the 04 §2 table hex by hex (table copied here on purpose as an independent check). */
+/**
+ * AC1: the Compose schemes equal the 04 §2 table hex by hex (table copied here on purpose as an independent check),
+ * covering every Material 3 color role so none falls back to the baseline purple.
+ */
 class ColorSchemeTest {
 
     private fun roles(s: ColorScheme): Map<String, Int> = mapOf(
@@ -36,6 +39,17 @@ class ColorSchemeTest {
         "surfaceContainer" to s.surfaceContainer.toArgb(),
         "outline" to s.outline.toArgb(),
         "outlineVariant" to s.outlineVariant.toArgb(),
+        "surfaceContainerLowest" to s.surfaceContainerLowest.toArgb(),
+        "surfaceContainerLow" to s.surfaceContainerLow.toArgb(),
+        "surfaceContainerHigh" to s.surfaceContainerHigh.toArgb(),
+        "surfaceContainerHighest" to s.surfaceContainerHighest.toArgb(),
+        "surfaceBright" to s.surfaceBright.toArgb(),
+        "surfaceDim" to s.surfaceDim.toArgb(),
+        "inverseSurface" to s.inverseSurface.toArgb(),
+        "inverseOnSurface" to s.inverseOnSurface.toArgb(),
+        "inversePrimary" to s.inversePrimary.toArgb(),
+        "surfaceTint" to s.surfaceTint.toArgb(),
+        "scrim" to s.scrim.toArgb(),
     )
 
     private fun hex(vararg pairs: Pair<String, String>): Map<String, Int> =
@@ -65,6 +79,11 @@ class ColorSchemeTest {
             "surfaceVariant" to "#E3E1EC", "onSurfaceVariant" to "#46464F",
             "surfaceContainer" to "#EFEDF4",
             "outline" to "#767680", "outlineVariant" to "#C7C5D0",
+            "surfaceContainerLowest" to "#FFFFFF", "surfaceContainerLow" to "#F5F2FA",
+            "surfaceContainerHigh" to "#EAE7EF", "surfaceContainerHighest" to "#E4E1E9",
+            "surfaceBright" to "#FBF8FF", "surfaceDim" to "#DBD9E0",
+            "inverseSurface" to "#303036", "inverseOnSurface" to "#F2EFF7",
+            "inversePrimary" to "#BAC3FF", "surfaceTint" to "#3F51B5", "scrim" to "#000000",
         ),
         LightColorScheme,
     )
@@ -85,6 +104,11 @@ class ColorSchemeTest {
             "surfaceVariant" to "#46464F", "onSurfaceVariant" to "#C7C5D0",
             "surfaceContainer" to "#1F1F25",
             "outline" to "#90909A", "outlineVariant" to "#46464F",
+            "surfaceContainerLowest" to "#0D0E13", "surfaceContainerLow" to "#1B1B21",
+            "surfaceContainerHigh" to "#2A292F", "surfaceContainerHighest" to "#34343A",
+            "surfaceBright" to "#39393F", "surfaceDim" to "#121318",
+            "inverseSurface" to "#E4E1E9", "inverseOnSurface" to "#303036",
+            "inversePrimary" to "#3F51B5", "surfaceTint" to "#BAC3FF", "scrim" to "#000000",
         ),
         DarkColorScheme,
     )

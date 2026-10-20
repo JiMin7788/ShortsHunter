@@ -15,7 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Uses the unchanged [SirenPlayer] (D6: alarm volume set while playing, restored on stop) and
  * [VibrationController]. State is exposed as a kotlinx [StateFlow] ([isPlaying]) so Compose can
- * `collectAsState()` it. Call [stop] when the hosting screen goes away (e.g. `DisposableEffect` onDispose).
+ * `collectAsState()` it.
+ *
+ * Hosts must call [stop] both when the screen leaves composition (`DisposableEffect` onDispose) and on
+ * `Lifecycle.Event.ON_STOP` (e.g. `LifecycleEventEffect(Lifecycle.Event.ON_STOP) { preview.stop() }`): screen-off or
+ * an incoming call stops the activity without disposing the composition, and P4 says those always silence the app.
  */
 class AlertPreview internal constructor(
     private val siren: SirenPort,

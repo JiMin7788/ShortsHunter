@@ -1,6 +1,8 @@
 package com.shortshunter.app.effects
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Pure parts of the overlay v2: siren progress total (AC3) and card window placement (04 §6). */
@@ -70,6 +72,18 @@ class OverlayPresenterTest {
         assertEquals(2400 - 132 - 66, p.width)
         assertEquals(-66, p.x) // center moves left by half the right inset
         assertEquals(82, p.y)
+    }
+
+    // ---- needsReplacement (geometry change while attached) ----
+
+    @Test
+    fun replacement_onlyWhenAttachedAndPlacementChanged() {
+        val portrait = cardPlacement(1080, 0, 0, 110, 33, 22)
+        val landscape = cardPlacement(2400, 0, 132, 60, 33, 22)
+        assertFalse(needsReplacement(null, portrait)) // not attached: show() attaches with the target itself
+        assertFalse(needsReplacement(portrait, portrait.copy())) // unchanged: no needless relayout
+        assertTrue(needsReplacement(portrait, landscape)) // rotation
+        assertTrue(needsReplacement(portrait, portrait.copy(y = portrait.y + 10))) // status-bar inset changed
     }
 
     @Test

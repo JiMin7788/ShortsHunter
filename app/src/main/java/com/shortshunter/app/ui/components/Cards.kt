@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.shortshunter.app.R
 
 /**
  * Home "protection" status (04 §1 status first): large shape, `primaryContainer` with a check icon when [active],
@@ -144,15 +146,17 @@ private fun OptionalClickCard(
     }
 }
 
-// ---- Previews (sample text is preview-only, never shown to users) ----
+// ---- Previews (sample text from components_preview_* resources, 04 §5) ----
 
 @ThemePreviews
 @Composable
 private fun HeroStatusCardPreview() {
+    val title = stringResource(R.string.components_preview_title)
+    val body = stringResource(R.string.components_preview_caption)
     PreviewFrame {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            HeroStatusCard(active = true, title = "You're protected", body = "Shorts detection is on")
-            HeroStatusCard(active = false, title = "Not protected", body = "Turn on the service", onClick = {})
+            HeroStatusCard(active = true, title = title, body = body)
+            HeroStatusCard(active = false, title = title, body = body, onClick = {})
         }
     }
 }
@@ -160,10 +164,12 @@ private fun HeroStatusCardPreview() {
 @ThemePreviews
 @Composable
 private fun StatusCardPreview() {
+    val label = stringResource(R.string.components_preview_label)
+    val value = stringResource(R.string.components_preview_value)
     PreviewFrame {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatusCard(label = "Accessibility service", value = "On", ok = true)
-            StatusCard(label = "Physical activity permission", value = "Off", ok = false, onClick = {})
+            StatusCard(label = label, value = value, ok = true)
+            StatusCard(label = label, value = value, ok = false, onClick = {})
         }
     }
 }
@@ -171,10 +177,11 @@ private fun StatusCardPreview() {
 @ThemePreviews
 @Composable
 private fun StatTilePreview() {
+    val label = stringResource(R.string.components_preview_label)
     PreviewFrame {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile(value = formatDuration(95 * 60_000L), label = "Watch time", modifier = Modifier.weight(1f))
-            StatTile(value = "4", label = "Resisted", positive = true, modifier = Modifier.weight(1f))
+            StatTile(value = formatDuration(95 * 60_000L), label = label, modifier = Modifier.weight(1f))
+            StatTile(value = 4.toString(), label = label, positive = true, modifier = Modifier.weight(1f))
         }
     }
 }

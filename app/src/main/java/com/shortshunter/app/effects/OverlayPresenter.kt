@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -35,7 +36,8 @@ import com.shortshunter.app.ui.theme.BrandPalette
  * app below. The 8 dp shadow is drawn in the window's surface insets, which never receive input.
  *
  * Main thread only. [show] updates in place (no remove/add); [hide] is idempotent; both clear every pending
- * callback and the emergency-tap handler.
+ * callback and the emergency-tap handler. While attached, a configuration or window-inset change (rotation,
+ * navigation mode) re-places the card with `updateViewLayout`, also without remove/add.
  */
 class OverlayPresenter(private val service: AccessibilityService) : OverlayPort {
 
@@ -76,6 +78,12 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
     /** Self-hide for the hint and free-time cards; cancelled by any later show()/hide(). */
     private val autoHide = Runnable { hide() }
 
+    /** Re-places the attached card after a geometry change; cancelled by show() (which re-places itself) and hide(). */
+    private val replacePlacement = Runnable {
+        val view = card
+        if (attached && view != null) place(view, currentPlacement())
+    }
+
     /** Attaches the card if needed and renders [model] in place (no remove/add). */
     override fun show(model: OverlayModel, onEmergencyTap: () -> Unit) {
         handler.removeCallbacksAndMessages(null)
@@ -91,13 +99,8 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
                 Log.e(TAG, "overlay addView failed", e)
                 return
             }
-        } else if (target != placement) {
-            try {
-                windowManager.updateViewLayout(view, layoutParams(target)) // e.g. rotation; still in place
-                placement = target
-            } catch (e: Exception) {
-                Log.w(TAG, "overlay updateViewLayout failed", e)
-            }
+        } else {
+            place(view, target)
         }
         if (model !is OverlayModel.Siren) sirenProgress.reset()
         when (model) {
@@ -163,6 +166,22 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
         placement = null
     }
 
+    /** Moves/resizes the attached card window in place (no remove/add) when [target] differs from the applied one. */
+    private fun place(view: View, target: CardPlacement) {
+        if (!needsReplacement(placement, target)) return
+        try {
+            windowManager.updateViewLayout(view, layoutParams(target))
+            placement = target
+        } catch (e: Exception) {
+            Log.w(TAG, "overlay updateViewLayout failed", e)
+        }
+    }
+
+    /** Rotation / inset change reported by the card view; re-placed after the current dispatch. */
+    private fun onGeometryChanged() {
+        handler.post(replacePlacement)
+    }
+
     /** Common part of every model: card color + title; siren-only views hidden (the Siren branch re-shows them). */
     private fun render(color: Int, titleRes: Int) {
         cardBackground.setColor(color)
@@ -210,7 +229,16 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
             setOnClickListener { onEmergency() }
             visibility = View.GONE
         }
-        return LinearLayout(service).apply {
+        return object : LinearLayout(service) {
+            override fun onConfigurationChanged(newConfig: Configuration?) {
+                super.onConfigurationChanged(newConfig)
+                onGeometryChanged()
+            }
+        }.apply {
+            setOnApplyWindowInsetsListener { _, insets ->
+                onGeometryChanged()
+                insets
+            }
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             val pad = dp(CARD_PADDING_DP)
@@ -324,6 +352,13 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
         const val RIPPLE_ALPHA = 0x40
     }
 }
+
+/**
+ * True when an attached card ([applied] non-null) must move to [target]; false when not attached (show() attaches
+ * with [target] directly) or nothing changed (no needless window relayout).
+ */
+internal fun needsReplacement(applied: CardPlacement?, target: CardPlacement): Boolean =
+    applied != null && applied != target
 
 /** Overlay window geometry in px: [width] of the card window, [x] offset from horizontal center, [y] from the top. */
 internal data class CardPlacement(val width: Int, val x: Int, val y: Int)

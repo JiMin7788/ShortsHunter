@@ -5,8 +5,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Brand color scheme, exactly 04 §2 (D13: dynamic color off). Roles not listed in 04 §2 keep the Material 3
-// defaults; the shared components (ui/components) only use the roles below.
+// Brand color scheme, exactly 04 §2 (D13: dynamic color off). Every Material 3 color role is set in both schemes,
+// so no component falls back to the baseline purple.
 
 /** Light scheme (04 §2 "Light" column). */
 internal val LightColorScheme: ColorScheme = lightColorScheme(
@@ -35,6 +35,17 @@ internal val LightColorScheme: ColorScheme = lightColorScheme(
     surfaceContainer = Color(0xFFEFEDF4),
     outline = Color(0xFF767680),
     outlineVariant = Color(0xFFC7C5D0),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF5F2FA),
+    surfaceContainerHigh = Color(0xFFEAE7EF),
+    surfaceContainerHighest = Color(0xFFE4E1E9),
+    surfaceBright = Color(0xFFFBF8FF),
+    surfaceDim = Color(0xFFDBD9E0),
+    inverseSurface = Color(0xFF303036),
+    inverseOnSurface = Color(0xFFF2EFF7),
+    inversePrimary = Color(0xFFBAC3FF),
+    surfaceTint = Color(0xFF3F51B5),
+    scrim = Color(0xFF000000),
 )
 
 /** Dark scheme (04 §2 "Dark" column). */
@@ -64,4 +75,15 @@ internal val DarkColorScheme: ColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF1F1F25),
     outline = Color(0xFF90909A),
     outlineVariant = Color(0xFF46464F),
+    surfaceContainerLowest = Color(0xFF0D0E13),
+    surfaceContainerLow = Color(0xFF1B1B21),
+    surfaceContainerHigh = Color(0xFF2A292F),
+    surfaceContainerHighest = Color(0xFF34343A),
+    surfaceBright = Color(0xFF39393F),
+    surfaceDim = Color(0xFF121318),
+    inverseSurface = Color(0xFFE4E1E9),
+    inverseOnSurface = Color(0xFF303036),
+    inversePrimary = Color(0xFF3F51B5),
+    surfaceTint = Color(0xFFBAC3FF),
+    scrim = Color(0xFF000000),
 )
