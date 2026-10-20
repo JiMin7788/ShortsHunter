@@ -1,6 +1,6 @@
 {
- "phase": "v1_wave5",
- "current_wave": 5,
+ "phase": "v1_wave6",
+ "current_wave": 6,
  "modules": {
   "M01": {
    "status": "pass",
@@ -52,9 +52,9 @@
    "note": "Lead: SDK 36, AGP 8.10.1, backup rules, localeConfig, contracts v2, en/ko split, docs 03-05"
   },
   "M12": {
-   "status": "in_progress",
+   "status": "pass",
    "attempt": 2,
-   "note": "attempt 1 FAIL: design_audit preview literals (major) + 4 minors"
+   "note": "merged f9ee993"
   },
   "M13": {
    "status": "pass",
@@ -72,12 +72,12 @@
    "note": "58 core XCTests pass on WSL Swift 6.4.1; implementing Lead decisions Q1-Q7 before review"
   },
   "M16": {
-   "status": "pending",
-   "attempt": 0
+   "status": "in_progress",
+   "attempt": 1
   },
   "M17": {
-   "status": "pending",
-   "attempt": 0
+   "status": "in_progress",
+   "attempt": 1
   },
   "M18": {
    "status": "pending",
@@ -88,5 +88,5 @@
    "attempt": 0
   }
  },
- "updated": "2026-10-21T08:30:00+09:00"
+ "updated": "2026-10-21T09:00:00+09:00"
 }
