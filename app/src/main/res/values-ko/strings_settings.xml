@@ -1,27 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">설정</string>
-    <string name="settings_back">뒤로</string>
+    <string name="settings_off">꺼짐</string>
 
     <string name="settings_section_targets">감지 대상</string>
-    <string name="settings_youtube">YouTube Shorts</string>
+    <string name="settings_youtube">YouTube 쇼츠</string>
     <string name="settings_instagram">Instagram 릴스</string>
+    <string name="settings_tiktok">TikTok</string>
+    <string name="settings_tiktok_caption">앱 전체</string>
+
+    <string name="settings_section_free_time">자유 시간</string>
+    <string name="settings_free_time">하루 자유 시간</string>
+    <plurals name="settings_free_time_value">
+        <item quantity="other">%1$d분</item>
+    </plurals>
+    <plurals name="settings_free_time_caption">
+        <item quantity="other">매일 이 시간만큼은 짧은 안내만 보여 드리고 숏폼을 볼 수 있어요. 다 쓰면 평소처럼 경고와 사이렌이 시작돼요. 긴급 해제 후 %1$d분 동안은 자유 시간이 적용되지 않아요.</item>
+    </plurals>
 
     <string name="settings_section_warning">경고</string>
-    <string name="settings_vibration_count">진동 횟수</string>
-    <string name="settings_vibration_value">%1$d회</string>
+    <string name="settings_vibration_count">진동</string>
+    <plurals name="settings_vibration_value">
+        <item quantity="other">%1$d회</item>
+    </plurals>
     <string name="settings_warning_delay">사이렌까지 대기 시간</string>
-    <string name="settings_warning_delay_value">%1$d초</string>
+    <plurals name="settings_warning_delay_value">
+        <item quantity="other">%1$d초</item>
+    </plurals>
 
     <string name="settings_section_siren">사이렌</string>
-    <string name="settings_volume">사이렌 볼륨</string>
+    <string name="settings_volume">사이렌 음량</string>
     <string name="settings_volume_value">%1$d%%</string>
-    <string name="settings_stop_on_exit">Shorts를 나가면 사이렌 끄기</string>
+    <plurals name="settings_preview">
+        <item quantity="other">%1$d초 미리 듣기</item>
+    </plurals>
+    <string name="settings_preview_stop">정지</string>
+    <string name="settings_preview_caption">위 설정대로 사이렌과 진동을 울려요.</string>
+    <string name="settings_preview_unavailable">경고나 사이렌이 울리는 중에는 쓸 수 없어요.</string>
+    <string name="settings_stop_on_exit">숏폼을 나가면 사이렌 끄기</string>
     <string name="settings_stop_on_exit_caption">끄면 걸음을 채워야만 멈춰요</string>
 
     <string name="settings_section_unlock">해제</string>
     <string name="settings_unlock_steps">해제 걸음 수</string>
-    <string name="settings_unlock_steps_value">%1$d걸음</string>
+    <plurals name="settings_unlock_steps_value">
+        <item quantity="other">%1$d걸음</item>
+    </plurals>
 
     <string name="settings_section_sleep">취침 모드</string>
     <string name="settings_sleep_enabled">취침 모드 사용</string>
@@ -29,9 +52,22 @@
     <string name="settings_sleep_start">시작 시간</string>
     <string name="settings_sleep_end">종료 시간</string>
 
-    <string name="settings_section_emergency">긴급 해제 기록</string>
-    <string name="settings_emergency_today">오늘 %1$d / %2$d회</string>
+    <string name="settings_section_emergency">긴급 해제</string>
+    <plurals name="settings_emergency_today">
+        <item quantity="other">오늘 사용: %1$d / %2$d회</item>
+    </plurals>
+    <string name="settings_emergency_history">최근 30일</string>
     <string name="settings_emergency_empty">최근 30일간 긴급 해제 기록이 없어요</string>
+
+    <string name="settings_section_language">언어</string>
+    <string name="settings_language">앱 언어</string>
+    <string name="settings_language_current">한국어</string>
+    <string name="settings_language_system">시스템 기본값(%1$s)</string>
+
+    <string name="settings_section_about">정보</string>
+    <string name="settings_version">버전 %1$s</string>
+    <string name="settings_offline">인터넷 권한 없음 — 모든 데이터는 이 기기에만 저장돼요</string>
+    <string name="settings_rerun_onboarding">온보딩 다시 보기</string>
 
     <string name="settings_section_developer">개발자</string>
     <string name="settings_debug_dump">디버그 화면 구조 덤프</string>

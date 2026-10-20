@@ -2,13 +2,16 @@ package com.shortshunter.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,9 +25,12 @@ import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.home.HomeScreen
 import com.shortshunter.app.ui.onboarding.OnboardingScreen
 import com.shortshunter.app.ui.settings.SettingsScreen
+import com.shortshunter.app.ui.stats.StatsScreen
+import com.shortshunter.app.ui.theme.ShortsHunterTheme
 
 /**
- * Single activity. Navigation is local state: onboarding until [AppSettings.onboardingDone], then Home ⇄ Settings.
+ * Single activity, edge-to-edge, every screen inside [ShortsHunterTheme]. Navigation is local state: onboarding until
+ * [AppSettings.onboardingDone], then Home ⇄ Stats and Home ⇄ Settings; system / predictive back returns to Home.
  * [resumeTick] increments on every resume so screens re-read permission status after returning from system settings.
  */
 class MainActivity : ComponentActivity() {
@@ -32,11 +38,12 @@ class MainActivity : ComponentActivity() {
     private var resumeTick by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val repo = SettingsRepository.get(applicationContext)
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
+            ShortsHunterTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         val settingsFlow = remember(repo) { repo.settings }
                         val settings by settingsFlow.collectAsState(initial = null)
@@ -54,21 +61,31 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Home, Settings }
+private enum class Screen { Home, Stats, Settings }
 
 @Composable
 private fun AppNav(settings: AppSettings, resumeTick: Int) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     if (!settings.onboardingDone) {
+        // Setup always ends on Home, also when it was re-run from Settings.
+        LaunchedEffect(Unit) { screen = Screen.Home }
         OnboardingScreen(resumeTick = resumeTick, onDone = { screen = Screen.Home })
         return
     }
+    BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
     when (screen) {
         Screen.Home -> HomeScreen(
+            settings = settings,
             resumeTick = resumeTick,
+            onOpenStats = { screen = Screen.Stats },
             onOpenSettings = { screen = Screen.Settings },
+        )
+        Screen.Stats -> StatsScreen(resumeTick = resumeTick, onBack = { screen = Screen.Home })
+        Screen.Settings -> SettingsScreen(
+            settings = settings,
+            resumeTick = resumeTick,
+            onBack = { screen = Screen.Home },
             onRerunOnboarding = { screen = Screen.Home },
         )
-        Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Home })
     }
 }

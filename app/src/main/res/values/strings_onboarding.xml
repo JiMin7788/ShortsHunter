@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- PluralsCandidate is ignored where the word after %d is invariant in English (sec, left, used) or the value is never 1 (steps: 10..1000). -->
+<resources>
     <!-- Onboarding: common -->
     <string name="onb_next">Next</string>
     <string name="onb_prev">Back</string>
@@ -11,64 +10,44 @@
 
     <!-- Step 1: intro -->
     <string name="onb_intro_title">Welcome to ShortsHunter</string>
-    <string name="onb_intro_body">When you start watching YouTube Shorts or Instagram Reels, we\'ll give you a heads-up first with a vibration and a warning.\n\nKeep watching, and a loud, alarm-level siren goes off. It only stops after you walk a set number of steps (100 by default).\n\nThe siren is loud even in silent or vibrate mode, so be careful in quiet places. It stops right away if you\'re on a call or the screen turns off.</string>
+    <string name="onb_intro_body">When you start watching YouTube Shorts, Instagram Reels or TikTok, we\'ll give you a heads-up first with a vibration and a warning.\n\nKeep watching, and a loud, alarm-level siren goes off. It only stops after you walk a set number of steps (100 by default).\n\nThe siren is loud even in silent or vibrate mode, so be careful in quiet places. It stops right away if you\'re on a call or the screen turns off.</string>
 
     <!-- Step 2: accessibility prominent disclosure (keep aligned with docs/release/accessibility_declaration.md §4) -->
     <string name="onb_a11y_title">About accessibility access</string>
     <string name="onb_a11y_intro">ShortsHunter uses an Android accessibility service.</string>
-    <string name="onb_a11y_read">• What it reads: the screen structure of the YouTube and Instagram apps (the types and IDs of on-screen elements)</string>
-    <string name="onb_a11y_why">• Why: to detect Shorts and Reels on the screen you\'re viewing right now, so it can show a warning (vibration, warning pop-up, siren).</string>
+    <string name="onb_a11y_read">• What it reads: the screen structure of the YouTube and Instagram apps (the types and IDs of on-screen elements). For TikTok, only which app is open is used.</string>
+    <string name="onb_a11y_why">• Why: to detect Shorts and Reels on the screen you\'re viewing right now, or that TikTok is open, so it can show a warning (vibration, warning pop-up, siren).</string>
     <string name="onb_a11y_not_stored">• Not stored or sent: screen information is discarded right after the check and is never sent off your device. This app has no internet permission.</string>
     <string name="onb_a11y_no_actions">• No actions in other apps: it only reads the screen. It never taps or moves anything in other apps on your behalf.</string>
-    <string name="onb_a11y_other_apps">• The fact that you switched to another app is used only to know that you\'ve \"left Shorts\".</string>
+    <string name="onb_a11y_other_apps">• The fact that you switched to another app is used only to know that you\'ve \"left the short-form video\".</string>
     <string name="onb_a11y_consent_hint">Tapping the button below means you agree to the above and takes you to Accessibility settings. There, turn on \"ShortsHunter Detection\".\nIf you don\'t agree, you can\'t use detection. You can come back to this screen and agree at any time.</string>
     <string name="onb_a11y_debug_dump">The screen structure is written to a file on your device only if you turn on the developer option \"Debug screen-structure dump\" yourself. It\'s off by default.</string>
     <string name="onb_a11y_consent_button">Agree and open settings</string>
-    <string name="onb_a11y_status">Accessibility service: %1$s</string>
+    <string name="onb_a11y_status">Accessibility service</string>
     <string name="onb_a11y_need_enable">Turn on the accessibility service to continue.</string>
 
     <!-- Step 3: activity recognition -->
     <string name="onb_activity_title">Physical activity permission</string>
     <string name="onb_activity_body">To stop the siren, you have to walk a set number of steps. ShortsHunter counts them with your phone\'s step sensor, which needs the \"Physical activity\" permission.\n\nYour steps are never stored or sent anywhere.</string>
     <string name="onb_activity_button">Grant permission</string>
-    <string name="onb_activity_status">Physical activity permission: %1$s</string>
+    <string name="onb_activity_status">Physical activity permission</string>
     <string name="onb_activity_granted">Allowed</string>
     <string name="onb_activity_denied">Not allowed</string>
     <string name="onb_activity_open_app_settings">Allow in app settings</string>
-    <string name="onb_activity_skip_warning">Without this permission, steps can\'t be counted, so the siren stops right away, as if you\'d used an emergency unlock (it won\'t count toward your emergency unlocks). That makes the warnings far less effective.</string>
+    <string name="onb_activity_skip_warning">Without this permission, steps can\'t be counted, so the siren never starts — you only see a short hint instead (it won\'t count toward your emergency unlocks). That makes the warnings far less effective.</string>
     <string name="onb_activity_not_needed">On this Android version, steps can be counted without any extra permission.</string>
 
     <!-- Step 4: battery optimization -->
     <string name="onb_battery_title">Battery optimization exemption</string>
-    <string name="onb_battery_body">Some phones, like Samsung, force-close background services to save battery. If that happens, ShortsHunter may miss Shorts while you watch.\n\nIn battery optimization settings, set ShortsHunter to \"Don\'t optimize\" (or \"Unrestricted\").</string>
+    <string name="onb_battery_body">Some phones, like Samsung, force-close background services to save battery. If that happens, ShortsHunter may miss short-form videos while you watch.\n\nIn battery optimization settings, set ShortsHunter to \"Don\'t optimize\" (or \"Unrestricted\").</string>
     <string name="onb_battery_button">Open battery optimization settings</string>
-    <string name="onb_battery_status">Battery optimization exemption: %1$s</string>
+    <string name="onb_battery_status">Battery optimization exemption</string>
     <string name="onb_battery_exempt">Applied</string>
     <string name="onb_battery_not_exempt">Not applied</string>
     <string name="onb_battery_skip_note">You can set this up later from the home screen.</string>
 
     <!-- Step 5: done -->
     <string name="onb_done_title">You\'re all set!</string>
-    <string name="onb_done_body">From now on, ShortsHunter will let you know when you watch Shorts and Reels. You can change the vibration count, delay, siren volume, steps to unlock, and bedtime in Settings.</string>
+    <string name="onb_done_body">From now on, ShortsHunter will let you know when you watch Shorts, Reels or TikTok. In Settings, you can choose the apps, set daily free time, and change the vibration, wait time, siren volume, steps to unlock and bedtime. Your progress shows up in Stats.</string>
     <string name="onb_done_button">Get started</string>
-
-    <!-- Home -->
-    <string name="home_title">ShortsHunter</string>
-    <string name="home_status_header">Current status</string>
-    <string name="home_a11y_label">Accessibility service</string>
-    <string name="home_a11y_on">On — watching for Shorts and Reels</string>
-    <string name="home_a11y_off">Off — tap to open accessibility settings</string>
-    <string name="home_activity_label">Step permission (Physical activity)</string>
-    <string name="home_activity_on">Allowed</string>
-    <string name="home_activity_off">Not allowed — the siren stops right away. Tap to allow</string>
-    <string name="home_battery_label">Battery optimization exemption</string>
-    <string name="home_battery_on">Applied</string>
-    <string name="home_battery_off">Not applied — tap to open settings</string>
-    <string name="home_emergency_label">Emergency unlocks today</string>
-    <string name="home_emergency_value" tools:ignore="PluralsCandidate">%1$d of %2$d used</string>
-    <string name="home_siren_mode_label">Siren mode</string>
-    <string name="home_siren_mode_continue">Keeps ringing until you finish your steps, even if you leave Shorts</string>
-    <string name="home_siren_mode_stop">Siren stops when you leave Shorts</string>
-    <string name="home_open_settings">Settings</string>
-    <string name="home_rerun_onboarding">Run setup again</string>
 </resources>

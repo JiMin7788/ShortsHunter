@@ -1,11 +1,10 @@
 package com.shortshunter.app.ui.settings
 
-import android.app.TimePickerDialog
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
+import android.os.Build
+import androidx.annotation.PluralsRes
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,90 +12,76 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.shortshunter.app.BuildConfig
 import com.shortshunter.app.R
 import com.shortshunter.app.alert.AlertConfig
+import com.shortshunter.app.alert.AlertState
+import com.shortshunter.app.detect.ServiceStatus
+import com.shortshunter.app.effects.AlertPreview
 import com.shortshunter.app.settings.AppSettings
 import com.shortshunter.app.settings.EmergencyLog
 import com.shortshunter.app.settings.EmergencyLogRepository
 import com.shortshunter.app.settings.SettingsRepository
+import com.shortshunter.app.ui.Permissions
+import com.shortshunter.app.ui.components.AppTopBar
+import com.shortshunter.app.ui.components.IntSliderRow
+import com.shortshunter.app.ui.components.NavRow
+import com.shortshunter.app.ui.components.SectionHeader
+import com.shortshunter.app.ui.components.SwitchRow
+import com.shortshunter.app.ui.components.TimeRow
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
-private val ENTRY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+/** Free-time slider increment in minutes (D8). */
+private const val FREE_TIME_STEP = 5
 
 /**
- * Settings screen (M08). Edits every [AppSettings] field except `onboardingDone` through
- * [SettingsRepository.update] and shows the emergency-unlock log from [EmergencyLogRepository.entries].
- * The developer section (debug dump) is shown only in debug builds (D7).
+ * Settings (04 §8.4: exactly one control per [AppSettings] field except `onboardingDone`). Writes go through
+ * [SettingsRepository.update]; [settings] is the latest stored value. Also: alert preview (F7), emergency-unlock
+ * history from [EmergencyLogRepository.entries], app language (API 33+), About with "Run setup again", and the
+ * debug-dump switch in debug builds only (D7). [onRerunOnboarding] runs after `onboardingDone = false` is stored.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    settings: AppSettings,
+    resumeTick: Int,
+    onBack: () -> Unit,
+    onRerunOnboarding: () -> Unit,
+) {
     val context = LocalContext.current
-    val settingsRepo = remember { SettingsRepository.get(context) }
-    val logRepo = remember { EmergencyLogRepository.get(context) }
-    val settings by settingsRepo.settings.collectAsState(initial = AppSettings())
-    val entries by logRepo.entries.collectAsState()
     val scope = rememberCoroutineScope()
-    val edit: ((AppSettings) -> AppSettings) -> Unit = { transform ->
-        scope.launch { settingsRepo.update(transform) }
-    }
+    val settingsRepo = remember(context) { SettingsRepository.get(context) }
+    val edit: ((AppSettings) -> AppSettings) -> Unit = { transform -> scope.launch { settingsRepo.update(transform) } }
 
-    BackHandler(onBack = onBack)
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.settings_back),
-                        )
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
+    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.settings_title), onBack = onBack) }) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             // 1. Detection targets
             SectionHeader(stringResource(R.string.settings_section_targets))
@@ -110,15 +95,34 @@ fun SettingsScreen(onBack: () -> Unit) {
                 checked = settings.instagramEnabled,
                 onCheckedChange = { v -> edit { it.copy(instagramEnabled = v) } },
             )
+            SwitchRow(
+                label = stringResource(R.string.settings_tiktok),
+                caption = stringResource(R.string.settings_tiktok_caption),
+                checked = settings.tiktokEnabled,
+                onCheckedChange = { v -> edit { it.copy(tiktokEnabled = v) } },
+            )
 
-            // 2. Warning
+            // 2. Free time (D8)
+            SectionHeader(stringResource(R.string.settings_section_free_time))
+            IntSliderRow(
+                label = stringResource(R.string.settings_free_time),
+                value = settings.dailyAllowanceMin,
+                range = AppSettings.ALLOWANCE_RANGE,
+                step = FREE_TIME_STEP,
+                valueText = { offOr(it, R.plurals.settings_free_time_value) },
+                onCommit = { v -> edit { it.copy(dailyAllowanceMin = v) } },
+            )
+            val strictMinutes = (AlertConfig().strictWindowMs / 60_000L).toInt()
+            Caption(pluralStringResource(R.plurals.settings_free_time_caption, strictMinutes, strictMinutes))
+
+            // 3. Warning
             SectionHeader(stringResource(R.string.settings_section_warning))
             IntSliderRow(
                 label = stringResource(R.string.settings_vibration_count),
                 value = settings.vibrationCount,
                 range = AppSettings.VIBRATION_RANGE,
                 step = 1,
-                valueText = { stringResource(R.string.settings_vibration_value, it) },
+                valueText = { offOr(it, R.plurals.settings_vibration_value) },
                 onCommit = { v -> edit { it.copy(vibrationCount = v) } },
             )
             IntSliderRow(
@@ -126,22 +130,21 @@ fun SettingsScreen(onBack: () -> Unit) {
                 value = settings.warningDelaySec,
                 range = AppSettings.DELAY_RANGE,
                 step = 1,
-                valueText = { stringResource(R.string.settings_warning_delay_value, it) },
+                valueText = { pluralStringResource(R.plurals.settings_warning_delay_value, it, it) },
                 onCommit = { v -> edit { it.copy(warningDelaySec = v) } },
             )
 
-            // 3. Siren
+            // 4. Siren
             SectionHeader(stringResource(R.string.settings_section_siren))
-            val volumePercentRange = (AppSettings.VOLUME_RANGE.start * 100).roundToInt()..
-                (AppSettings.VOLUME_RANGE.endInclusive * 100).roundToInt()
             IntSliderRow(
                 label = stringResource(R.string.settings_volume),
-                value = (settings.sirenVolume * 100).roundToInt(),
-                range = volumePercentRange,
+                value = volumeToPercent(settings.sirenVolume),
+                range = volumePercentRange(),
                 step = 10,
                 valueText = { stringResource(R.string.settings_volume_value, it) },
-                onCommit = { v -> edit { it.copy(sirenVolume = v / 100f) } },
+                onCommit = { v -> edit { it.copy(sirenVolume = percentToVolume(v)) } },
             )
+            PreviewButton(settings)
             SwitchRow(
                 label = stringResource(R.string.settings_stop_on_exit),
                 caption = stringResource(R.string.settings_stop_on_exit_caption),
@@ -149,19 +152,19 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = { v -> edit { it.copy(stopSirenOnExit = v) } },
             )
 
-            // 4. Unlock
+            // 5. Unlock
             SectionHeader(stringResource(R.string.settings_section_unlock))
             IntSliderRow(
                 label = stringResource(R.string.settings_unlock_steps),
                 value = settings.unlockSteps,
                 range = AppSettings.STEPS_RANGE,
                 step = 10,
-                valueText = { stringResource(R.string.settings_unlock_steps_value, it) },
+                valueText = { pluralStringResource(R.plurals.settings_unlock_steps_value, it, it) },
                 onCommit = { v -> edit { it.copy(unlockSteps = v) } },
                 withStepper = true,
             )
 
-            // 5. Sleep mode
+            // 6. Sleep mode
             SectionHeader(stringResource(R.string.settings_section_sleep))
             SwitchRow(
                 label = stringResource(R.string.settings_sleep_enabled),
@@ -180,36 +183,41 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onPicked = { m -> edit { it.copy(sleepEndMinute = m) } },
             )
 
-            // 6. Emergency unlock log
-            SectionHeader(stringResource(R.string.settings_section_emergency))
-            val zone = ZoneId.systemDefault()
-            val nowMs = System.currentTimeMillis()
-            val recent = EmergencyLog.prune(entries, nowMs)
-            val usedToday = EmergencyLog.countOnDay(recent, nowMs, zone)
+            // 7. Emergency unlocks
+            EmergencySection(resumeTick)
+
+            // 8. Language (Android 13+ only: no per-app language below, 05 §1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) LanguageSection(resumeTick)
+
+            // 9. About
+            SectionHeader(stringResource(R.string.settings_section_about))
             Text(
-                text = stringResource(
-                    R.string.settings_emergency_today,
-                    usedToday,
-                    AlertConfig().emergencyDailyLimit,
-                ),
+                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            if (recent.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.settings_emergency_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                recent.sortedDescending().forEach { atMs ->
-                    Text(
-                        text = ENTRY_FORMAT.format(Instant.ofEpochMilli(atMs).atZone(zone)),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
+            Caption(stringResource(R.string.settings_offline))
+            // True while the onboardingDone=false write is in flight; prevents double submission.
+            var rerunning by remember { mutableStateOf(false) }
+            NavRow(
+                label = stringResource(R.string.settings_rerun_onboarding),
+                onClick = {
+                    if (!rerunning) {
+                        rerunning = true
+                        scope.launch {
+                            // Navigation follows onboardingDone from the settings Flow; this screen may leave
+                            // composition (and cancel the scope) once the write lands.
+                            try {
+                                settingsRepo.update { it.copy(onboardingDone = false) }
+                                onRerunOnboarding()
+                            } finally {
+                                rerunning = false
+                            }
+                        }
+                    }
+                },
+            )
 
-            // 7. Developer (debug builds only, D7)
+            // 10. Developer (debug builds only, D7)
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.settings_section_developer))
                 SwitchRow(
@@ -224,124 +232,109 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 }
 
+/**
+ * Alert preview (F7): plays the real siren + vibration for [AlertPreview.PREVIEW_MS] with the stored volume and
+ * vibration count; the label switches to "Stop" while playing. Stopped when the screen leaves composition and on
+ * `ON_STOP` (screen off, call, home: P4). Disabled, with a caption, while the service shows a warning or siren —
+ * a running preview is stopped then too.
+ */
 @Composable
-private fun SectionHeader(text: String) {
-    Spacer(Modifier.height(8.dp))
-    HorizontalDivider()
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp),
+private fun PreviewButton(settings: AppSettings) {
+    val context = LocalContext.current
+    val preview = remember(context) { AlertPreview(context) }
+    val playing by preview.isPlaying.collectAsState()
+    val alert by ServiceStatus.alert.collectAsState()
+    val alertActive = alert is AlertState.Warning || alert is AlertState.Siren
+
+    DisposableEffect(preview) { onDispose { preview.stop() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { preview.stop() }
+    LaunchedEffect(alertActive) { if (alertActive) preview.stop() }
+
+    val seconds = (AlertPreview.PREVIEW_MS / 1000).toInt()
+    Button(
+        onClick = {
+            if (playing) preview.stop() else preview.play(settings.sirenVolume, settings.vibrationCount)
+        },
+        enabled = !alertActive,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            if (playing) {
+                stringResource(R.string.settings_preview_stop)
+            } else {
+                pluralStringResource(R.plurals.settings_preview, seconds, seconds)
+            }
+        )
+    }
+    Caption(
+        stringResource(if (alertActive) R.string.settings_preview_unavailable else R.string.settings_preview_caption)
     )
 }
 
+/**
+ * Today's emergency unlocks `n / limit` and the last 30 days, newest first, in the locale's SHORT date-time style.
+ * Counts come from [EmergencyLogRepository.entries] (never the fail-closed `usedToday`), shown once the log is loaded.
+ */
 @Composable
-private fun SwitchRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    caption: String? = null,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-            if (caption != null) {
-                Text(
-                    text = caption,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+private fun EmergencySection(resumeTick: Int) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val repo = remember(context) { EmergencyLogRepository.get(context) }
+    val entries by repo.entries.collectAsState()
+    val loaded by repo.loaded.collectAsState()
+    val nowMs = remember(resumeTick, entries) { System.currentTimeMillis() }
+    val zone = ZoneId.systemDefault()
+
+    SectionHeader(stringResource(R.string.settings_section_emergency))
+    if (loaded) {
+        val recent = EmergencyLog.prune(entries, nowMs)
+        val usedToday = EmergencyLog.countOnDay(recent, nowMs, zone)
+        val limit = AlertConfig().emergencyDailyLimit
+        Text(
+            text = pluralStringResource(R.plurals.settings_emergency_today, usedToday, usedToday, limit),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (recent.isEmpty()) {
+            Caption(stringResource(R.string.settings_emergency_empty))
+        } else {
+            Text(
+                text = stringResource(R.string.settings_emergency_history),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            formatEmergencyEntries(recent, zone, locale).forEach { row ->
+                Text(text = row, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
 /**
- * Discrete slider over [range] in increments of [step]. The thumb moves locally while dragging;
- * the snapped value is written once via [onCommit] when the drag ends. With [withStepper], tick marks
- * are hidden (too dense) and −/+ buttons beside the value change it by [step] within [range].
+ * App language (05 §1): shows the language the app is displayed in (and "system default" when no app language is
+ * picked); opens the system per-app language screen. API 33+ only — the caller hides it below.
  */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
-private fun IntSliderRow(
-    label: String,
-    value: Int,
-    range: IntRange,
-    step: Int,
-    valueText: @Composable (Int) -> String,
-    onCommit: (Int) -> Unit,
-    withStepper: Boolean = false,
-) {
-    var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    val snapped = snap(position, range, step)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            if (withStepper) {
-                TextButton(
-                    onClick = { onCommit((snapped - step).coerceIn(range)) },
-                    enabled = snapped > range.first,
-                ) { Text(stringResource(R.string.settings_decrease)) }
-            }
-            Text(text = valueText(snapped), style = MaterialTheme.typography.bodyLarge)
-            if (withStepper) {
-                TextButton(
-                    onClick = { onCommit((snapped + step).coerceIn(range)) },
-                    enabled = snapped < range.last,
-                ) { Text(stringResource(R.string.settings_increase)) }
-            }
-        }
-        Slider(
-            value = position,
-            onValueChange = { position = it },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = ((range.last - range.first) / step - 1).coerceAtLeast(0),
-            onValueChangeFinished = { onCommit(snap(position, range, step)) },
-            colors = if (withStepper) {
-                SliderDefaults.colors(
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent,
-                )
-            } else {
-                SliderDefaults.colors()
-            },
-        )
-    }
+private fun LanguageSection(resumeTick: Int) {
+    val context = LocalContext.current
+    val followsSystem = remember(resumeTick) { Permissions.appLocale(context) == null }
+    val current = stringResource(R.string.settings_language_current)
+    SectionHeader(stringResource(R.string.settings_section_language))
+    NavRow(
+        label = stringResource(R.string.settings_language),
+        value = if (followsSystem) stringResource(R.string.settings_language_system, current) else current,
+        onClick = { Permissions.open(context, Permissions.appLocaleSettingsIntent(context.packageName)) },
+    )
 }
 
-private fun snap(position: Float, range: IntRange, step: Int): Int =
-    (((position - range.first) / step).roundToInt() * step + range.first).coerceIn(range)
-
-/** Row showing `HH:mm`; tapping opens a 24h [TimePickerDialog]. */
+/** "Off" at 0 (04 §8.4 value labels), otherwise the [pluralsRes] quantity string for [value]. */
 @Composable
-private fun TimeRow(label: String, minuteOfDay: Int, onPicked: (Int) -> Unit) {
-    val context = LocalContext.current
-    val hour = minuteOfDay / 60
-    val minute = minuteOfDay % 60
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                TimePickerDialog(
-                    context,
-                    { _, h, m -> onPicked(h * 60 + m) },
-                    hour,
-                    minute,
-                    true,
-                ).show()
-            }
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(
-            text = stringResource(R.string.settings_time_format, hour, minute),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+private fun offOr(value: Int, @PluralsRes pluralsRes: Int): String =
+    if (value == 0) stringResource(R.string.settings_off) else pluralStringResource(pluralsRes, value, value)
+
+/** 04 §3 caption: `bodySmall` in `onSurfaceVariant`. */
+@Composable
+private fun Caption(text: String) {
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
