@@ -68,6 +68,17 @@ class StatsTracker(private val zone: () -> ZoneId = { ZoneId.systemDefault() }) 
     }
 
     /**
+     * Watch-time checkpoint (M16 L3, called every 60 s while Shorts is visible): closes the open visible period at
+     * [nowMs] (split at local midnight like [flush]) and reopens it at [nowMs], so a process death loses at most the
+     * time since the last checkpoint. No-op (empty) if no period is open.
+     */
+    fun checkpoint(nowMs: Long): List<StatsDelta> {
+        val since = visibleSinceMs ?: return emptyList()
+        visibleSinceMs = nowMs
+        return split(since, nowMs, zone())
+    }
+
+    /**
      * Siren entered: from any other state, or a new siren started in the same transition that walked off the
      * previous one (D3 re-detect in strict mode or with `warningDelayMs = 0` goes Siren → Siren). A Step can only
      * lower the remaining count, so a count that did not go down is a new siren.

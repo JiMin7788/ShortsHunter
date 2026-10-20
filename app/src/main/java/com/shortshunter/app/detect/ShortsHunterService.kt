@@ -80,7 +80,20 @@ class ShortsHunterService : AccessibilityService() {
 
     private val classifyRunnable = Runnable {
         classifyPending = false
-        classifyActiveWindow()
+        classifyActiveWindow(immediate = false)
+    }
+
+    /**
+     * Lead decision L3: while Shorts is visible, records the open watch period every [CHECKPOINT_MS] so a process
+     * death loses at most that much watch time (and free time). Started/stopped in [emit]; stopped on screen off and
+     * teardown.
+     */
+    private val checkpointRunnable = object : Runnable {
+        override fun run() {
+            val t = tracker ?: return
+            stats?.add(t.checkpoint(System.currentTimeMillis()))
+            main.postDelayed(this, CHECKPOINT_MS)
+        }
     }
 
     override fun onServiceConnected() {
@@ -143,6 +156,7 @@ class ShortsHunterService : AccessibilityService() {
             context = this,
             onScreenOff = {
                 main.removeCallbacks(classifyRunnable)
+                main.removeCallbacks(checkpointRunnable) // ScreenOff closes the watch period
                 classifyPending = false
                 goneCheckPending = false
                 lastVisible = false
@@ -162,8 +176,11 @@ class ShortsHunterService : AccessibilityService() {
         // §6.1 / §6.4 via GoneFilter (M16 §3): non-target (or toggled-off) package; only its window changes matter.
         if (pkg !in settings.enabledPackages()) {
             if (!isWindowChange) return
-            val decision = GoneFilter.onForeignWindowChange(
-                pkg, event.className?.toString(), packageName, MAIN_ACTIVITY, currentImePackage(),
+            val decision = GoneFilter.forVisibility( // L2: no RECHECK while Shorts is not visible
+                GoneFilter.onForeignWindowChange(
+                    pkg, event.className?.toString(), packageName, MAIN_ACTIVITY, currentImePackage(),
+                ),
+                lastVisible,
             )
             goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending)
             when (decision) {
@@ -176,7 +193,7 @@ class ShortsHunterService : AccessibilityService() {
                 // Maybe only a floating window over Shorts: check the active window now (leaving right before the
                 // warning deadline must not turn into a siren) and again after the throttle (root not switched yet).
                 ForeignWindowDecision.RECHECK -> {
-                    classifyActiveWindow()
+                    classifyActiveWindow(immediate = true)
                     scheduleClassify()
                 }
             }
@@ -194,7 +211,8 @@ class ShortsHunterService : AccessibilityService() {
         main.postDelayed(classifyRunnable, THROTTLE_MS)
     }
 
-    private fun classifyActiveWindow() {
+    /** [immediate]: the unthrottled RECHECK classification (L1: it clears `goneCheckPending` only on Gone). */
+    private fun classifyActiveWindow(immediate: Boolean) {
         if (controller == null) return
         val root = rootInActiveWindow
         try {
@@ -204,7 +222,7 @@ class ShortsHunterService : AccessibilityService() {
             val decision = GoneFilter.onActiveRoot(
                 root?.packageName?.toString(), s.enabledPackages(), packageName, currentImePackage(), goneCheckPending,
             )
-            goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending) // only Keep leaves it pending
+            goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending, immediate)
             when (decision) {
                 RootDecision.Keep -> Unit
                 RootDecision.Gone -> emit(false)
@@ -236,10 +254,12 @@ class ShortsHunterService : AccessibilityService() {
         return ComponentName.unflattenFromString(id)?.packageName
     }
 
-    /** §6.3: forward only changes of the classifier boolean. */
+    /** §6.3: forward only changes of the classifier boolean; the watch checkpoint (L3) runs while it is true. */
     private fun emit(visible: Boolean) {
         if (visible == lastVisible) return
         lastVisible = visible
+        main.removeCallbacks(checkpointRunnable)
+        if (visible) main.postDelayed(checkpointRunnable, CHECKPOINT_MS)
         controller?.dispatch(if (visible) AlertEvent.ShortsVisible else AlertEvent.ShortsGone)
     }
 
@@ -262,6 +282,7 @@ class ShortsHunterService : AccessibilityService() {
         if (tornDown) return
         tornDown = true
         main.removeCallbacks(classifyRunnable)
+        main.removeCallbacks(checkpointRunnable) // the teardown flush below records the open period
         classifyPending = false
         goneCheckPending = false
         try {
@@ -306,5 +327,7 @@ class ShortsHunterService : AccessibilityService() {
         const val TAG = "ShortsHunterService"
         const val MAIN_ACTIVITY = "com.shortshunter.app.MainActivity"
         const val THROTTLE_MS = 300L
+        /** L3: watch-time checkpoint interval while Shorts is visible. */
+        const val CHECKPOINT_MS = 60_000L
     }
 }

@@ -73,6 +73,14 @@ object GoneFilter {
     }
 
     /**
+     * Lead decision L2: while Shorts is not visible ([shortsVisible] = last emitted result) a RECHECK can change
+     * nothing (there is no warning to cancel and the target's own events already classify), so it becomes IGNORE: no
+     * flag, no immediate check, no follow-up. Other decisions are returned unchanged.
+     */
+    fun forVisibility(decision: ForeignWindowDecision, shortsVisible: Boolean): ForeignWindowDecision =
+        if (decision == ForeignWindowDecision.RECHECK && !shortsVisible) ForeignWindowDecision.IGNORE else decision
+
+    /**
      * `goneCheckPending` after a foreign window change decided [decision]: RECHECK sets it (the service then classifies
      * at once and schedules the throttled follow-up), GONE_NOW clears it (pending work is cancelled), IGNORE keeps it.
      */
@@ -83,9 +91,11 @@ object GoneFilter {
     }
 
     /**
-     * `goneCheckPending` after a classification decided [decision]: Gone or Classify answer the re-check and clear
-     * it; Keep (system UI, own package or keyboard in front: no information) leaves it for the follow-up.
+     * `goneCheckPending` after a classification decided [decision] (Lead decision L1). The [immediate] RECHECK
+     * classification clears it only on Gone: a Classify may still see the old window, so the 300 ms follow-up must
+     * still be able to turn a null root into Gone. The throttled follow-up (any throttled classification) always
+     * answers the re-check and clears it.
      */
-    fun pendingAfter(decision: RootDecision, goneCheckPending: Boolean): Boolean =
-        goneCheckPending && decision == RootDecision.Keep
+    fun pendingAfter(decision: RootDecision, goneCheckPending: Boolean, immediate: Boolean): Boolean =
+        immediate && goneCheckPending && decision != RootDecision.Gone
 }

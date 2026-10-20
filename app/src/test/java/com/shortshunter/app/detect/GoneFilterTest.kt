@@ -143,7 +143,23 @@ class GoneFilterTest {
         assertEquals(RootDecision.Gone, root(launcher, pending = true))
     }
 
-    // ---- pendingAfter (Lead decision Q1: immediate re-check + throttled follow-up) ----
+    // ---- forVisibility (Lead decision L2) ----
+
+    @Test
+    fun forVisibility_recheckOnlyWhileShortsVisible_otherDecisionsUnchanged() {
+        assertEquals(ForeignWindowDecision.IGNORE, GoneFilter.forVisibility(ForeignWindowDecision.RECHECK, false))
+        assertEquals(ForeignWindowDecision.RECHECK, GoneFilter.forVisibility(ForeignWindowDecision.RECHECK, true))
+        for (visible in listOf(true, false)) {
+            val goneNow = GoneFilter.forVisibility(ForeignWindowDecision.GONE_NOW, visible)
+            assertEquals(ForeignWindowDecision.GONE_NOW, goneNow)
+            assertEquals(ForeignWindowDecision.IGNORE, GoneFilter.forVisibility(ForeignWindowDecision.IGNORE, visible))
+        }
+        // Not visible: the gated decision sets no flag, so no immediate check and no follow-up are needed.
+        val gated = GoneFilter.forVisibility(foreign(launcher, "com.android.launcher3.Launcher"), false)
+        assertEquals(false, GoneFilter.pendingAfter(gated, false))
+    }
+
+    // ---- pendingAfter (Lead decisions Q1 + L1: immediate re-check + throttled follow-up) ----
 
     @Test
     fun pendingAfterForeign_recheckSets_goneNowClears_ignoreKeeps() {
@@ -155,24 +171,33 @@ class GoneFilterTest {
     }
 
     @Test
-    fun pendingAfterRoot_onlyKeepLeavesItPending() {
+    fun pendingAfterRoot_immediate_clearsOnlyOnGone() {
         for (pending in listOf(true, false)) {
-            assertEquals(pending, GoneFilter.pendingAfter(RootDecision.Keep, pending))
-            assertEquals(false, GoneFilter.pendingAfter(RootDecision.Gone, pending))
-            assertEquals(false, GoneFilter.pendingAfter(RootDecision.Classify(youtube), pending))
+            assertEquals(pending, GoneFilter.pendingAfter(RootDecision.Keep, pending, immediate = true))
+            assertEquals(pending, GoneFilter.pendingAfter(RootDecision.Classify(youtube), pending, immediate = true))
+            assertEquals(false, GoneFilter.pendingAfter(RootDecision.Gone, pending, immediate = true))
+        }
+    }
+
+    @Test
+    fun pendingAfterRoot_followUp_alwaysClears() {
+        for (pending in listOf(true, false)) {
+            for (d in listOf(RootDecision.Keep, RootDecision.Gone, RootDecision.Classify(youtube))) {
+                assertEquals(false, GoneFilter.pendingAfter(d, pending, immediate = false))
+            }
         }
     }
 
     /**
-     * The service's sequence for one RECHECK: flag set, immediate classification, then the throttled follow-up.
-     * Returns both decisions and the flag left afterwards.
+     * The service's sequence for one RECHECK while Shorts is visible: flag set, immediate classification, then the
+     * throttled follow-up. Returns both decisions and the flag left afterwards.
      */
     private fun recheckSequence(immediateRoot: String?, followUpRoot: String?): Pair<List<RootDecision>, Boolean> {
-        var pending = GoneFilter.pendingAfter(ForeignWindowDecision.RECHECK, false)
+        var pending = GoneFilter.pendingAfter(GoneFilter.forVisibility(ForeignWindowDecision.RECHECK, true), false)
         val out = ArrayList<RootDecision>()
-        for (rootPkg in listOf(immediateRoot, followUpRoot)) {
+        for ((rootPkg, immediate) in listOf(immediateRoot to true, followUpRoot to false)) {
             val d = root(rootPkg, pending)
-            pending = GoneFilter.pendingAfter(d, pending)
+            pending = GoneFilter.pendingAfter(d, pending, immediate)
             out += d
         }
         return out to pending
@@ -185,10 +210,13 @@ class GoneFilterTest {
     }
 
     @Test
-    fun recheck_keepAtTheImmediateCheck_leavesItPendingForTheFollowUp() {
-        // System UI in front for a moment: Keep, still pending -> the follow-up's null root means Gone.
-        assertEquals(listOf(RootDecision.Keep, RootDecision.Gone) to false, recheckSequence(GoneFilter.SYSTEM_UI, null))
-        // Root not switched yet at the immediate check (still the target): classified; follow-up sees the launcher.
+    fun recheck_immediateSeesOldTargetRoot_flagKept_followUpNullRoot_isGone() {
+        // L1: the window had not switched yet, so the immediate check classifies the old target and keeps the flag...
+        val afterImmediate = GoneFilter.pendingAfter(root(youtube, pending = true), true, immediate = true)
+        assertEquals(true, afterImmediate)
+        // ...and a transient null root on the follow-up means Gone (lenient; also for a chat head with a null root).
+        assertEquals(listOf(RootDecision.Classify(youtube), RootDecision.Gone) to false, recheckSequence(youtube, null))
+        // Old target root at the immediate check, the new app on the follow-up: Gone as well.
         assertEquals(
             listOf(RootDecision.Classify(youtube), RootDecision.Gone) to false,
             recheckSequence(youtube, launcher),
@@ -196,15 +224,17 @@ class GoneFilterTest {
     }
 
     @Test
-    fun recheck_chatHeadOverShorts_classifiedNow_laterNullRootIsNotGone() {
-        // Classify answers the re-check, so a null root in the follow-up no longer counts as "left Shorts".
-        assertEquals(listOf(RootDecision.Classify(youtube), RootDecision.Keep) to false, recheckSequence(youtube, null))
+    fun recheck_immediateKeep_followUpNullRoot_isGone() {
+        assertEquals(listOf(RootDecision.Keep, RootDecision.Gone) to false, recheckSequence(GoneFilter.SYSTEM_UI, null))
     }
 
     @Test
-    fun recheck_keepTwice_staysPendingUntilGoneOrClassify() {
-        val (decisions, pending) = recheckSequence(ime, GoneFilter.SYSTEM_UI)
-        assertEquals(listOf(RootDecision.Keep, RootDecision.Keep), decisions)
-        assertEquals(true, pending)
+    fun recheck_chatHeadOverShorts_targetStillInFront_isNotGone_followUpClearsTheFlag() {
+        assertEquals(
+            listOf(RootDecision.Classify(youtube), RootDecision.Classify(youtube)) to false,
+            recheckSequence(youtube, youtube),
+        )
+        // The follow-up answers the re-check even with Keep: no stale flag for a later null root.
+        assertEquals(listOf(RootDecision.Keep, RootDecision.Keep) to false, recheckSequence(ime, GoneFilter.SYSTEM_UI))
     }
 }
