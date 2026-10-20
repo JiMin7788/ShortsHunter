@@ -2,6 +2,7 @@ package com.shortshunter.app.settings
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -15,9 +16,16 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+// A corrupt file is replaced with empty preferences (= defaults) instead of failing every read and write forever.
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
-/** Persists [AppSettings] in DataStore Preferences (file `settings`), one key per field. */
+/**
+ * Persists [AppSettings] in DataStore Preferences (file `settings`), one key per field.
+ * A corrupt file is reset to defaults.
+ */
 class SettingsRepository private constructor(context: Context) {
 
     private val store: DataStore<Preferences> = context.settingsStore

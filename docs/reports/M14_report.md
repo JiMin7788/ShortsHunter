@@ -75,3 +75,11 @@ Branch: `wave5/M14` · Goals served: G1 (F3 TikTok, F4 free time, F6 vibration o
 
 ## contract_change_request
 - none
+
+## Follow-up (M13 review)
+- `SettingsRepository` and `EmergencyLogRepository`: their `preferencesDataStore` delegates now set `corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }`. A corrupt file is reset (settings go back to defaults, the emergency log becomes empty) instead of every read and write failing for the rest of the install. The trade-off is that a corrupt emergency log loses its history, so today's 3/day count restarts. This is accepted because the alternative was a log that could never be written again.
+- `EmergencyLogRepository.record()`: after a successful `edit`, memory is re-synced as `EmergencyLog.merge(onDisk, memory, atMs)`. A failed initial read therefore no longer leaves memory without the stored history for the whole process, which matters for the fail-closed limit. If the write fails, memory keeps the new entry as before.
+- New pure helper `EmergencyLog.merge(stored, memory, nowMs)` (union, dedupe, prune, sort). The initial load uses it too.
+- Tests: `EmergencyLogTest.mergeUnionsDedupesSortsAndPrunes` and `resyncAfterFailedInitialReadRestoresStoredHistory` (memory 1 → re-synced 3 → count 3).
+- Runtime-only: replacing a corrupt file and the re-sync timing need a real DataStore file on a device. Both are covered by the existing TODO rows for M14 `SettingsRepository` and `EmergencyLogRepository`.
+- Verify after `git merge main`: `== unit tests: 135/135 passed, 0 failures, 0 errors, 0 skipped`, `== lint: 0 errors, 6 warnings`, `== kotlin warnings: 0`, `BUILD SUCCESSFUL`.
