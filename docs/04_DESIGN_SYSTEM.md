@@ -34,6 +34,11 @@ iOS mirrors the same hex values in `ios/.../Theme.swift`.
 | surfaceVariant / onSurfaceVariant | `#E3E1EC` / `#46464F` | `#46464F` / `#C7C5D0` |
 | surfaceContainer (cards) | `#EFEDF4` | `#1F1F25` |
 | outline / outlineVariant | `#767680` / `#C7C5D0` | `#90909A` / `#46464F` |
+| surfaceContainerLowest / Low | `#FFFFFF` / `#F5F2FA` | `#0D0E13` / `#1B1B21` |
+| surfaceContainerHigh / Highest (dialogs, menus) | `#EAE7EF` / `#E4E1E9` | `#2A292F` / `#34343A` |
+| surfaceBright / surfaceDim | `#FBF8FF` / `#DBD9E0` | `#39393F` / `#121318` |
+| inverseSurface / inverseOnSurface (snackbars) | `#303036` / `#F2EFF7` | `#E4E1E9` / `#303036` |
+| inversePrimary / surfaceTint / scrim | `#BAC3FF` / `#3F51B5` / `#000000` | `#3F51B5` / `#BAC3FF` / `#000000` |
 
 Alert palette (overlay, identical in light and dark because it is drawn over other apps; text is always white):
 
@@ -44,6 +49,8 @@ Alert palette (overlay, identical in light and dark because it is drawn over oth
 | `alertSleep` | `#1A237E` | Sleep-window card |
 | `alertInfo` | `#00695C` | Free-time (allowance) info card |
 | `alertHint` | `#424242` | Steps-unavailable hint card |
+
+Every Material 3 color role is set in both schemes (none may fall back to the baseline purple).
 
 Usage rules: status OK → `surfaceContainer` card + `secondary` check icon; status problem → `errorContainer`;
 protection active hero → `primaryContainer`; protection off hero → `errorContainer`; stats "good" numbers →
@@ -79,6 +86,9 @@ Material 3 default type scale on the system font (no bundled or downloaded fonts
 | `StatusCard(label, value, ok, onClick?)` | Permission / setup item with check or warning icon |
 | `StatTile(value, label, positive?)` | One number + label (stats grid) |
 | `WeeklyBarChart(values, labels, highlightLast, contentDescription)` | 7-day bars, Canvas, accessible description |
+
+`@Preview` functions follow the same rules as screens: sample text comes from string resources (no literals), so
+`design_audit.sh` has no exceptions.
 
 Icons: `material-icons-core` only (no extended icon artifact). Emoji are allowed only in the overlay siren title
 and the streak tile (🔥), as in the existing copy.

@@ -29,14 +29,14 @@ Order (04 §1.4 status first):
 3. "Today" (`StatTile` grid): watch time (`formatDuration`), Shorts sessions, resisted (positive), sirens, steps
    walked; free time left today (only when `dailyAllowanceMin > 0`; `max(0, allowance − StatsRepository.today().watchMs)`
    — exact here because opening ShortsHunter closes the watch period, arch §6.4); emergency unlocks today `n / 3` from `EmergencyLogRepository.entries`.
-4. Streak tile: "🔥 N-day streak" (positive) using `StatsMath.currentStreak`.
+4. Streak tile: "🔥 N-day streak" (positive) using `StatsMath.currentStreak(days, today, firstEpochDay, lastUncleanEpochDay)`.
 5. `NavRow`s / buttons: Stats, Settings.
 Remove the MVP "siren mode" and "run setup again" items from Home (they live in Settings: one place per setting, G2).
 
 ## 3. Stats (new)
 `AppTopBar`. 7-day `WeeklyBarChart` of watch minutes (labels = localized narrow weekday, last bar = today), with an
 accessible description ("Watch time, last 7 days: …"). Totals for the 7 days (`StatTile`): watch time, sessions,
-resisted, sirens, steps walked, emergency unlocks. Streak: current + best (`StatsMath.bestStreak`). Empty state
+resisted, sirens, steps walked, emergency unlocks. Streak: current + best (`StatsMath.bestStreak(days, today, firstEpochDay, lastUncleanEpochDay, bestStreakEver)` — M13 attempt 1b signature). Empty state
 text when there is no data yet. Data from `StatsRepository.days` / `firstEpochDay` (`collectAsState`).
 
 ## 4. Settings
@@ -45,7 +45,7 @@ Sections in this order, all with M12 components:
 2. Free time: `IntSliderRow` 0-120 step 5, value "Off" at 0, caption explaining it (D8).
 3. Warning: vibration 0-10 ("Off" at 0), wait seconds 0-30.
 4. Siren: volume; **Preview** button (plays `AlertPreview` 3 s with the current volume + vibration count; label
-   switches to "Stop" while playing; stopped on leaving the screen via `DisposableEffect`; disabled with a caption
+   switches to "Stop" while playing; stopped on leaving the screen via `DisposableEffect` **and** on Lifecycle `ON_STOP` (screen off / call / home — P4); disabled with a caption
    while `ServiceStatus.alert` is `Warning` or `Siren`); stop-on-exit switch.
 5. Unlock: steps to unlock.
 6. Sleep mode: switch + start/end `TimeRow`.

@@ -26,6 +26,13 @@ object EmergencyLog {
         return entries.filter { it >= cutoff }.sorted()
     }
 
+    /**
+     * Union of [stored] (disk) and [memory] entries: deduplicated, [prune]d relative to [nowMs], sorted ascending.
+     * Used for the initial load and to re-sync memory after every successful write.
+     */
+    fun merge(stored: List<Long>, memory: List<Long>, nowMs: Long): List<Long> =
+        prune((stored + memory).distinct(), nowMs)
+
     /** Comma-separated encoding. */
     fun encode(entries: List<Long>): String = entries.joinToString(",")
 

@@ -1,0 +1,2 @@
+CLAUDE_CODE_TODO.md merge=union
+.agent-state/history.jsonl merge=union
