@@ -171,7 +171,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリーンタイムが選んだ%lld件を見張っています"
+            "value" : "選んだ%lld件をスクリーンタイムで見張っています"
           }
         },
         "zh-Hans" : {
@@ -807,7 +807,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择你常看短视频的应用，比如 YouTube、Instagram 和 TikTok（抖音）。自由时间和屏蔽对所选应用合并计算。"
+            "value" : "选择你常看短视频的应用，比如 YouTube、Instagram 和 TikTok（抖音）。自由时间和屏蔽会统一作用于所选的全部应用。"
           }
         },
         "zh-Hant" : {
@@ -1816,7 +1816,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 受け取る情報：選んだアプリの匿名トークンと、1日の時間に達したという通知だけです。アプリ名や動画、画面の内容は一切見えません。"
+            "value" : "• 受け取る情報：選んだアプリの匿名トークンと、1日の利用時間が終わったという合図だけです。アプリ名や動画、画面の内容は一切見えません。"
           }
         },
         "zh-Hans" : {
@@ -3578,7 +3578,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイレンも緊急解除もない日が続いた日数"
+            "value" : "サイレンも緊急解除もなかった日の連続記録"
           }
         },
         "zh-Hans" : {

@@ -37,10 +37,10 @@
     <string name="onb_activity_not_needed">この Android バージョンでは、追加の権限なしで歩数を数えられます。</string>
 
     <!-- Step 4: battery optimization -->
-    <string name="onb_battery_title">電池の最適化の除外</string>
+    <string name="onb_battery_title">電池の最適化から除外</string>
     <string name="onb_battery_body">Samsung など一部のスマートフォンは、電池を節約するためにバックグラウンドのサービスを強制終了します。そうなると、ショート動画を見ていても ShortsHunter が検出できないことがあります。\n\n電池の最適化の設定で、ShortsHunter を「最適化しない」（または「制限なし」）に設定してください。</string>
     <string name="onb_battery_button">電池の最適化の設定を開く</string>
-    <string name="onb_battery_status">電池の最適化の除外</string>
+    <string name="onb_battery_status">電池の最適化から除外</string>
     <string name="onb_battery_exempt">設定済み</string>
     <string name="onb_battery_not_exempt">未設定</string>
     <string name="onb_battery_skip_note">あとでアプリのホーム画面から設定することもできます。</string>

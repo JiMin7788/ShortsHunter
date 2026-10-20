@@ -43,10 +43,10 @@ Screen Time API (Family Controls, Device Activity, Managed Settings).
 
 | Information | Purpose | Stored? | Sent off the device? |
 |---|---|---|---|
-| The apps you pick in Apple's app picker | Which apps get daily free time and the shield (siren card) | Yes, as opaque tokens from Apple in the app's shared on-device container. The app cannot see the app names, and cannot see what you watch or do inside those apps. | No |
+| The apps (or categories / websites) you pick in Apple's picker | Which apps get daily free time and the shield (siren card) | Yes, as opaque tokens from Apple in the app's shared on-device container. The app cannot see their names, and cannot see what you watch or do inside them. | No |
 | Screen Time threshold events (iOS tells the app when your daily free time on the picked apps is about to run out and when it has run out) | Warning notification, shield, siren | Only the current lock state | No |
 | Step count (Motion & Fitness, pedometer) while the walking screen is open | Count the steps that lift the shield | Only the steps walked, added to today's statistics, and the progress of the current walk | No |
-| Settings, emergency-unlock log, daily statistics (same counters as on Android) | Same as on Android | Yes, on the device; emergency log 30 days, statistics 90 days | No |
+| Settings, emergency-unlock log, daily statistics (for each local date: limits reached, times resisted, sirens, steps walked, emergency unlocks — no watch time) and three streak numbers (first day, last day with a siren or emergency unlock, best streak) | Behave as configured; 3-per-day limit and strict mode; Stats screen and streaks | Yes, on the device; emergency log 30 days, statistics 90 days | No |
 
 - Notifications (warning, siren, bedtime) are scheduled locally on the device. There are no push notifications.
 - Apple's Screen Time framework processes your app usage on the device under Apple's own privacy terms; ShortsHunter

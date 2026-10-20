@@ -32,7 +32,7 @@
     <plurals name="home_streak_value">
         <item quantity="other">🔥 連続記録%1$d日</item>
     </plurals>
-    <string name="home_streak_label">サイレンも緊急解除もない日が続いた日数</string>
+    <string name="home_streak_label">サイレンも緊急解除もなかった日の連続記録</string>
 
     <!-- Navigation -->
     <string name="home_nav_stats">統計</string>

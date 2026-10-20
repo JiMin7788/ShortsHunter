@@ -1,7 +1,37 @@
-# M18 Agent Report — attempt 1 (+ 1b follow-up)
+# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors)
 
 Branch: `wave7/M18` · Goals served: G3 (localization 100 %, glossary), G7 (release docs v1 in 5 languages),
 G2 (copy consistency: in-app disclosure = declaration, store copy = app behavior)
+
+## Review minors (verdict attempt 1: PASS with 14 minors, all fixed)
+| # | Fix |
+|---|---|
+| 1 | ko policy: "차단를 풀기" → "차단을 풀기" (no other particle slip from the 1b term swap: the rest are 차단되고 / 차단이 / 차단돼요) |
+| 2 | All 5 policies, iOS table. Picker row: "the apps (or categories / websites) you pick". Statistics row: the iOS counters (limits reached, times resisted, sirens, steps walked, emergency unlocks — **no watch time**), the three streak numbers (`StatsHistory.trackingSince`, `lastBadDay`, `bestFinishedStreak`) and the actual purposes. This replaces "same counters as on Android" |
+| 3 | App Store "Good to know" in 5 locales: added the loud-siren line (walking screen, even in silent mode, careful in quiet places), with the reviewer's wording |
+| 4 | zh-Hans Play copy: "试听：先体验 3 秒的警报和振动"; "支持 TikTok（抖音）：TikTok、TikTok Lite 整个应用都算作短视频" (no stacked parentheses) |
+| 5 | `onb_done_body`: zh-Hans "你的记录会显示在统计中。", zh-Hant "你的紀錄會顯示在統計中。" |
+| 6 | `onb_a11y_consent_hint` zh-Hans: "请在该页面中开启“ShortsHunter 检测”。" → `accessibility_declaration.md` §4.4 regenerated (85/85 verbatim) |
+| 7 | iOS zh-Hans `onb_apps_body`: "自由时间和屏蔽会统一作用于所选的全部应用。" |
+| 8 | zh-Hans policy: "为所选应用启用每日自由时间和屏蔽" |
+| 9 | ja streak label, Android `home_streak_label` + iOS `stats_streak_caption`: "サイレンも緊急解除もなかった日の連続記録" (glossary 連続記録) |
+| 10 | ja `onb_battery_title` + `onb_battery_status`: "電池の最適化から除外" |
+| 11 | iOS ja `home_hero_on_body`: "選んだ%lld件をスクリーンタイムで見張っています" |
+| 12 | iOS ja `onb_screentime_tokens`: "…と、1日の利用時間が終わったという合図だけです。" |
+| 13 | zh-Hant App Store description (§2.5): half-width space around "App" throughout ("短影音 App", "本 App", "選擇 App"); script check: 0 tight CJK–App pairs left |
+| 14 | Report tables (glossary counts incl. the iOS column, store-listing lengths) regenerated from the current `check_release_docs.py` output |
+
+Verify after the minors:
+```
+== l10n: 153 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings
+== unit tests: 286/286 passed, 0 failures, 0 errors, 0 skipped
+== lint: 0 errors, 7 warnings
+== kotlin warnings: 0
+BUILD SUCCESSFUL in 4s
+disclosure: 85 strings compared (5 locales), 0 mismatches
+== release docs check: 0 findings
+iOS catalog validation: OK   (JSON, 114 + 2 keys x 5 locales, all translated, placeholders = en, en/ko unchanged)
+```
 
 ## Follow-up (attempt 1b, Lead re-assignments after `main` was merged: iOS app + "iOS (Mac required)")
 
@@ -151,37 +181,38 @@ Q3 accepted by the Lead (no trademarks in App Store keywords).
 | `values-b+zh+Hans` | 133 | 20 (20: other) | 153 |
 | `values-b+zh+Hant` | 133 | 20 (20: other) | 153 |
 
-### Glossary audit (count in Android strings | in that locale's privacy policy)
+### Glossary audit (count in Android strings | iOS catalogs | that locale's privacy policy; regenerated after the review minors)
 | Concept | ja | zh-Hans | zh-Hant |
 |---|---|---|---|
-| Shorts | ショート 8 \| 2 | Shorts 8 \| 2 | Shorts 8 \| 2 |
-| Reels | リール 5 \| 2 | Reels 5 \| 2 | Reels 5 \| 2 |
-| TikTok | TikTok 7 \| 3 | TikTok（抖音） 7 \| 1 | TikTok 7 \| 3 |
-| short-form video | ショート動画 8 \| 2 | 短视频 8 \| 2 | 短影音 8 \| 2 |
-| short-form session | ショート動画の視聴 1 \| 1 | 短视频观看 1 \| 1 | 短影音觀看 1 \| 1 |
-| warning | 警告 10 \| 6 | 警告 10 \| 5 | 警告 10 \| 5 |
-| siren | サイレン 24 \| 9 | 警报 25 \| 10 | 警報 25 \| 10 |
-| steps | 歩 22 \| 17 | 步 20 \| 12 | 步 20 \| 12 |
-| steps to unlock | 解除に必要な歩数 2 \| 1 | 解锁所需步数 2 \| 1 | 解鎖所需步數 2 \| 1 |
-| emergency unlock | 緊急解除 10 \| 6 | 紧急解锁 10 \| 6 | 緊急解鎖 10 \| 6 |
-| Sleep mode / bedtime | おやすみモード 2 \| 1 / 就寝時間 3 \| 2 | 睡眠模式 2 \| 1 / 就寝时间 3 \| 2 | 睡眠模式 2 \| 1 / 就寢時間 3 \| 2 |
-| free time | フリータイム 9 \| 8 | 自由时间 9 \| 8 | 自由時間 9 \| 8 |
-| resisted | 我慢できた 2 \| 1 | 忍住了 2 \| 1 | 忍住了 2 \| 1 |
-| streak | 連続記録 5 \| 4 | 连续天数 / 连续N天 6 \| 4 | 連續天數 / 連續N天 6 \| 4 |
-| watch time | 視聴時間 4 \| 3 | 观看时长 4 \| 3 | 觀看時間 4 \| 3 |
-| Stats | 統計 4 \| 8 | 统计 4 \| 8 | 統計 4 \| 8 |
-| Settings | 設定 17 \| 7 | 设置 18 \| 7 | 設定 20 \| 7 |
-| setup | セットアップ 1 \| 0 | 设置向导 1 \| 0 | 設定精靈 1 \| 0 |
-| accessibility service | ユーザー補助サービス 4 \| 3 | 无障碍服务 4 \| 3 | 無障礙服務 4 \| 3 |
-| Physical activity permission | 身体活動の権限 4 \| 1 | 身体活动权限 4 \| 1 | 體能活動權限 4 \| 1 |
-| battery optimization | 電池の最適化 5 \| 0 | 电池优化 5 \| 0 | 電池最佳化 5 \| 0 |
-| Screen Time (iOS) | スクリーンタイム 0 \| 4 | 屏幕使用时间 0 \| 4 | 螢幕使用時間 0 \| 4 |
+| Shorts | ショート 8 \| 3 \| 2 | Shorts 8 \| 3 \| 2 | Shorts 8 \| 3 \| 2 |
+| Reels | リール 5 \| 0 \| 2 | Reels 5 \| 0 \| 2 | Reels 5 \| 0 \| 2 |
+| TikTok | TikTok 7 \| 2 \| 3 | TikTok（抖音） 7 \| 2 \| 1 | TikTok 7 \| 2 \| 3 |
+| short-form video | ショート動画 8 \| 2 \| 2 | 短视频 8 \| 2 \| 2 | 短影音 8 \| 2 \| 2 |
+| short-form session | ショート動画の視聴 1 \| 0 \| 1 | 短视频观看 1 \| 0 \| 1 | 短影音觀看 1 \| 0 \| 1 |
+| warning | 警告 10 \| 1 \| 6 | 警告 10 \| 1 \| 5 | 警告 10 \| 1 \| 5 |
+| siren | サイレン 25 \| 8 \| 12 | 警报 26 \| 8 \| 13 | 警報 26 \| 8 \| 13 |
+| steps | 歩 24 \| 35 \| 19 | 步 21 \| 24 \| 13 | 步 21 \| 24 \| 13 |
+| steps to unlock | 解除に必要な歩数 2 \| 2 \| 1 | 解锁所需步数 2 \| 2 \| 1 | 解鎖所需步數 2 \| 2 \| 1 |
+| emergency unlock | 緊急解除 10 \| 11 \| 8 | 紧急解锁 10 \| 11 \| 8 | 緊急解鎖 10 \| 11 \| 8 |
+| Sleep mode | おやすみモード 2 \| 2 \| 1 | 睡眠模式 2 \| 2 \| 1 | 睡眠模式 2 \| 2 \| 1 |
+| bedtime | 就寝時間 3 \| 4 \| 2 | 就寝时间 3 \| 4 \| 2 | 就寢時間 3 \| 4 \| 2 |
+| free time | フリータイム 9 \| 10 \| 8 | 自由时间 9 \| 10 \| 8 | 自由時間 9 \| 10 \| 8 |
+| resisted | 我慢できた 2 \| 1 \| 2 | 忍住了 2 \| 1 \| 2 | 忍住了 2 \| 1 \| 2 |
+| streak | 連続記録 6 \| 4 \| 7 | 连续天数 / 连续N天 6 \| 4 \| 7 | 連續天數 / 連續N天 6 \| 4 \| 7 |
+| watch time | 視聴時間 4 \| 0 \| 4 | 观看时长 4 \| 0 \| 4 | 觀看時間 4 \| 0 \| 4 |
+| Stats | 統計 5 \| 2 \| 9 | 统计 5 \| 2 \| 9 | 統計 5 \| 2 \| 9 |
+| Settings | 設定 17 \| 7 \| 8 | 设置 18 \| 7 \| 8 | 設定 20 \| 9 \| 8 |
+| setup | セットアップ 1 \| 2 \| 0 | 设置向导 1 \| 2 \| 0 | 設定精靈 1 \| 2 \| 0 |
+| accessibility service | ユーザー補助サービス 4 \| 0 \| 3 | 无障碍服务 4 \| 0 \| 3 | 無障礙服務 4 \| 0 \| 3 |
+| Physical activity permission | 身体活動の権限 4 \| 0 \| 1 | 身体活动权限 4 \| 0 \| 1 | 體能活動權限 4 \| 0 \| 1 |
+| battery optimization | 電池の最適化 5 \| 0 \| 0 | 电池优化 5 \| 0 \| 0 | 電池最佳化 5 \| 0 \| 0 |
+| Screen Time (iOS) | スクリーンタイム 0 \| 9 \| 4 | 屏幕使用时间 0 \| 9 \| 4 | 螢幕使用時間 0 \| 9 \| 4 |
 
 Variants checked (0 hits in strings): e.g. ja ショーツ / リールズ / 短尺動画 / セッション / ストリーク / 連続日数 / 自由時間 /
 バッテリーの最適化 / アクセシビリティ / 初期設定; zh-Hans 短影片 / 会话 / 警笛 / 解锁步数 / 连续记录 / 观看时间 / 设定 / 辅助功能 /
 体能活动 / 电池最佳化 / bare "TikTok" without （抖音）; zh-Hant 短視頻 / 連續紀錄 / 觀看時長 / 設置 / 協助工具 / 身體活動 /
 電池優化 / 就寝 (Simplified 寝). Two self-found variants were fixed before the final run: ja `home_streak_label` used
-連続日数 → "サイレンも緊急解除もない日が続いた日数"; zh-Hans "走完设定的步数" (设定 next to the Settings term 设置) → "走完指定的步数".
+連続日数 → (after review minor 9) "サイレンも緊急解除もなかった日の連続記録"; zh-Hans "走完设定的步数" (设定 next to the Settings term 设置) → "走完指定的步数".
 Doc-only notes: zh-Hans policy lists "TikTok、TikTok Lite" and zh-Hant policy "抖音" as product names of the TikTok family
 (not the UI term). ja 警報 appears once, in `overlay_siren_title` ("🚨 ショート視聴警報 🚨" = "Shorts alert"), mirroring ko
 경보; it is not a ja glossary term (siren = サイレン is used everywhere else).
@@ -197,14 +228,14 @@ Doc-only notes: zh-Hans policy lists "TikTok、TikTok Lite" and zh-Hant policy "
 Other ja bodies: siren steps "歩くと止まります · あと1000歩" 18, free time "今日の残りフリータイム：120分" 16, warning "30秒以内に離れてください" 13,
 emergency "緊急解除（残り3回）" 10.
 
-### Store listing limits (Python: code points; App Store keywords in UTF-8 bytes)
+### Store listing limits (Python: code points; App Store keywords in UTF-8 bytes; regenerated after the review minors)
 | Locale | Play title / short / full | App Store name / subtitle / keywords (bytes) / description |
 |---|---|---|
-| ko | 21/30 · 54/80 · 1314/4000 | 21/30 · 14/30 · 92/100 · 901 |
-| en | 27/30 · 80/80 · 2456/4000 | 27/30 · 29/30 · 85/100 · 1645 |
-| ja | 25/30 · 53/80 · 1378/4000 | 25/30 · 14/30 · 100/100 · 907 |
-| zh-Hans | 20/30 · 52/80 · 1124/4000 | 20/30 · 12/30 · 86/100 · 745 |
-| zh-Hant | 20/30 · 52/80 · 1119/4000 | 20/30 · 12/30 · 86/100 · 763 |
+| ko | 21/30 · 54/80 · 1314/4000 | 21/30 · 14/30 · 92/100 · 950 |
+| en | 27/30 · 80/80 · 2456/4000 | 27/30 · 29/30 · 85/100 · 1740 |
+| ja | 25/30 · 53/80 · 1378/4000 | 25/30 · 14/30 · 100/100 · 962 |
+| zh-Hans | 20/30 · 52/80 · 1123/4000 | 20/30 · 12/30 · 86/100 · 781 |
+| zh-Hant | 20/30 · 52/80 · 1119/4000 | 20/30 · 12/30 · 86/100 · 807 |
 
 ### Release-doc claims spot-checked against code (AC5)
 | # | Claim (doc) | Code evidence | OK |

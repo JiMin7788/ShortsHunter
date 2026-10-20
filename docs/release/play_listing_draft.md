@@ -198,11 +198,11 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 5. 走完指定的步数（默认 100 步），警报才会停止
 
 ■ v1 新功能
-- 支持 TikTok（抖音）（TikTok、TikTok Lite：整个应用都算作短视频）
+- 支持 TikTok（抖音）：TikTok、TikTok Lite 整个应用都算作短视频
 - 每日自由时间：每天最多 120 分钟只显示简短提示，用完后照常警告和警报
 - 统计：观看时长、短视频观看次数、忍住了的次数、警报次数、已走步数、紧急解锁次数，以及最近 7 天的图表
 - 连续天数：记录连续多少天没有警报也没有紧急解锁
-- 试听：提前 3 秒体验警报和振动
+- 试听：先体验 3 秒的警报和振动
 - 可以关闭振动（0–10 次）
 - 深色模式、全新设计和应用图标
 - 简体中文、繁体中文、英语、韩语、日语
@@ -329,6 +329,7 @@ iOS에서는 앱이 다른 앱의 화면을 볼 수 없습니다. 그래서 iPho
 - iOS 17.4 이상, 본인 iPhone에 대한 스크린 타임 권한이 필요해요.
 - 하루 자유 시간을 바꾸면 다음 날부터 적용돼요 (오늘 아직 쓰지 않았다면 바로 적용).
 - 동작 및 피트니스 접근을 끄면 걸음을 셀 수 없어서, 접근을 허용하거나 긴급 해제를 쓸 때까지 차단이 유지돼요.
+- 걷기 화면의 사이렌은 무음 모드에서도 크게 울려요. 조용한 곳에서는 주의하세요.
 - 이 앱은 YouTube, Google, Instagram, Meta, TikTok, ByteDance와 관련이 없습니다.
 ```
 
@@ -364,6 +365,7 @@ No account, no ads, no analytics, no network. Screen Time gives the app only opa
 - Requires iOS 17.4 or later and Screen Time permission for your own iPhone.
 - A change to your daily free time applies from the next day (right away if you haven't used the apps yet today).
 - If Motion & Fitness access is off, steps can't be counted, so the shield stays until you allow access or use an emergency unlock.
+- On the walking screen the siren is loud, even in silent mode. Be careful in quiet places.
 - Not affiliated with YouTube, Google, Instagram, Meta, TikTok or ByteDance.
 ```
 
@@ -399,6 +401,7 @@ iOS では、アプリが他のアプリの画面を見ることはできませ�
 - iOS 17.4 以降と、ご自身の iPhone に対するスクリーンタイムの許可が必要です。
 - 1日のフリータイムを変更すると、翌日から適用されます（今日まだ使っていなければすぐに適用）。
 - モーションとフィットネスへのアクセスがオフだと歩数を数えられないため、アクセスを許可するか緊急解除を使うまでブロックが続きます。
+- 歩行画面のサイレンはサイレントモードでも大きな音で鳴ります。静かな場所では注意してください。
 - ShortsHunter は YouTube、Google、Instagram、Meta、TikTok、ByteDance とは関係ありません。
 ```
 
@@ -434,6 +437,7 @@ iOS 不允许应用查看其他应用的屏幕，因此 iPhone 版 ShortsHunter 
 - 需要 iOS 17.4 或更高版本，以及针对你自己 iPhone 的屏幕使用时间权限。
 - 更改每日自由时间后，将从第二天开始生效（如果今天还没使用过这些应用，则立即生效）。
 - 如果关闭了运动与健身访问权限，就无法计步，屏蔽会一直保持，直到你允许访问或使用紧急解锁。
+- 在步行页面中，即使开启静音模式，警报也会很响。在安静的场合请注意。
 - ShortsHunter 与 YouTube、Google、Instagram、Meta、TikTok、ByteDance 均无关联。
 ```
 
@@ -445,12 +449,12 @@ iOS 不允许应用查看其他应用的屏幕，因此 iPhone 版 ShortsHunter 
 - **Description**:
 
 ```text
-ShortsHunter 用一個必須走路才能關掉的警報，幫你少用短影音App。
+ShortsHunter 用一個必須走路才能關掉的警報，幫你少用短影音 App。
 
-iOS 不允許App查看其他App的畫面，因此 iPhone 版 ShortsHunter 透過 Apple 的螢幕使用時間以App為單位運作。你選擇的App（例如 YouTube、Instagram、TikTok）整個都會被計入，無法區分 Shorts 和一般影片。
+iOS 不允許 App 查看其他 App 的畫面，因此 iPhone 版 ShortsHunter 透過 Apple 的螢幕使用時間以 App 為單位運作。你選擇的 App（例如 YouTube、Instagram、TikTok）整個都會被計入，無法區分 Shorts 和一般影片。
 
 ■ 運作方式
-1. 選擇App並設定每日自由時間（0–120 分鐘）
+1. 選擇 App 並設定每日自由時間（0–120 分鐘）
 2. 自由時間結束前 1 分鐘，你會收到警告通知（自由時間為 2 分鐘或以上時）
 3. 用完後，所選 App 會被警報卡片封鎖，並響起警報通知
 4. 開啟步行畫面，走完設定的步數（預設 100 步），走完之前警報會一直響
@@ -463,12 +467,13 @@ iOS 不允許App查看其他App的畫面，因此 iPhone 版 ShortsHunter 透過
 - 深色模式、5 種語言
 
 ■ 隱私權
-沒有帳戶、廣告、分析工具或網路連線。螢幕使用時間只會以不透明權杖的形式告訴本App你選擇了哪些App，所以它看不到App名稱，也看不到你在看什麼。統計資料只儲存在你的 iPhone 上。
+沒有帳戶、廣告、分析工具或網路連線。螢幕使用時間只會以不透明權杖的形式告訴本 App 你選擇了哪些 App，所以它看不到 App 名稱，也看不到你在看什麼。統計資料只儲存在你的 iPhone 上。
 
 ■ 注意事項
 - 需要 iOS 17.4 或以上版本，以及針對你自己 iPhone 的螢幕使用時間權限。
-- 變更每日自由時間後，將從隔天開始生效（如果今天還沒使用過這些App，則立即生效）。
+- 變更每日自由時間後，將從隔天開始生效（如果今天還沒使用過這些 App，則立即生效）。
 - 如果關閉了動作與健身取用權限，就無法計步，封鎖會一直維持，直到你允許取用或使用緊急解鎖。
+- 在步行畫面中，即使開啟靜音模式，警報也會很大聲。在安靜的場合請小心。
 - ShortsHunter 與 YouTube、Google、Instagram、Meta、TikTok、ByteDance 均無關聯。
 ```
 

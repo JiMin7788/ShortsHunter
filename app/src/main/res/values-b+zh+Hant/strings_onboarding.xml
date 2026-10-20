@@ -47,6 +47,6 @@
 
     <!-- Step 5: done -->
     <string name="onb_done_title">一切就緒！</string>
-    <string name="onb_done_body">從現在起，當你觀看 Shorts、Reels 或 TikTok 時，ShortsHunter 都會提醒你。在設定中，你可以選擇應用程式、設定每日自由時間，以及變更震動、等待時間、警報音量、解鎖所需步數和就寢時間。你的進度會顯示在統計中。</string>
+    <string name="onb_done_body">從現在起，當你觀看 Shorts、Reels 或 TikTok 時，ShortsHunter 都會提醒你。在設定中，你可以選擇應用程式、設定每日自由時間，以及變更震動、等待時間、警報音量、解鎖所需步數和就寢時間。你的紀錄會顯示在統計中。</string>
     <string name="onb_done_button">開始使用</string>
 </resources>
