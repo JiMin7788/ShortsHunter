@@ -65,5 +65,5 @@ widgets, accounts/sync (P1).
 
 ## Detection rules status
 
-Shorts/Reels markers are **PROVISIONAL** until confirmed with real dumps from the user's phone
+YouTube Shorts markers are **confirmed** (2026-10-21, real YouTube 20.10.41 on the emulator, `docs/reports/RUNTIME_EMULATOR_report.md`). Instagram Reels markers stay **PROVISIONAL** until confirmed with real dumps from the user's phone
 (debug dump mode, `detect/ScreenDumper.kt`). See M02 and `CLAUDE_CODE_TODO.md`. TikTok needs no markers (D9).

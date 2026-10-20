@@ -12,7 +12,7 @@ Confirmed 2026-10-21 (main @ 6686719, `bash tools/verify/local_verify.sh`): BUIL
 <!-- append -->
 
 ## Data / assets
-- [ ] Confirm Shorts/Reels marker IDs from real dumps (M02 PROVISIONAL) — needs the user's phone — enable debug dump, `adb pull /sdcard/Android/data/com.shortshunter.app/files/dumps`
+- [ ] Confirm the Instagram Reels marker IDs from real dumps (YouTube markers confirmed 2026-10-21 on real YouTube 20.10.41 in the emulator: `reel_recycler`, `reel_player_page_container`, `reel_watch_player` full-height on Shorts, absent on feed / long-form / search — see `docs/reports/RUNTIME_EMULATOR_report.md`) — Instagram is not on the emulator image — debug build + debug dump on, open Reels, `adb exec-out run-as com.shortshunter.app ls files/dumps`
 <!-- append -->
 
 ## Runtime checks (device, human-gated)
