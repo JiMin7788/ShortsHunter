@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="components_back">뒤로</string>
+    <string name="components_decrease_description">줄이기</string>
+    <string name="components_increase_description">늘리기</string>
+
+    <string name="duration_hm">%1$d시간 %2$d분</string>
+    <plurals name="duration_m">
+        <item quantity="other">%1$d분</item>
+    </plurals>
+</resources>
