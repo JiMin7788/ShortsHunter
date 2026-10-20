@@ -34,6 +34,17 @@ only signal that the user has left the short-form video. For non-target apps onl
 (target app? keyboard? system UI?); their content is never classified or read. Floating windows of other apps (chat
 heads, edge panels) are filtered so they do not count as leaving (M16 `GoneFilter`).
 
+Window list (FIX2, FY1; `flagRetrieveInteractiveWindows` in `res/xml/accessibility_service_config.xml`): to tell
+whether a target app's Shorts window is actually visible, the service reads the list of on-screen windows
+(`getWindows()`). For every window it looks only at the window type, the package and whether it is in
+picture-in-picture. The view structure is read only for full-screen application windows of an enabled target app, and
+only to classify Shorts/Reels, exactly as before. A Short in picture-in-picture counts as "left" (the user pressed Home
+or switched away). A dialog or sheet of the same target app over a full-screen Short does not count as leaving. Other
+apps' windows are never read beyond type, package and PiP flag, and nothing from the window list is stored or sent.
+The in-app disclosure ("what it reads: the screen structure of the YouTube and Instagram apps … For TikTok, only which
+app is open is used"; "the fact that you switched to another app is used only to know that you've left") already covers
+this, so its text is unchanged.
+
 Scope in code: target packages are fixed in `detect/TargetApps.kt` — `com.google.android.youtube`,
 `com.instagram.android`, and the TikTok family `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`,
 `com.zhiliaoapp.musically.go`, `com.ss.android.ugc.aweme`, `com.ss.android.ugc.aweme.lite`. Each group has its own
@@ -45,7 +56,7 @@ toggle in Settings (TikTok on by default).
 |---|---|
 | Is the app an accessibility tool (isAccessibilityTool)? | No |
 | Why does your app use the AccessibilityService API? | **App functionality** only. (Not analytics, developer communications, fraud prevention, advertising/marketing, personalization, or account management.) |
-| Does the app collect or share personal or sensitive user data via accessibility capabilities? | **No.** Screen structure (YouTube/Instagram) and the open app's package name (TikTok family, "left" signal) are processed transiently on-device and never leave the device; there is no INTERNET permission. ("Collect" in Play's data definitions means transmitting off the device [S3].) The v1 statistics are counts per day, stored only on the device, with no package names or screen content (D10). Debug dump mode exists only in debug builds (D7, `BuildConfig.DEBUG`); the release build has no dump path or toggle, so screen structure is never stored or transmitted. |
+| Does the app collect or share personal or sensitive user data via accessibility capabilities? | **No.** Screen structure (YouTube/Instagram), the open app's package name (TikTok family, "left" signal) and the on-screen window list (type, package, picture-in-picture state) are processed transiently on-device and never leave the device; there is no INTERNET permission. ("Collect" in Play's data definitions means transmitting off the device [S3].) The v1 statistics are counts per day, stored only on the device, with no package names or screen content (D10). Debug dump mode exists only in debug builds (D7, `BuildConfig.DEBUG`); the release build has no dump path or toggle, so screen structure is never stored or transmitted. |
 | Data categories (only if Yes) | n/a |
 | Video link | `<VIDEO_URL>` — see §5 for the required shot list |
 
@@ -93,7 +104,7 @@ ShortsHunter uses an Android accessibility service.
 • The fact that you switched to another app is used only to know that you've "left the short-form video".
 
 [onb_a11y_debug_dump] (debug builds only)
-The screen structure is written to a file on your device only if you turn on the developer option "Debug screen-structure dump" yourself. It's off by default.
+The screen structure, including on-screen text, is written to a file on your device and to the debug log only if you turn on the developer option "Debug screen-structure dump" yourself. It's off by default.
 
 [onb_a11y_consent_hint]
 Tapping the button below means you agree to the above and takes you to Accessibility settings. There, turn on "ShortsHunter Detection".
@@ -149,7 +160,7 @@ ShortsHunter는 Android 접근성 서비스를 사용합니다.
 • 다른 앱으로 이동했다는 사실은 "숏폼을 벗어남"을 알기 위해서만 사용합니다.
 
 [onb_a11y_debug_dump] (debug builds only)
-개발용 디버그 덤프 모드를 직접 켠 경우에만, 화면 구조를 기기 내부 파일에 기록합니다. 기본값은 꺼짐입니다.
+개발용 디버그 덤프 모드를 직접 켠 경우에만, 화면에 보이는 텍스트를 포함한 화면 구조를 기기 내부 파일과 디버그 로그에 기록합니다. 기본값은 꺼짐입니다.
 
 [onb_a11y_consent_hint]
 아래 버튼을 누르면 이 내용에 동의하고 접근성 설정 화면으로 이동합니다. 설정에서 "ShortsHunter 감지"를 켜 주세요.
@@ -205,7 +216,7 @@ ShortsHunter は Android のユーザー補助サービスを使用します。
 • 別のアプリに切り替えたという事実は、「ショート動画から離れた」ことを知るためだけに使います。
 
 [onb_a11y_debug_dump] (debug builds only)
-開発者向けオプション「画面構造のデバッグダンプ」を自分でオンにした場合にのみ、画面構造が端末内のファイルに書き込まれます。デフォルトではオフです。
+開発者向けオプション「画面構造のデバッグダンプ」を自分でオンにした場合にのみ、画面上のテキストを含む画面構造が端末内のファイルとデバッグログに書き込まれます。デフォルトではオフです。
 
 [onb_a11y_consent_hint]
 下のボタンをタップすると、上記の内容に同意したことになり、ユーザー補助の設定画面に移動します。そこで「ShortsHunter 検出」をオンにしてください。
@@ -261,7 +272,7 @@ ShortsHunter 使用 Android 无障碍服务。
 • 你切换到其他应用这一事实，仅用于判断你已“离开短视频”。
 
 [onb_a11y_debug_dump] (debug builds only)
-只有在你自己开启开发者选项“屏幕结构调试转储”时，屏幕结构才会写入设备上的文件。该选项默认关闭。
+只有在你自己开启开发者选项“屏幕结构调试转储”时，屏幕结构（包括屏幕上的文字）才会写入设备上的文件和调试日志。该选项默认关闭。
 
 [onb_a11y_consent_hint]
 点按下方按钮即表示你同意上述内容，并将前往无障碍设置。请在该页面中开启“ShortsHunter 检测”。
@@ -317,7 +328,7 @@ ShortsHunter 會使用 Android 無障礙服務。
 • 你切換到其他應用程式這件事，只會用來判斷你已「離開短影音」。
 
 [onb_a11y_debug_dump] (debug builds only)
-只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構才會寫入裝置上的檔案。此選項預設為關閉。
+只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構（包括畫面上的文字）才會寫入裝置上的檔案和偵錯記錄。此選項預設為關閉。
 
 [onb_a11y_consent_hint]
 輕觸下方按鈕即表示你同意上述內容，並會前往無障礙設定。請在該處開啟「ShortsHunter 偵測」。

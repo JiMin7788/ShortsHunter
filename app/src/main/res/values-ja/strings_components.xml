@@ -4,7 +4,7 @@
     <string name="components_decrease_description">減らす</string>
     <string name="components_increase_description">増やす</string>
     <string name="components_time_cancel">キャンセル</string>
-    <string name="components_time_ok">決定</string>
+    <string name="components_time_ok">OK</string>
 
     <string name="duration_hm">%1$d時間%2$d分</string>
     <plurals name="duration_m">
