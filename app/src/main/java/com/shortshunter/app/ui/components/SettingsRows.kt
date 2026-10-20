@@ -1,33 +1,41 @@
 package com.shortshunter.app.ui.components
 
-import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +43,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.shortshunter.app.R
 import kotlin.math.roundToInt
 
@@ -114,7 +124,7 @@ fun IntSliderRow(
     var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
     val snapped = snapToStep(position, range, step)
     val shownValue = valueText(snapped) // composable: computed here, reused by the value text and the slider semantics
-    val scheme = MaterialTheme.colorScheme
+    val palette = sliderPalette(MaterialTheme.colorScheme, showTicks = !withStepper)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -150,15 +160,39 @@ fun IntSliderRow(
                 stateDescription = shownValue
             },
             colors = SliderDefaults.colors(
-                thumbColor = scheme.primary,
-                activeTrackColor = scheme.primary,
-                inactiveTrackColor = scheme.primaryContainer,
-                activeTickColor = if (withStepper) Color.Transparent else scheme.onPrimary,
-                inactiveTickColor = if (withStepper) Color.Transparent else scheme.onPrimaryContainer,
+                thumbColor = palette.thumb,
+                activeTrackColor = palette.activeTrack,
+                inactiveTrackColor = palette.inactiveTrack,
+                activeTickColor = palette.activeTick,
+                inactiveTickColor = palette.inactiveTick,
             ),
         )
     }
 }
+
+/** Slider colors picked from the brand scheme (see [sliderPalette]). */
+internal data class SliderPalette(
+    val thumb: Color,
+    val activeTrack: Color,
+    val inactiveTrack: Color,
+    val activeTick: Color,
+    val inactiveTick: Color,
+)
+
+/**
+ * U1: the filled part is `primary`, the empty part the neutral `surfaceVariant` (also the Switch "off" track), never
+ * Material's default `secondaryContainer` (the green success container in this scheme) nor `primaryContainer` (in
+ * dark mode a saturated indigo darker than the pale `primary`, which made an empty slider read as full). Ticks are
+ * `onPrimary` on the filled part and `onSurfaceVariant` on the empty part; [showTicks] false (stepper rows: too
+ * dense) hides them. Every pair is at least 3:1 in both schemes (SliderPaletteTest).
+ */
+internal fun sliderPalette(scheme: ColorScheme, showTicks: Boolean): SliderPalette = SliderPalette(
+    thumb = scheme.primary,
+    activeTrack = scheme.primary,
+    inactiveTrack = scheme.surfaceVariant,
+    activeTick = if (showTicks) scheme.onPrimary else Color.Transparent,
+    inactiveTick = if (showTicks) scheme.onSurfaceVariant else Color.Transparent,
+)
 
 /** Snaps a slider [position] to the nearest `range.first + k * step`, clamped to [range]. */
 internal fun snapToStep(position: Float, range: IntRange, step: Int): Int =
@@ -168,7 +202,10 @@ internal fun snapToStep(position: Float, range: IntRange, step: Int): Int =
 internal fun sliderSteps(range: IntRange, step: Int): Int =
     ((range.last - range.first) / step - 1).coerceAtLeast(0)
 
-/** Row showing [minuteOfDay] as `HH:mm`; tapping opens a 24 h [TimePickerDialog] that reports via [onPicked]. */
+/**
+ * Row showing [minuteOfDay] as `HH:mm`; tapping opens a Material 3 24 h time picker dialog (titled [label]) that
+ * reports the picked minute of day via [onPicked] on OK; Cancel, back or a tap outside leave it unchanged.
+ */
 @Composable
 fun TimeRow(
     label: String,
@@ -176,27 +213,86 @@ fun TimeRow(
     onPicked: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val hour = minuteOfDay / 60
-    val minute = minuteOfDay % 60
+    var picking by rememberSaveable { mutableStateOf(false) }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable {
-                TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, hour, minute, true).show()
-            }
+            .clickable { picking = true }
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(
-            text = stringResource(R.string.components_time_format, hour, minute),
+            text = stringResource(R.string.components_time_format, minuteOfDay / 60, minuteOfDay % 60),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.primary,
         )
     }
+    if (picking) {
+        TimePickerDialog(
+            title = label,
+            initialMinuteOfDay = minuteOfDay,
+            onConfirm = { picked ->
+                picking = false
+                onPicked(picked)
+            },
+            onDismiss = { picking = false },
+        )
+    }
 }
+
+/**
+ * U5: Material 3 time picker (clock dial, 24 h, brand colors from the theme) in a dialog container per 04: `large`
+ * shape, `surfaceContainerHigh` (04 §2 dialogs), title and Cancel / OK text buttons. Scrolls when the window is too
+ * short (landscape picker layout on small phones).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimePickerDialog(
+    title: String,
+    initialMinuteOfDay: Int,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val state = rememberTimePickerState(
+        initialHour = initialMinuteOfDay / 60,
+        initialMinute = initialMinuteOfDay % 60,
+        is24Hour = true,
+    )
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Start).padding(bottom = 20.dp),
+                )
+                TimePicker(state = state)
+                Row(
+                    modifier = Modifier.align(Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.components_time_cancel)) }
+                    TextButton(onClick = { onConfirm(minuteOfDay(state.hour, state.minute)) }) {
+                        Text(stringResource(R.string.components_time_ok))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Minute of day (0..1439) for a picked 24 h [hour] and [minute]. */
+internal fun minuteOfDay(hour: Int, minute: Int): Int = hour * 60 + minute
 
 /**
  * Row that opens another screen or a system setting: [label], optional current [value], trailing chevron.

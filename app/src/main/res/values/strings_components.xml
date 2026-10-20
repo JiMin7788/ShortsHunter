@@ -6,6 +6,9 @@
     <string name="components_increase" translatable="false">+</string>
     <string name="components_decrease_description">Decrease</string>
     <string name="components_increase_description">Increase</string>
+    <!-- TimeRow picker dialog buttons. -->
+    <string name="components_time_cancel">Cancel</string>
+    <string name="components_time_ok">OK</string>
     <string name="components_time_format" translatable="false">%1$02d:%2$02d</string>
 
     <!-- formatDuration(ms): hours + minutes, or minutes only below one hour. -->

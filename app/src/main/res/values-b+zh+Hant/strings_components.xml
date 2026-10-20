@@ -3,6 +3,8 @@
     <string name="components_back">返回</string>
     <string name="components_decrease_description">減少</string>
     <string name="components_increase_description">增加</string>
+    <string name="components_time_cancel">取消</string>
+    <string name="components_time_ok">確定</string>
 
     <string name="duration_hm">%1$d小時%2$d分鐘</string>
     <plurals name="duration_m">
