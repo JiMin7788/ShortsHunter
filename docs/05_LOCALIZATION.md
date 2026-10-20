@@ -60,6 +60,7 @@ translate every statement faithfully, never drop or soften one.
 | Sleep mode / bedtime | Sleep mode / bedtime | 취침 모드 / 취침 시간 | おやすみモード / 就寝時間 | 睡眠模式 / 就寝时间 | 睡眠模式 / 就寢時間 |
 | free time (daily allowance) | free time | 자유 시간 | フリータイム | 自由时间 | 自由時間 |
 | resisted (left during warning) | resisted | 참았어요 | 我慢できた | 忍住了 | 忍住了 |
+| days resisted (iOS only: days closed after the warning) | days resisted | 참은 날 | 我慢できた日数 | 忍住了的天数 | 忍住了的天數 |
 | streak | streak | 연속 기록 | 連続記録 | 连续天数 | 連續天數 |
 | watch time | watch time | 시청 시간 | 視聴時間 | 观看时长 | 觀看時間 |
 | Stats | Stats | 통계 | 統計 | 统计 | 統計 |
