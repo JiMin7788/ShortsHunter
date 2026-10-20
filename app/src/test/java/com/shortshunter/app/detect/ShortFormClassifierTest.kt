@@ -168,4 +168,58 @@ class ShortFormClassifierTest {
         }
         assertTrue(ShortFormClassifier.isShortForm(ShortFormRules.YOUTUBE, parent))
     }
+
+    // ---- M14 (v2): D9 TikTok whole app ----
+
+    /** child() calls made on [node] and on every node below it (walks the fake's backing list, not child()). */
+    private fun totalChildCalls(node: FakeNode): Int =
+        node.childCalls + node.children.sumOf { totalChildCalls(it as FakeNode) }
+
+    @Test fun m14ac1_everyTikTokPackage_trueForAnyTree_zeroChildCalls() {
+        for (pkg in TargetApps.TIKTOK) {
+            val trees = listOf(
+                FakeNode(),
+                root(FakeNode(children = mutableListOf(FakeNode(viewId = "x:id/feed"))), FakeNode()),
+                root(FakeNode(viewId = ytMarker, isVisibleToUser = false), bounds = Box(0, 0, 0, 0)),
+                FakeNode(isVisibleToUser = false, children = MutableList<UiNode>(5_000) { FakeNode() }),
+                chain(ShortFormClassifier.MAX_DEPTH + 5, FakeNode()),
+            )
+            for (tree in trees) {
+                assertTrue(pkg, ShortFormClassifier.isShortForm(pkg, tree))
+                assertEquals(pkg, 0, totalChildCalls(tree))
+            }
+        }
+    }
+
+    @Test fun m14ac1_defaultRules_tikTokWholeApp_youTubeInstagramByMarker() {
+        assertEquals(setOf(ShortFormRules.YOUTUBE, ShortFormRules.INSTAGRAM) + TargetApps.TIKTOK, ShortFormRules.DEFAULT.keys)
+        assertEquals(5, TargetApps.TIKTOK.size)
+        for (pkg in TargetApps.TIKTOK) {
+            val rule = ShortFormRules.DEFAULT.getValue(pkg)
+            assertTrue(pkg, rule.wholeApp)
+            assertTrue(pkg, rule.markerIds.isEmpty())
+        }
+        assertFalse(ShortFormRules.DEFAULT.getValue(ShortFormRules.YOUTUBE).wholeApp)
+        assertFalse(ShortFormRules.DEFAULT.getValue(ShortFormRules.INSTAGRAM).wholeApp)
+    }
+
+    @Test fun m14ac2_youTubeInstagramAliasTargetApps() {
+        assertEquals(TargetApps.YOUTUBE, ShortFormRules.YOUTUBE)
+        assertEquals(TargetApps.INSTAGRAM, ShortFormRules.INSTAGRAM)
+        // Still marker-based: a tree without a marker is not short-form.
+        assertFalse(ShortFormClassifier.isShortForm(ShortFormRules.YOUTUBE, root(FakeNode())))
+        assertFalse(ShortFormClassifier.isShortForm(ShortFormRules.INSTAGRAM, root(FakeNode())))
+    }
+
+    @Test fun m14_wholeAppHonoredForCustomRules() {
+        val tree = root(FakeNode(), FakeNode())
+        val custom = mapOf("com.example.app" to ShortFormRule(emptySet(), wholeApp = true))
+        assertTrue(ShortFormClassifier.isShortForm("com.example.app", tree, custom))
+        assertEquals(0, totalChildCalls(tree))
+        // A TikTok package absent from a custom map has no rule.
+        assertFalse(ShortFormClassifier.isShortForm(TargetApps.TIKTOK.first(), tree, custom))
+        // Default wholeApp = false keeps the marker search.
+        val markerOnly = mapOf("com.example.app" to ShortFormRule(emptySet()))
+        assertFalse(ShortFormClassifier.isShortForm("com.example.app", tree, markerOnly))
+    }
 }

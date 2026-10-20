@@ -40,11 +40,11 @@ Paths under `app/src/main/java/com/shortshunter/app/` unless absolute; `res/` = 
 | Module | Owned paths |
 |---|---|
 | Lead (M11, contracts) | `alert/AlertContracts.kt`, `detect/UiNode.kt`, `detect/TargetApps.kt`, Gradle files, `AndroidManifest.xml` (except delegated attributes below), `res/xml/**`, `res/raw/siren.wav`, `res/values*/strings.xml`, `tools/**`, `docs/**` except `docs/release/**`, `CLAUDE*.md`, `.agent-state/**` |
-| M12 Design system & overlay v2 | `ui/theme/**`, `ui/components/**`, `effects/OverlayPresenter.kt`, `effects/AlertPreview.kt`, `res/values*/strings_overlay.xml`, `res/values*/strings_components.xml`, `res/values*/themes.xml` (incl. `values-night`, `values-v31`), `res/drawable/ic_launcher_*.xml`, `res/mipmap-anydpi-v26/**`; manifest attributes `android:icon`, `android:roundIcon`, `android:theme` only |
+| M12 Design system & overlay v2 | `ui/theme/**`, `ui/components/**`, `effects/OverlayPresenter.kt`, `effects/AlertPreview.kt`, `res/values*/strings_overlay.xml`, `res/values*/strings_components.xml`, `res/values*/themes.xml` (incl. `values-night`, `values-v31`), `res/drawable/ic_launcher_*.xml`, `res/mipmap-anydpi/**`; manifest attributes `android:icon`, `android:roundIcon`, `android:theme` only |
 | M13 Stats | `stats/**`, tests `stats/**` |
 | M14 Core logic v2 | `detect/ShortFormRules.kt`, `detect/ShortFormClassifier.kt`, `alert/AlertStateMachine.kt`, `settings/**`, tests `detect/ShortFormClassifierTest.kt`, `alert/AlertStateMachineTest.kt`, `settings/**` |
 | M15 iOS | `ios/**` |
-| M16 Integration v2 | `alert/AlertController.kt`, `alert/HandlerTimer.kt`, `detect/AccessibilityUiNode.kt`, `detect/ShortsHunterService.kt`, `detect/ScreenDumper.kt`, `detect/GoneFilter.kt`, tests `alert/AlertControllerTest.kt`, `detect/GoneFilterTest.kt`; manifest `<service>` element only |
+| M16 Integration v2 | `alert/AlertController.kt`, `alert/HandlerTimer.kt`, `detect/AccessibilityUiNode.kt`, `detect/ShortsHunterService.kt`, `detect/ScreenDumper.kt`, `detect/GoneFilter.kt`, `detect/ServiceStatus.kt`, tests `alert/AlertControllerTest.kt`, `detect/GoneFilterTest.kt`; manifest `<service>` element only |
 | M17 App UI v2 | `MainActivity.kt`, `ui/home/**`, `ui/onboarding/**`, `ui/settings/**`, `ui/stats/**`, `ui/Permissions.kt`, `res/values*/strings_onboarding.xml`, `res/values*/strings_home.xml`, `res/values*/strings_settings.xml`, `res/values*/strings_stats.xml` |
 | M18 Localization + release docs | `res/values-ja/**`, `res/values-b+zh+Hans/**`, `res/values-b+zh+Hant/**` (translations of every string file), `docs/release/**` |
 | Frozen since MVP (edit only via Lead re-assignment) | `env/**` (M06), `effects/SirenPlayer.kt`, `effects/VibrationController.kt` (M05) |

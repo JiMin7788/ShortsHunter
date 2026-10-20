@@ -10,7 +10,7 @@ Wave 6. Goals: G2 (design ⇄ function), G1 (UI for F3-F7, F9), G3 (en + ko, plu
   `res/values*/strings_settings.xml`, `res/values*/strings_stats.xml` (new) — en `values/` + `values-ko/`
 
 ## Inputs (read-only)
-M12 `ui/theme/*`, `ui/components/*`, `effects/AlertPreview.kt`; M14 `AppSettings` v2, `SettingsRepository`,
+M12 `ui/theme/*`, `ui/components/*`, `effects/AlertPreview.kt`; M16 `detect/ServiceStatus.kt`; M14 `AppSettings` v2, `SettingsRepository`,
 `EmergencyLogRepository` (`entries`, `loaded`); M13 `StatsRepository` (`days`, `firstEpochDay`, `today()`),
 `StatsMath`; `Permissions` helpers.
 
@@ -22,20 +22,21 @@ M12 `ui/theme/*`, `ui/components/*`, `effects/AlertPreview.kt`; M14 `AppSettings
 ## 2. Home
 Order (04 §1.4 status first):
 1. `HeroStatusCard`: accessibility service on → "Protected" + which apps are watched (from enabled toggles);
-   off → error variant, tap opens accessibility settings.
+   off → error variant, tap opens accessibility settings. While `ServiceStatus.alert` (M16) is `Siren` the hero shows
+   "Siren on — N steps left" (live), while `Warning`/`Allowed` it says so too.
 2. Setup problems only (`StatusCard`, error): physical-activity permission missing (tap → app details), battery
    optimization not exempt (tap → battery settings). If none, nothing is shown.
 3. "Today" (`StatTile` grid): watch time (`formatDuration`), Shorts sessions, resisted (positive), sirens, steps
    walked; free time left today (only when `dailyAllowanceMin > 0`; `max(0, allowance − StatsRepository.today().watchMs)`
    — exact here because opening ShortsHunter closes the watch period, arch §6.4); emergency unlocks today `n / 3` from `EmergencyLogRepository.entries`.
-4. Streak tile: "🔥 N-day streak" (positive) using `StatsMath.currentStreak`.
+4. Streak tile: "🔥 N-day streak" (positive) using `StatsMath.currentStreak(days, today, firstEpochDay, lastUncleanEpochDay)`.
 5. `NavRow`s / buttons: Stats, Settings.
 Remove the MVP "siren mode" and "run setup again" items from Home (they live in Settings: one place per setting, G2).
 
 ## 3. Stats (new)
 `AppTopBar`. 7-day `WeeklyBarChart` of watch minutes (labels = localized narrow weekday, last bar = today), with an
 accessible description ("Watch time, last 7 days: …"). Totals for the 7 days (`StatTile`): watch time, sessions,
-resisted, sirens, steps walked, emergency unlocks. Streak: current + best (`StatsMath.bestStreak`). Empty state
+resisted, sirens, steps walked, emergency unlocks. Streak: current + best (`StatsMath.bestStreak(days, today, firstEpochDay, lastUncleanEpochDay, bestStreakEver)` — M13 attempt 1b signature). Empty state
 text when there is no data yet. Data from `StatsRepository.days` / `firstEpochDay` (`collectAsState`).
 
 ## 4. Settings
@@ -44,7 +45,8 @@ Sections in this order, all with M12 components:
 2. Free time: `IntSliderRow` 0-120 step 5, value "Off" at 0, caption explaining it (D8).
 3. Warning: vibration 0-10 ("Off" at 0), wait seconds 0-30.
 4. Siren: volume; **Preview** button (plays `AlertPreview` 3 s with the current volume + vibration count; label
-   switches to "Stop" while playing; stopped on leaving the screen via `DisposableEffect`); stop-on-exit switch.
+   switches to "Stop" while playing; stopped on leaving the screen via `DisposableEffect`; disabled with a caption
+   while `ServiceStatus.alert` is `Warning` or `Siren`); stop-on-exit switch.
 5. Unlock: steps to unlock.
 6. Sleep mode: switch + start/end `TimeRow`.
 7. Emergency unlocks: today `n / 3` (from `entries`) + last 30 days list with

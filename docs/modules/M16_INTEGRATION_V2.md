@@ -8,6 +8,7 @@ Decisions: D8, D9, D10. Architecture §6 pipeline still applies except where §3
 - `alert/HandlerTimer.kt`, `detect/AccessibilityUiNode.kt`, `detect/ScreenDumper.kt` (unchanged unless needed)
 - `detect/ShortsHunterService.kt`
 - `detect/GoneFilter.kt` (new, pure) + test `detect/GoneFilterTest.kt`
+- `detect/ServiceStatus.kt` (new): process-wide live alert status for the app UI (§4)
 - Manifest: the `<service>` element only (no change expected)
 
 ## Inputs (read-only)
@@ -58,6 +59,18 @@ Service: RECHECK sets `goneCheckPending = true` and schedules the throttled clas
 runnable); GONE_NOW cancels pending work and emits false; the classification clears `goneCheckPending` after
 deciding. ScreenOff resets it.
 
+## 4. ServiceStatus (for M17)
+```kotlin
+/** Live alert status published by the service (same process) for the app UI. Main thread writes. */
+object ServiceStatus {
+    val alert: StateFlow<AlertState>     // AlertState.Idle when the service is not connected
+    internal fun publish(state: AlertState)
+}
+```
+Updated from `onTransition` (next.state) and reset to Idle in `tearDown`. M17 uses it to show "siren active — N steps
+left" on Home and to disable the alert preview while a Warning/Siren is running (the preview and the service siren
+each save/restore the alarm volume — overlapping runs could leave the volume high, M12 Q3).
+
 ## Acceptance criteria
 - AC1 `onTransition` called once per event with (prev, event, next, now) in order, including events queued during
   effects (re-entrancy); a throwing observer → `onError`, effects still applied (tests).
@@ -68,6 +81,8 @@ deciding. ScreenOff resets it.
   never emit Gone; MainActivity does; per-app toggles; throttle ≤ 1 per 300 ms).
 - AC5 Stats + free-time wiring per §2; teardown flushes stats once; no DataStore access on every Step beyond
   `StatsRepository.add` (which coalesces).
+- AC7 ServiceStatus mirrors `snapshot.state` after every event and is Idle after teardown (controller-level test
+  with the observer lambda; service wiring by review).
 - AC6 `local_verify.sh` green. Runtime rows: TikTok triggers; free time 1 min then warning; stats increase after a
   siren; chat head over Shorts does not cancel the warning; going home cancels it.
 
