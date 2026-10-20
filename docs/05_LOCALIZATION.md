@@ -51,6 +51,7 @@ translate every statement faithfully, never drop or soften one.
 | Instagram Reels | Reels | 릴스 | リール | Reels | Reels |
 | TikTok | TikTok | TikTok | TikTok | TikTok（抖音） | TikTok |
 | short-form video | short-form video | 숏폼 | ショート動画 | 短视频 | 短影音 |
+| session (Shorts/Reels/TikTok opened once) | short-form session | 숏폼 시청 | ショート動画の視聴 | 短视频观看 | 短影音觀看 |
 | warning | warning | 경고 | 警告 | 警告 | 警告 |
 | siren | siren | 사이렌 | サイレン | 警报 | 警報 |
 | steps | steps | 걸음 | 歩 | 步 | 步 |
