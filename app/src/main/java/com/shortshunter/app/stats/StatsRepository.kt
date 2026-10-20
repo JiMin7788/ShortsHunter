@@ -92,7 +92,8 @@ class StatsRepository private constructor(context: Context) {
             savedUnclean = prefs[KEY_LAST_UNCLEAN]
             savedBest = prefs[KEY_BEST_STREAK] ?: 0
             // First load without a stored first day = first run (this precedes or coincides with the first add).
-            _firstEpochDay.value = savedFirst ?: today
+            // A stored first day after today (clock was ahead) moves back to today; it never moves later.
+            _firstEpochDay.value = minOf(savedFirst ?: today, today)
             // Merge with deltas added before the load finished. None of them is persisted yet: writes wait for load.
             update(StatsMath.decode(prefs[KEY_DAYS]), savedUnclean, savedBest, pending, today)
             _loaded.value = true
@@ -143,7 +144,7 @@ class StatsRepository private constructor(context: Context) {
     }
 
     private fun needsWrite(): Boolean =
-        pending.isNotEmpty() || savedFirst == null ||
+        pending.isNotEmpty() || savedFirst != _firstEpochDay.value ||
             savedUnclean != _lastUncleanEpochDay.value || savedBest != _bestStreakEver.value
 
     /** At most one write per [WRITE_DELAY_MS]: later adds join the waiting job. */
@@ -168,17 +169,23 @@ class StatsRepository private constructor(context: Context) {
             pending = emptyList()
             try {
                 val saved = store.edit { prefs ->
+                    val today = epochDayOf(System.currentTimeMillis())
                     if (batch.isNotEmpty()) {
-                        val today = epochDayOf(System.currentTimeMillis())
                         prefs[KEY_DAYS] =
                             StatsMath.encode(StatsMath.apply(StatsMath.decode(prefs[KEY_DAYS]), batch, today))
                     }
-                    if (prefs[KEY_FIRST_DAY] == null) prefs[KEY_FIRST_DAY] = first
-                    // Both only move forward (max-merge): a stored value further along is never lowered.
+                    // First day: min-merge (it never moves later).
+                    val storedFirst = prefs[KEY_FIRST_DAY]
+                    if (storedFirst == null || first < storedFirst) prefs[KEY_FIRST_DAY] = first
+                    // Unclean day: max-merge, except that a broken-clock value (> today + MAX_FUTURE_DAYS) is
+                    // clamped to today, which lets this edit lower it.
                     val storedUnclean = prefs[KEY_LAST_UNCLEAN]
-                    if (unclean != null && (storedUnclean == null || unclean > storedUnclean)) {
-                        prefs[KEY_LAST_UNCLEAN] = unclean
+                    val mergedUnclean =
+                        StatsMath.latestUnclean(listOfNotNull(storedUnclean, unclean).maxOrNull(), emptyList(), today)
+                    if (mergedUnclean != null && mergedUnclean != storedUnclean) {
+                        prefs[KEY_LAST_UNCLEAN] = mergedUnclean
                     }
+                    // Best streak: max-merge.
                     if (best > (prefs[KEY_BEST_STREAK] ?: 0)) prefs[KEY_BEST_STREAK] = best
                 }
                 savedFirst = saved[KEY_FIRST_DAY]

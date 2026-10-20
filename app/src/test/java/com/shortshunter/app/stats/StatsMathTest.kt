@@ -258,6 +258,27 @@ class StatsMathTest {
     }
 
     @Test
+    fun brokenClockUnclean_clampedToToday_doesNotFreezeStreak() {
+        val first = today - 300
+        // Up to MAX_FUTURE_DAYS ahead is a plausible zone/clock move back: kept, streak 0.
+        assertEquals(today + 2, StatsMath.latestUnclean(today + 2, cleanWindow, today))
+        assertEquals(0, StatsMath.currentStreak(cleanWindow, today, first, today + 2))
+        // Further ahead = broken clock (set a year ahead once): clamped to today.
+        assertEquals(today, StatsMath.latestUnclean(today + 3, cleanWindow, today))
+        assertEquals(today, StatsMath.latestUnclean(today + 400, cleanWindow, today))
+        assertEquals(0, StatsMath.currentStreak(cleanWindow, today, first, today + 400)) // today counts as unclean
+        // The repository keeps the clamped value, so the streak resumes the next day instead of in a year.
+        val kept = StatsMath.latestUnclean(today + 400, cleanWindow, today)
+        assertEquals(1, StatsMath.currentStreak(cleanWindow, today + 1, first, kept))
+        val keptLater = StatsMath.latestUnclean(kept, cleanWindow, today + 2)
+        assertEquals(2, StatsMath.currentStreak(cleanWindow, today + 2, first, keptLater))
+        // bestStreakAfter is not frozen either: the streak until yesterday is still taken.
+        assertEquals(30, StatsMath.bestStreakAfter(0, cleanWindow, today - 31, cleanWindow, today + 400, today, first))
+        // Unclean rows beyond MAX_FUTURE_DAYS (broken clock) do not zero the streak.
+        assertEquals(301, StatsMath.currentStreak(cleanWindow + siren(-3), today, first, null))
+    }
+
+    @Test
     fun bestStreakAfter_uncleanAfterToday_doesNotRaiseBest() {
         val first = today - 300
         // Date moved back after a siren recorded on today+1; a clean add today must not credit anything.

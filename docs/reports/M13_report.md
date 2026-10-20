@@ -133,6 +133,7 @@ No file outside the M13 ownership row was touched. Contracts unchanged. §API si
    - To keep that exact, writes are now serialized with a `Mutex`: one edit in flight at a time, so no other
      batch is on its way to disk while memory is rebuilt. `flush()` still writes right away, after any edit
      already in progress. The 2 s coalescing is unchanged.
+5. **Delta review (2 minors, fixed).** A `lastUncleanEpochDay` more than `MAX_FUTURE_DAYS` ahead (broken clock) is clamped to today in every StatsMath streak function and in `latestUnclean`, so memory, load and edit all clamp it; the edit lowers such a stored value instead of max-merging it. The same applies to the first day: a stored first day after today is min-merged to today. Test: `brokenClockUnclean_clampedToToday_doesNotFreezeStreak` (the streak resumes the next day instead of in a year). `ac1_allowed_elapsed_warning_thenLeave_resisted` now asserts that Allowed is entered (redundant line dropped). local_verify: 193/193 (M13 60), lint 0 errors, 0 Kotlin warnings.
 
 ## Open questions / assumptions
 1. `apply` keeps rows up to `today + MAX_FUTURE_DAYS` (2) and drops rows further ahead, which only a broken
