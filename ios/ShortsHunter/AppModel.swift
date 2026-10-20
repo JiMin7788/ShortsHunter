@@ -1,0 +1,223 @@
+import CoreMotion
+import FamilyControls
+import Foundation
+import ShortsHunterCore
+import UserNotifications
+
+/// Screens on the navigation stack (order of 04 §8.7: Home → Stats → Settings; Walk from the shield/notification).
+enum Route: Hashable {
+    case walk, stats, settings
+}
+
+/// App state for every screen: settings, lock snapshot, stats, permissions, and the walking session.
+/// Writes go to the App Group store and through ``LockEngine`` so the extensions see the same state.
+@MainActor
+final class AppModel: ObservableObject {
+    @Published private(set) var settings: HunterSettings
+    @Published private(set) var snapshot: LockSnapshot
+    @Published private(set) var stats: StatsHistory
+    @Published private(set) var emergencyLog: [Date]?
+    @Published private(set) var selection: FamilyActivitySelection
+    @Published private(set) var screenTimeStatus: AuthorizationStatus
+    @Published private(set) var motionStatus: CMAuthorizationStatus
+    @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
+    /// Steps can't be counted on the walking screen (no sensor or Motion & Fitness denied).
+    @Published private(set) var walkUnavailable = false
+    /// Grant minutes of the walk just completed (walking screen "Unlocked!").
+    @Published private(set) var lastGrantMin: Int?
+    @Published var path: [Route] = []
+
+    private let store: SharedStore
+    private let siren: SirenAudio
+    private let engine: LockEngine
+    private let pedometer = PedometerSession()
+    private let screenTime = ScreenTimeController()
+    private var walk: WalkProgress?
+    private var walking = false
+
+    init(store: SharedStore = UserDefaultsSharedStore()) {
+        let siren = SirenAudio()
+        self.store = store
+        self.siren = siren
+        self.engine = LockEngine(store: store, siren: siren)
+        self.settings = store.loadSettings()
+        self.snapshot = store.loadSnapshot()
+        self.stats = store.loadStats()
+        self.emergencyLog = store.loadEmergencyLog()
+        self.selection = SelectionCodec.load(from: store) ?? FamilyActivitySelection()
+        self.screenTimeStatus = AuthorizationCenter.shared.authorizationStatus
+        self.motionStatus = PedometerSession.authorization
+        SirenSound.installForNotifications()
+    }
+
+    // MARK: Derived
+
+    var selectionCount: Int { SelectionCodec.count(selection) }
+
+    /// "Am I protected right now?" — setup finished, Screen Time approved, at least one app picked.
+    var monitoringActive: Bool { settings.onboardingDone && screenTimeStatus == .approved && selectionCount > 0 }
+
+    var today: Int { LocalDay.index(of: Date(), timeZone: .current) }
+
+    /// Emergency unlocks left today (0 when the log can't be read: fail-closed).
+    var emergencyLeft: Int {
+        EmergencyLog.left(usedToday: emergencyLog.map { EmergencyLog.countOnDay($0, now: Date(), timeZone: .current) })
+    }
+
+    var emergencyUsed: Int { EmergencyLog.dailyLimit - emergencyLeft }
+
+    /// End of the strict window if it is running.
+    var strictUntil: Date? { snapshot.strictUntil.flatMap { $0 > Date() ? $0 : nil } }
+
+    var motionAllowed: Bool { motionStatus == .authorized }
+
+    var notificationsAllowed: Bool {
+        notificationStatus == .authorized || notificationStatus == .provisional || notificationStatus == .ephemeral
+    }
+
+    // MARK: Lifecycle
+
+    /// App became active: refresh permissions, catch up a missed day roll, reload shared state.
+    func onForeground() {
+        refreshPermissions()
+        if monitoringActive { engine.send(.dayRolled) }
+        reload()
+    }
+
+    func reload() {
+        settings = store.loadSettings()
+        snapshot = store.loadSnapshot()
+        stats = store.loadStats()
+        emergencyLog = store.loadEmergencyLog()
+    }
+
+    func refreshPermissions() {
+        screenTimeStatus = screenTime.status
+        motionStatus = PedometerSession.authorization
+        Task { await refreshNotificationStatus() }
+    }
+
+    // MARK: Permissions
+
+    func requestScreenTime() async {
+        screenTimeStatus = await screenTime.requestAuthorization()
+    }
+
+    func requestMotion() {
+        pedometer.requestAuthorization { [weak self] in
+            self?.motionStatus = PedometerSession.authorization
+        }
+    }
+
+    func requestNotifications() async {
+        do {
+            _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        } catch {
+            Log.screenTime.error("notification authorization failed: \(String(describing: error), privacy: .public)")
+        }
+        await refreshNotificationStatus()
+    }
+
+    private func refreshNotificationStatus() async {
+        notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    // MARK: Settings and selection
+
+    /// Saves a settings change (normalized) and re-applies the lock state with it.
+    func update(_ change: (inout HunterSettings) -> Void) {
+        var next = settings
+        change(&next)
+        next = next.normalized()
+        guard next != settings else { return }
+        store.saveSettings(next)
+        settings = next
+        applyMonitoring()
+    }
+
+    func setSelection(_ newSelection: FamilyActivitySelection) {
+        guard newSelection != selection else { return }
+        selection = newSelection
+        SelectionCodec.save(newSelection, to: store)
+        applyMonitoring()
+    }
+
+    func completeOnboarding() {
+        var next = settings
+        next.onboardingDone = true
+        store.saveSettings(next)
+        settings = next
+        store.saveStats(StatsMath.startTracking(store.loadStats(), day: today))
+        applyMonitoring()
+    }
+
+    /// "Run setup again": shows onboarding; monitoring keeps running meanwhile.
+    func rerunOnboarding() {
+        var next = settings
+        next.onboardingDone = false
+        store.saveSettings(next)
+        settings = next
+        path = []
+    }
+
+    func openWalk() {
+        guard settings.onboardingDone else { return }
+        path = [.walk]
+    }
+
+    private func applyMonitoring() {
+        if monitoringActive {
+            engine.send(.resync)
+        } else if settings.onboardingDone && selectionCount == 0 {
+            engine.stopMonitoring()
+        }
+        reload()
+    }
+
+    // MARK: Walking screen
+
+    /// Walking screen visible and app active: siren on, pedometer counting from the walk start.
+    func beginWalk() {
+        guard !walking, let shieldedAt = snapshot.shieldedAt, snapshot.stepsRemaining != nil else { return }
+        walking = true
+        lastGrantMin = nil
+        let saved = store.loadWalk()
+        let progress = (saved?.shieldedAt == shieldedAt ? saved : nil)
+            ?? WalkProgress(shieldedAt: shieldedAt, startedAt: Date())
+        walk = progress
+        store.saveWalk(progress)
+        // E6 parity: no siren that cannot be walked off.
+        walkUnavailable = !PedometerSession.isAvailable || motionStatus == .denied || motionStatus == .restricted
+        guard !walkUnavailable else { return }
+        siren.play()
+        pedometer.start(from: progress.startedAt) { [weak self] cumulative in
+            self?.counted(cumulative)
+        }
+    }
+
+    /// Walking screen left or app inactive: siren off, pedometer paused (re-queried from the start on return).
+    func endWalk() {
+        walking = false
+        pedometer.stop()
+        siren.stop()
+    }
+
+    private func counted(_ cumulative: Int) {
+        guard walking, var progress = walk else { return }
+        let delta = progress.consume(cumulative: cumulative)
+        walk = progress
+        store.saveWalk(progress)
+        guard delta > 0 else { return }
+        let next = engine.send(.stepsWalked(delta))
+        reload()
+        guard next.stepsRemaining == nil else { return }
+        if case .granted(let until) = next.state {
+            lastGrantMin = until - next.usageMin
+        }
+        walking = false
+        walk = nil
+        store.saveWalk(nil)
+        pedometer.stop()
+        siren.stop()
+    }
+}

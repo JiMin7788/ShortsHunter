@@ -1,0 +1,149 @@
+import FamilyControls
+import SwiftUI
+import UIKit
+
+/// Setup: intro → Screen Time (disclosure) → Motion & Fitness → notifications → pick apps → done.
+/// Same step order and copy style as Android onboarding (04 §8.7).
+struct OnboardingView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.openURL) private var openURL
+    @State private var step = Step.intro
+    @State private var showPicker = false
+    @State private var draft = FamilyActivitySelection()
+
+    private enum Step: Int, CaseIterable {
+        case intro, screenTime, motion, notifications, apps, done
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
+            // Android `onb_step_progress` is translatable="false": numbers only.
+            Text(verbatim: "\(step.rawValue + 1) / \(Step.allCases.count)")
+                .font(Theme.Typography.caption)
+                .foregroundStyle(Theme.onSurfaceVariant)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.l) {
+                    page
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack {
+                if step != .intro {
+                    Button("onb_prev") { move(-1) }
+                        .frame(minHeight: Theme.minTouchTarget)
+                }
+                Spacer()
+                if step == .done {
+                    Button("onb_done_button") { model.completeOnboarding() }
+                        .buttonStyle(.borderedProminent)
+                        .frame(minHeight: Theme.minTouchTarget)
+                } else {
+                    Button("onb_next") { move(1) }
+                        .buttonStyle(.borderedProminent)
+                        .frame(minHeight: Theme.minTouchTarget)
+                        .disabled(!canContinue)
+                }
+            }
+        }
+        .padding(Theme.Space.xl)
+        .familyActivityPicker(isPresented: $showPicker, selection: $draft)
+        .onChange(of: draft) { newValue in model.setSelection(newValue) }
+        .onAppear {
+            draft = model.selection
+            model.refreshPermissions()
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        switch step {
+        case .intro:
+            title("onb_intro_title")
+            paragraph("onb_intro_body_ios")
+        case .screenTime:
+            title("onb_screentime_title")
+            paragraph("onb_screentime_intro")
+            paragraph("onb_screentime_tokens")
+            paragraph("onb_screentime_local")
+            paragraph("onb_screentime_shield")
+            if model.screenTimeStatus != .approved {
+                Button("onb_screentime_button") { Task { await model.requestScreenTime() } }
+                    .buttonStyle(.borderedProminent)
+            }
+            Text("onb_screentime_status \(allowed(model.screenTimeStatus == .approved))")
+                .font(Theme.Typography.label)
+            if model.screenTimeStatus != .approved {
+                Caption(text: "onb_screentime_need")
+            }
+        case .motion:
+            title("onb_motion_title")
+            paragraph("onb_motion_body")
+            if model.motionStatus == .notDetermined {
+                Button("onb_motion_button") { model.requestMotion() }
+                    .buttonStyle(.borderedProminent)
+            } else if !model.motionAllowed {
+                Button("onb_open_settings") { openAppSettings() }
+            }
+            Text("onb_motion_status \(allowed(model.motionAllowed))")
+                .font(Theme.Typography.label)
+            if !model.motionAllowed {
+                Caption(text: "onb_motion_skip_warning")
+            }
+        case .notifications:
+            title("onb_notif_title")
+            paragraph("onb_notif_body")
+            if model.notificationStatus == .notDetermined {
+                Button("onb_notif_button") { Task { await model.requestNotifications() } }
+                    .buttonStyle(.borderedProminent)
+            } else if !model.notificationsAllowed {
+                Button("onb_open_settings") { openAppSettings() }
+            }
+            Text("onb_notif_status \(allowed(model.notificationsAllowed))")
+                .font(Theme.Typography.label)
+        case .apps:
+            title("onb_apps_title")
+            paragraph("onb_apps_body")
+            Button("onb_apps_button") {
+                draft = model.selection
+                showPicker = true
+            }
+            .buttonStyle(.borderedProminent)
+            Text("onb_apps_count \(model.selectionCount)")
+                .font(Theme.Typography.label)
+            if model.selectionCount == 0 {
+                Caption(text: "onb_apps_need")
+            }
+        case .done:
+            title("onb_done_title")
+            paragraph("onb_done_body_ios")
+        }
+    }
+
+    /// Screen Time and at least one app are required; motion and notifications can be skipped (with a warning).
+    private var canContinue: Bool {
+        switch step {
+        case .screenTime: return model.screenTimeStatus == .approved
+        case .apps: return model.selectionCount > 0
+        default: return true
+        }
+    }
+
+    private func move(_ delta: Int) {
+        step = Step(rawValue: step.rawValue + delta) ?? step
+    }
+
+    private func title(_ key: LocalizedStringKey) -> some View {
+        Text(key).font(Theme.Typography.screenTitle)
+    }
+
+    private func paragraph(_ key: LocalizedStringKey) -> some View {
+        Text(key).font(Theme.Typography.body).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func allowed(_ ok: Bool) -> String {
+        ok ? String(localized: "onb_activity_granted") : String(localized: "onb_activity_denied")
+    }
+
+    private func openAppSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    }
+}

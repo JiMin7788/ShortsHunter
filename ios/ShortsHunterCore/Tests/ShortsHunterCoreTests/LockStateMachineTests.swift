@@ -1,0 +1,290 @@
+import XCTest
+@testable import ShortsHunterCore
+
+final class LockStateMachineTests: XCTestCase {
+    private let noon = at(12)
+    private var today: Int { LocalDay.index(of: noon, timeZone: seoul) }
+
+    private func reduce(_ s: LockSnapshot, _ e: LockEvent, _ c: HunterSettings, at date: Date? = nil,
+                        log: [Date]? = []) -> (LockSnapshot, [LockEffect]) {
+        let d = date ?? noon
+        return LockStateMachine.reduce(s, e, env: env(d, settings: c, log: log), cfg: c)
+    }
+
+    // MARK: dayRolled
+
+    func testDayRolledWithFreeTimeArmsFullFreeTime() {
+        let (s, fx) = reduce(LockSnapshot(), .dayRolled, cfg(freeTime: 30))
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(s.day, today)
+        XCTAssertEqual(s.armedThresholdMin, 30)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 30)])
+    }
+
+    func testDayRolledWithoutFreeTimeAppliesStandingShield() {
+        let (s, fx) = reduce(LockSnapshot(), .dayRolled, cfg(freeTime: 0, steps: 120))
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 120))
+        XCTAssertFalse(s.shieldCounted)
+        XCTAssertEqual(s.shieldedAt, noon)
+        XCTAssertEqual(fx, [.applyShield, .startMonitoring(thresholdMin: 0)])
+    }
+
+    func testDayRolledAtBedtimeNeverShields() {
+        let night = at(2)
+        let (s, fx) = reduce(LockSnapshot(), .dayRolled, cfg(freeTime: 0, sleep: true), at: night)
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)])
+    }
+
+    func testDayRolledSameDayIsNoOp() {
+        let start = snap(.shielded(stepsRemaining: 40), on: noon, counted: true)
+        let (s, fx) = reduce(start, .dayRolled, cfg(freeTime: 30))
+        XCTAssertEqual(s, start)
+        XCTAssertTrue(fx.isEmpty)
+    }
+
+    func testDayRolledFromShieldDropsShieldAndStopsSiren() {
+        let yesterday = at(22, dayOffset: -1)
+        let start = snap(.shielded(stepsRemaining: 40), on: yesterday, usage: 30, counted: true)
+        let (s, fx) = reduce(start, .dayRolled, cfg(freeTime: 30))
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(s.usageMin, 0)
+        XCTAssertEqual(fx, [.stopSiren, .removeShield, .startMonitoring(thresholdMin: 30)])
+    }
+
+    func testDayRolledCountsResistedForPreviousDay() {
+        let yesterday = at(20, dayOffset: -1)
+        let start = snap(.warned, on: yesterday, armed: 30)
+        let (_, fx) = reduce(start, .dayRolled, cfg(freeTime: 30))
+        XCTAssertEqual(fx.first, .stats(StatsDelta(day: today - 1, resisted: 1)))
+    }
+
+    func testEventOnNewDayRollsFirstThenApplies() {
+        let yesterday = at(20, dayOffset: -1)
+        let start = snap(.granted(untilUsageMin: 40), on: yesterday, usage: 30, armed: 10)
+        // Warning arrives after midnight before intervalDidStart was handled: the day resets, then the warning
+        // applies to the fresh monitoring state.
+        let (s, fx) = reduce(start, .thresholdWarning, cfg(freeTime: 30))
+        XCTAssertEqual(s.state, .warned)
+        XCTAssertEqual(s.usageMin, 0)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 30), .notify(.warning)])
+    }
+
+    // MARK: warning
+
+    func testWarningNotifiesAndMarksWarned() {
+        let (s, fx) = reduce(snap(.monitoring, on: noon, armed: 30), .thresholdWarning, cfg(freeTime: 30))
+        XCTAssertEqual(s.state, .warned)
+        XCTAssertEqual(fx, [.notify(.warning)])
+    }
+
+    func testWarningDuringGrantAlsoNotifies() {
+        let (s, fx) = reduce(snap(.granted(untilUsageMin: 40), on: noon, usage: 30, armed: 10),
+                             .thresholdWarning, cfg(freeTime: 30))
+        XCTAssertEqual(s.state, .warned)
+        XCTAssertEqual(fx, [.notify(.warning)])
+    }
+
+    func testWarningSuppressedAtBedtime() {
+        let late = at(23, 30)
+        let start = snap(.monitoring, on: late, armed: 30)
+        let (s, fx) = reduce(start, .thresholdWarning, cfg(freeTime: 30, sleep: true), at: late)
+        XCTAssertEqual(s, start)
+        XCTAssertTrue(fx.isEmpty)
+    }
+
+    // MARK: threshold
+
+    func testThresholdReachedShieldsAndSirens() {
+        let (s, fx) = reduce(snap(.warned, on: noon, armed: 30), .thresholdReached, cfg(freeTime: 30, steps: 100))
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 100))
+        XCTAssertEqual(s.usageMin, 30)
+        XCTAssertEqual(s.armedThresholdMin, 0)
+        XCTAssertTrue(s.shieldCounted)
+        XCTAssertEqual(fx, [.applyShield, .notify(.siren), .playSiren,
+                            .stats(StatsDelta(day: today, sessions: 1, sirens: 1))])
+    }
+
+    func testThresholdReachedAtBedtimeOnlyNotifiesSleep() {
+        let late = at(23, 30)
+        let (s, fx) = reduce(snap(.monitoring, on: late, armed: 30), .thresholdReached,
+                             cfg(freeTime: 30, sleep: true), at: late)
+        XCTAssertEqual(s.state, .sleepNotified)
+        XCTAssertEqual(fx, [.notify(.sleep), .stats(StatsDelta(day: today, sessions: 1))])
+        XCTAssertFalse(fx.contains(.applyShield))
+    }
+
+    func testThresholdReachedIgnoredWhenShielded() {
+        let start = snap(.shielded(stepsRemaining: 10), on: noon, counted: true)
+        let (s, fx) = reduce(start, .thresholdReached, cfg(freeTime: 30))
+        XCTAssertEqual(s, start)
+        XCTAssertTrue(fx.isEmpty)
+    }
+
+    func testGrantUsedReshields() {
+        let start = snap(.granted(untilUsageMin: 40), on: noon, usage: 30, armed: 10)
+        let (s, fx) = reduce(start, .grantUsed, cfg(freeTime: 30, steps: 50))
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 50))
+        XCTAssertEqual(s.usageMin, 40)
+        XCTAssertEqual(fx.first, .applyShield)
+    }
+
+    func testGrantUsedIgnoredWhileMonitoring() {
+        let start = snap(.monitoring, on: noon, armed: 30)
+        XCTAssertTrue(reduce(start, .grantUsed, cfg(freeTime: 30)).1.isEmpty)
+    }
+
+    // MARK: steps
+
+    func testStepsWalkedCountsDown() {
+        let (s, fx) = reduce(snap(.shielded(stepsRemaining: 100), on: noon, counted: true), .stepsWalked(30), cfg())
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 70))
+        XCTAssertEqual(fx, [.stats(StatsDelta(day: today, stepsWalked: 30))])
+    }
+
+    func testStepsCompleteStartsGrant() {
+        let start = snap(.shielded(stepsRemaining: 20), on: noon, usage: 30, counted: true)
+        let (s, fx) = reduce(start, .stepsWalked(25), cfg(freeTime: 30, grant: 15))
+        XCTAssertEqual(s.state, .granted(untilUsageMin: 45))
+        XCTAssertEqual(s.armedThresholdMin, 15)
+        XCTAssertNil(s.shieldedAt)
+        XCTAssertEqual(fx, [.stopSiren, .removeShield, .startMonitoring(thresholdMin: 15),
+                            .stats(StatsDelta(day: today, stepsWalked: 20))])
+    }
+
+    func testStandingShieldWalkedOffCountsSiren() {
+        let start = snap(.shielded(stepsRemaining: 5), on: noon, counted: false)
+        let (_, fx) = reduce(start, .stepsWalked(5), cfg(freeTime: 0))
+        XCTAssertEqual(fx.last, .stats(StatsDelta(day: today, sessions: 1, sirens: 1, stepsWalked: 5)))
+    }
+
+    func testStepsIgnoredWhenNotShielded() {
+        let start = snap(.monitoring, on: noon, armed: 30)
+        let (s, fx) = reduce(start, .stepsWalked(50), cfg(freeTime: 30))
+        XCTAssertEqual(s, start)
+        XCTAssertTrue(fx.isEmpty)
+        XCTAssertTrue(reduce(snap(.shielded(stepsRemaining: 9), on: noon), .stepsWalked(0), cfg()).1.isEmpty)
+    }
+
+    // MARK: emergency + strict
+
+    func testEmergencyUnlockRemovesShieldAndStartsStrict() {
+        let start = snap(.shielded(stepsRemaining: 80), on: noon, usage: 30, counted: true)
+        let (s, fx) = reduce(start, .emergencyUnlock, cfg(freeTime: 30), log: [at(9)])
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(s.strictUntil, noon.addingTimeInterval(30 * 60))
+        XCTAssertEqual(s.armedThresholdMin, 1)
+        XCTAssertEqual(fx, [.stopSiren, .removeShield, .recordEmergency(noon), .startMonitoring(thresholdMin: 1),
+                            .stats(StatsDelta(day: today, emergencyUnlocks: 1))])
+    }
+
+    func testEmergencyRejectedAtDailyLimit() {
+        let start = snap(.shielded(stepsRemaining: 80), on: noon, counted: true)
+        let (s, fx) = reduce(start, .emergencyUnlock, cfg(), log: [at(8), at(9), at(10)])
+        XCTAssertEqual(s, start)
+        XCTAssertTrue(fx.isEmpty)
+    }
+
+    func testEmergencyLimitResetsOnNewDay() {
+        let start = snap(.shielded(stepsRemaining: 80), on: noon, counted: true)
+        let yesterdayLog = [at(8, dayOffset: -1), at(9, dayOffset: -1), at(10, dayOffset: -1)]
+        XCTAssertEqual(reduce(start, .emergencyUnlock, cfg(), log: yesterdayLog).0.state, .monitoring)
+    }
+
+    func testEmergencyFailsClosedWhenLogUnreadable() {
+        let start = snap(.shielded(stepsRemaining: 80), on: noon, counted: true)
+        let (s, fx) = reduce(start, .emergencyUnlock, cfg(), log: nil)
+        XCTAssertEqual(s, start)
+        XCTAssertTrue(fx.isEmpty)
+    }
+
+    func testEmergencyIgnoredWhenNotShielded() {
+        XCTAssertTrue(reduce(snap(.monitoring, on: noon, armed: 30), .emergencyUnlock, cfg(freeTime: 30)).1.isEmpty)
+    }
+
+    func testStrictWindowMakesGrantOneMinute() {
+        let start = snap(.shielded(stepsRemaining: 10), on: noon, counted: true, strictUntil: noon.addingTimeInterval(600))
+        let (s, fx) = reduce(start, .stepsWalked(10), cfg(freeTime: 30, grant: 20))
+        XCTAssertEqual(s.armedThresholdMin, 1)
+        XCTAssertTrue(fx.contains(.startMonitoring(thresholdMin: 1)))
+    }
+
+    func testStrictWindowIgnoresFreeTimeAcrossMidnight() {
+        let lateYesterday = at(23, 50, dayOffset: -1)
+        let start = snap(.monitoring, on: lateYesterday, armed: 1, strictUntil: lateYesterday.addingTimeInterval(1800))
+        let justAfterMidnight = at(0, 5)
+        let (s, fx) = reduce(start, .dayRolled, cfg(freeTime: 30), at: justAfterMidnight)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)])
+        XCTAssertNotNil(s.strictUntil)
+    }
+
+    func testStrictExpiresAfterThirtyMinutes() {
+        let start = snap(.shielded(stepsRemaining: 10), on: noon, counted: true, strictUntil: at(11, 59))
+        let (s, _) = reduce(start, .stepsWalked(10), cfg(freeTime: 30, grant: 20))
+        XCTAssertEqual(s.armedThresholdMin, 20)
+    }
+
+    // MARK: bedtime
+
+    func testSleepStartedLiftsStandingShieldOnly() {
+        let late = at(23)
+        let c = cfg(freeTime: 0, sleep: true)
+        let standing = snap(.shielded(stepsRemaining: 100), on: late, counted: false)
+        let (s, fx) = reduce(standing, .sleepStarted, c, at: late)
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)])
+
+        let caught = snap(.shielded(stepsRemaining: 100), on: late, counted: true)
+        XCTAssertTrue(reduce(caught, .sleepStarted, c, at: late).1.isEmpty)
+    }
+
+    func testSleepEndedAfterBedtimeThresholdRaisesStandingShield() {
+        let morning = at(7)
+        let start = snap(.sleepNotified, on: morning, usage: 30)
+        let (s, fx) = reduce(start, .sleepEnded, cfg(freeTime: 30, sleep: true), at: morning)
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 100))
+        XCTAssertFalse(s.shieldCounted)
+        XCTAssertEqual(fx, [.applyShield, .startMonitoring(thresholdMin: 0)])
+        XCTAssertFalse(fx.contains(.notify(.siren)), "no siren sound at wake-up")
+    }
+
+    func testSleepEndedWithFreeTimeLeftIsNoOp() {
+        let morning = at(7)
+        let start = snap(.monitoring, on: morning, armed: 30)
+        XCTAssertTrue(reduce(start, .sleepEnded, cfg(freeTime: 30, sleep: true), at: morning).1.isEmpty)
+    }
+
+    // MARK: resync
+
+    func testResyncReappliesShieldAndClampsSteps() {
+        let start = snap(.shielded(stepsRemaining: 500), on: noon, counted: true)
+        let (s, fx) = reduce(start, .resync, cfg(steps: 100))
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 100))
+        XCTAssertEqual(fx, [.applyShield, .startMonitoring(thresholdMin: 0)])
+    }
+
+    func testResyncMonitoringArmsRemainingFreeTime() {
+        let start = snap(.monitoring, on: noon, usage: 10, armed: 20)
+        let (s, fx) = reduce(start, .resync, cfg(freeTime: 45))
+        XCTAssertEqual(s.armedThresholdMin, 35)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 35)])
+    }
+
+    func testResyncWhenFreeTimeSetToZeroShieldsNow() {
+        let start = snap(.monitoring, on: noon, armed: 30)
+        XCTAssertEqual(reduce(start, .resync, cfg(freeTime: 0)).0.state, .shielded(stepsRemaining: 100))
+    }
+
+    func testResyncGrantRestartsRemainingGrant() {
+        let start = snap(.granted(untilUsageMin: 40), on: noon, usage: 30, armed: 10)
+        let (s, fx) = reduce(start, .resync, cfg(freeTime: 30, grant: 10))
+        XCTAssertEqual(s.state, .granted(untilUsageMin: 40))
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 10)])
+    }
+
+    func testFirstResyncStartsTheDay() {
+        let (s, fx) = reduce(LockSnapshot(), .resync, cfg(freeTime: 15))
+        XCTAssertEqual(s.day, today)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 15)])
+    }
+}
