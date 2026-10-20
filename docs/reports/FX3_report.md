@@ -102,3 +102,24 @@ L-B3, L-B7
 
 ## contract_change_request
 - none
+
+## Follow-up (after FX2 merge) — preview call state
+- `ui/settings/SettingsScreen.kt` — `PreviewButton` is disabled with the new caption `settings_preview_in_call` (5
+  locales: "Not available during a call." / 통화 중에는 쓸 수 없어요. / 通話中は使えません。 / 通话期间无法使用。 / 通話期間無法使用。)
+  while the audio mode is a call mode; a running preview is stopped then too. `rememberCallAudioMode()` samples
+  `AudioManager.mode` on composition and on every `ON_RESUME`, and on API 31+ registers an `OnModeChangedListener`
+  inside `LifecycleStartEffect` (removed on stop/dispose), so it is live while the screen is visible. It reuses FX2's
+  `effects.isCallAudioMode` (internal); `AudioModeWatcher` is private, so the small AudioManager listener lives in the
+  screen. No `effects/**` file edited.
+- Warning/Siren disabling unchanged and reported first: pure `previewBlock(alertActive, inCall)` → `ALERT` / `CALL` /
+  `NONE` in `SettingsFormat.kt`, test `SettingsFormatTest.previewBlock_alertFirst_thenCall_elseAvailable`.
+- `PreviewButton` KDoc fixed: `ON_STOP` covers screen-off / leaving the app, not a heads-up incoming call; the preview
+  guards calls itself (`AlertPreview` refuses `play()` during a call, stops on API 31+).
+- Verify (main with FX2 merged): `== unit tests: 311/311 passed, 0 failures, 0 errors, 0 skipped` ·
+  `== lint: 0 errors, 7 warnings` (2 AndroidGradlePluginVersion + 5 GradleDependency notices only) ·
+  `== kotlin warnings: 0` · `BUILD SUCCESSFUL in 19s`; `l10n_check.py --strict-identical`: 160 keys, 0 errors,
+  0 warnings; `design_audit.sh`: clean; `check_release_docs.py`: still only the 5 `onb_a11y_debug_dump` disclosure
+  mismatches (FX5 / M18 must copy the C8 wording into `accessibility_declaration.md` §4).
+- Runtime plan row (FX5): Settings open, incoming call rings as a heads-up → preview button disabled with "Not available
+  during a call." at once on API 31+ (below 31 after returning to the screen; a tap during the call plays nothing);
+  after the call ends the button is enabled again.

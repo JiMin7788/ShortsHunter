@@ -18,6 +18,19 @@ internal fun volumeToPercent(volume: Float): Int = (volume * 100).roundToInt()
 /** Whole percent → volume (0..1). */
 internal fun percentToVolume(percent: Int): Float = percent / 100f
 
+/** Why the alert preview (F7) cannot play right now; anything but [NONE] disables the button with a caption. */
+internal enum class PreviewBlock { NONE, ALERT, CALL }
+
+/**
+ * A running warning or siren ([alertActive]) is reported first (unchanged M17 caption), then a ringing or active call
+ * ([inCall], P4: `AlertPreview` refuses to play then); otherwise the preview is available.
+ */
+internal fun previewBlock(alertActive: Boolean, inCall: Boolean): PreviewBlock = when {
+    alertActive -> PreviewBlock.ALERT
+    inCall -> PreviewBlock.CALL
+    else -> PreviewBlock.NONE
+}
+
 /** Strict-mode window (E4, `AlertConfig.strictWindowMs`) in whole minutes, for the Settings captions. */
 internal fun strictWindowMinutes(strictWindowMs: Long): Int = (strictWindowMs.coerceAtLeast(0L) / 60_000L).toInt()
 

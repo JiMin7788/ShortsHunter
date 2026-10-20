@@ -45,6 +45,7 @@
     <string name="settings_preview_stop">Stop</string>
     <string name="settings_preview_caption">Plays the siren and vibration with the settings above.</string>
     <string name="settings_preview_unavailable">Not available while a warning or siren is on.</string>
+    <string name="settings_preview_in_call">Not available during a call.</string>
     <string name="settings_stop_on_exit">Stop the siren when you leave short-form videos</string>
     <string name="settings_stop_on_exit_caption">When off, the siren stops only after you finish your steps</string>
 

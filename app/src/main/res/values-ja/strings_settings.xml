@@ -37,6 +37,7 @@
     <string name="settings_preview_stop">停止</string>
     <string name="settings_preview_caption">上の設定でサイレンとバイブレーションを再生します。</string>
     <string name="settings_preview_unavailable">警告やサイレンの作動中は使えません。</string>
+    <string name="settings_preview_in_call">通話中は使えません。</string>
     <string name="settings_stop_on_exit">ショート動画を離れたらサイレンを止める</string>
     <string name="settings_stop_on_exit_caption">オフの場合、歩き終えるまでサイレンは止まりません</string>
 

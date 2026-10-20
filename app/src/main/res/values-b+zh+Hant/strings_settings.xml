@@ -37,6 +37,7 @@
     <string name="settings_preview_stop">停止</string>
     <string name="settings_preview_caption">依上方設定播放警報和震動。</string>
     <string name="settings_preview_unavailable">警告或警報進行中時無法使用。</string>
+    <string name="settings_preview_in_call">通話期間無法使用。</string>
     <string name="settings_stop_on_exit">離開短影音時停止警報</string>
     <string name="settings_stop_on_exit_caption">關閉時，只有走完步數警報才會停止</string>
 

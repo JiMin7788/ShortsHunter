@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** Pure Settings helpers: volume percent mapping, strict-mode minutes and the localized emergency log (M17 §4). */
+/** Pure Settings helpers: volume percent, preview availability, strict-mode minutes, emergency log (M17 §4). */
 class SettingsFormatTest {
 
     @Test
@@ -27,6 +27,14 @@ class SettingsFormatTest {
         for (p in volumePercentRange() step 10) assertEquals(p, volumeToPercent(percentToVolume(p)))
         assertEquals(70, volumeToPercent(0.7f)) // 0.7f * 100 = 69.99999 → rounded, not truncated
         assertEquals(100, volumeToPercent(1.0f))
+    }
+
+    @Test
+    fun previewBlock_alertFirst_thenCall_elseAvailable() {
+        assertEquals(PreviewBlock.NONE, previewBlock(alertActive = false, inCall = false))
+        assertEquals(PreviewBlock.CALL, previewBlock(alertActive = false, inCall = true))
+        assertEquals(PreviewBlock.ALERT, previewBlock(alertActive = true, inCall = false))
+        assertEquals(PreviewBlock.ALERT, previewBlock(alertActive = true, inCall = true))
     }
 
     @Test

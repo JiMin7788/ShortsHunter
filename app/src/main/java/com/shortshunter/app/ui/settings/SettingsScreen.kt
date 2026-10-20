@@ -1,5 +1,7 @@
 package com.shortshunter.app.ui.settings
 
+import android.content.Context
+import android.media.AudioManager
 import android.os.Build
 import androidx.annotation.PluralsRes
 import androidx.annotation.RequiresApi
@@ -33,12 +35,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.shortshunter.app.BuildConfig
 import com.shortshunter.app.R
 import com.shortshunter.app.alert.AlertConfig
 import com.shortshunter.app.alert.AlertState
 import com.shortshunter.app.detect.ServiceStatus
 import com.shortshunter.app.effects.AlertPreview
+import com.shortshunter.app.effects.isCallAudioMode
 import com.shortshunter.app.settings.AppSettings
 import com.shortshunter.app.settings.EmergencyLog
 import com.shortshunter.app.settings.EmergencyLogRepository
@@ -235,8 +239,10 @@ fun SettingsScreen(
 /**
  * Alert preview (F7): plays the real siren + vibration for [AlertPreview.PREVIEW_MS] with the stored volume and
  * vibration count; the label switches to "Stop" while playing. Stopped when the screen leaves composition and on
- * `ON_STOP` (screen off, call, home: P4). Disabled, with a caption, while the service shows a warning or siren —
- * a running preview is stopped then too.
+ * `ON_STOP` (screen off, leaving the app: P4). `ON_STOP` does not cover a heads-up incoming call (the activity keeps
+ * running), so [AlertPreview] itself refuses to play during a call and, on API 31+, stops when one starts. Disabled,
+ * with a caption, while the service shows a warning or siren and while a call is ringing or active
+ * ([rememberCallAudioMode]); a running preview is stopped then too.
  */
 @Composable
 private fun PreviewButton(settings: AppSettings) {
@@ -245,17 +251,18 @@ private fun PreviewButton(settings: AppSettings) {
     val playing by preview.isPlaying.collectAsState()
     val alert by ServiceStatus.alert.collectAsState()
     val alertActive = alert is AlertState.Warning || alert is AlertState.Siren
+    val block = previewBlock(alertActive, rememberCallAudioMode())
 
     DisposableEffect(preview) { onDispose { preview.stop() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { preview.stop() }
-    LaunchedEffect(alertActive) { if (alertActive) preview.stop() }
+    LaunchedEffect(block) { if (block != PreviewBlock.NONE) preview.stop() }
 
     val seconds = (AlertPreview.PREVIEW_MS / 1000).toInt()
     Button(
         onClick = {
             if (playing) preview.stop() else preview.play(settings.sirenVolume, settings.vibrationCount)
         },
-        enabled = !alertActive,
+        enabled = block == PreviewBlock.NONE,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
@@ -267,8 +274,47 @@ private fun PreviewButton(settings: AppSettings) {
         )
     }
     Caption(
-        stringResource(if (alertActive) R.string.settings_preview_unavailable else R.string.settings_preview_caption)
+        stringResource(
+            when (block) {
+                PreviewBlock.ALERT -> R.string.settings_preview_unavailable
+                PreviewBlock.CALL -> R.string.settings_preview_in_call
+                PreviewBlock.NONE -> R.string.settings_preview_caption
+            }
+        )
     )
+}
+
+/**
+ * True while a call is ringing or active (`AudioManager.mode` is a call mode, [isCallAudioMode] as in [AlertPreview]).
+ * Sampled when the screen composes and on every `ON_RESUME`; on API 31+ also updated live by a mode-changed listener
+ * while the screen is started (a heads-up incoming call neither pauses nor stops the activity). Below API 31 a call
+ * that starts while the screen stays resumed is caught by [AlertPreview]'s own check on play.
+ */
+@Composable
+private fun rememberCallAudioMode(): Boolean {
+    val context = LocalContext.current
+    val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
+    var inCall by remember(audio) { mutableStateOf(audio.inCallMode()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { inCall = audio.inCallMode() }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        LifecycleStartEffect(audio) {
+            inCall = audio.inCallMode()
+            val unregister = audio?.let { am -> listenModeChanges(context, am) { inCall = isCallAudioMode(it) } }
+            onStopOrDispose { unregister?.invoke() }
+        }
+    }
+    return inCall
+}
+
+/** True when this AudioManager reports a call mode; no AudioManager counts as no call. */
+private fun AudioManager?.inCallMode(): Boolean = this != null && isCallAudioMode(mode)
+
+/** Adds an `OnModeChangedListener` called on the main thread (API 31+); returns the action that removes it. */
+@RequiresApi(Build.VERSION_CODES.S)
+private fun listenModeChanges(context: Context, audio: AudioManager, onMode: (Int) -> Unit): () -> Unit {
+    val listener = AudioManager.OnModeChangedListener { mode -> onMode(mode) }
+    audio.addOnModeChangedListener(context.mainExecutor, listener)
+    return { audio.removeOnModeChangedListener(listener) }
 }
 
 /**

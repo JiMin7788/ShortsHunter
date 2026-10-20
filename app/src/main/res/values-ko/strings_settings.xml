@@ -37,6 +37,7 @@
     <string name="settings_preview_stop">정지</string>
     <string name="settings_preview_caption">위 설정대로 사이렌과 진동을 울려요.</string>
     <string name="settings_preview_unavailable">경고나 사이렌이 울리는 중에는 쓸 수 없어요.</string>
+    <string name="settings_preview_in_call">통화 중에는 쓸 수 없어요.</string>
     <string name="settings_stop_on_exit">숏폼을 나가면 사이렌 끄기</string>
     <string name="settings_stop_on_exit_caption">끄면 걸음을 채워야만 멈춰요</string>
 
