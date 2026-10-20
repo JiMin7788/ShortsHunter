@@ -67,9 +67,9 @@
    "note": "merged 7285e54; TikTok live from merge, toggle with M17"
   },
   "M15": {
-   "status": "in_progress",
-   "attempt": 1,
-   "note": "58 core XCTests pass on WSL Swift 6.4.1; implementing Lead decisions Q1-Q7 before review"
+   "status": "pass",
+   "attempt": 2,
+   "note": "merged; 78 core XCTests pass on WSL Swift; Xcode build + device = CLAUDE_CODE_TODO iOS section"
   },
   "M16": {
    "status": "pass",
@@ -90,5 +90,5 @@
    "attempt": 0
   }
  },
- "updated": "2026-10-21T12:00:00+09:00"
+ "updated": "2026-10-21T13:00:00+09:00"
 }

@@ -35,3 +35,4 @@
 {"ts": "2026-10-21T11:00:00+09:00", "event": "verdict", "module": "M16", "verdict": "PASS", "attempt": 1, "note": "4 minors -> L1 lenient recheck, L2 skip when not visible, L3 60s watch checkpoint (StatsTracker re-assigned), minor 4 accepted"}
 {"ts": "2026-10-21T12:00:00+09:00", "event": "verdict", "module": "M17", "verdict": "PASS", "attempt": 1, "note": "6 minors fixed (CRLF, ceil free time, short-form wording, stats day key, allowed copy, lifecycle dep by Lead); main 286/286, lint 0, design audit clean"}
 {"ts": "2026-10-21T12:00:00+09:00", "event": "assign", "module": "M18", "note": "wave 7"}
+{"ts": "2026-10-21T13:00:00+09:00", "event": "verdict", "module": "M15", "verdict": "PASS", "attempt": 2, "note": "attempt 1 FAIL (iOS<17.4 thresholds, missing Combine import, dead resisted tile); R1-R3; attempt 2 PASS + 5 minors fixed; merged"}
