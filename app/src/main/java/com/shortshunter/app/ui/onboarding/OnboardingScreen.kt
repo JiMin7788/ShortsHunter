@@ -87,9 +87,15 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // U6: explicit brand colors. M3 1.3 defaults the track to secondaryContainer (light green = success in
+            // our palette, 04 §1.3/§2); the track is neutral surfaceVariant instead. No stop dot: 04 has none (overlay
+            // siren bar, iOS progress), and the "n / 5" label above already marks the end.
             LinearProgressIndicator(
                 progress = { (step + 1) / STEP_COUNT.toFloat() },
                 modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
             )
         }
         Column(

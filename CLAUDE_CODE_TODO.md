@@ -55,6 +55,7 @@ Confirmed 2026-10-21 (main @ 6686719, `bash tools/verify/local_verify.sh`): BUIL
 - [ ] FX2 overlay flash while walking (A5): during a siren walk at normal cadence → the card keeps alternating red / dark red every 500 ms while the step text and progress bar update per step — needs device + accessibility service — `app/src/main/java/com/shortshunter/app/effects/OverlayPresenter.kt`
 - [ ] FX2 slider TalkBack (A10): TalkBack on Settings → each slider is read as its label with the shown value (e.g. "Steps to unlock, 100 steps", "Free time, Off"), never a percent of the range; swiping up/down announces the new value — needs device + TalkBack — `app/src/main/java/com/shortshunter/app/ui/components/SettingsRows.kt`
 - [ ] FX2 steps hint by cause (B1): device/emulator without a step detector → hint body "This phone can't count steps. Warnings only." (and its ko/ja/zh-Hans/zh-Hant text); device with a step detector and Physical activity denied → the permission text — needs device without TYPE_STEP_DETECTOR (e.g. the emulator) — `app/src/main/java/com/shortshunter/app/effects/OverlayPresenter.kt`
+- [ ] FY3 onboarding progress bar (U6): steps 1/5 → 5/5 in light and dark → indigo segment on a neutral gray track, no light-green track, no dot at the track end — needs device/emulator — `app/src/main/java/com/shortshunter/app/ui/onboarding/OnboardingScreen.kt`
 <!-- append -->
 
 ## Release (human, accounts)
