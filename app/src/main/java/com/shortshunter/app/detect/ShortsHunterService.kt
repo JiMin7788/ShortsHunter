@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.shortshunter.app.BuildConfig
 import com.shortshunter.app.alert.AlertController
 import com.shortshunter.app.alert.AlertEvent
+import com.shortshunter.app.alert.AlertState
 import com.shortshunter.app.alert.EnvPort
 import com.shortshunter.app.alert.HandlerTimer
 import com.shortshunter.app.effects.OverlayPresenter
@@ -25,6 +26,8 @@ import com.shortshunter.app.env.StepSensor
 import com.shortshunter.app.settings.AppSettings
 import com.shortshunter.app.settings.EmergencyLogRepository
 import com.shortshunter.app.settings.SettingsRepository
+import com.shortshunter.app.stats.StatsRepository
+import com.shortshunter.app.stats.StatsTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,11 +37,13 @@ import kotlinx.coroutines.flow.onEach
 import java.time.ZoneId
 
 /**
- * The accessibility service (M07): turns accessibility events into ShortsVisible/ShortsGone for
- * [AlertController] and wires all ports and monitors. Pipeline per `01_SYSTEM_ARCHITECTURE.md` §6.
+ * The accessibility service (M07, v2 M16): turns accessibility events into ShortsVisible/ShortsGone for
+ * [AlertController] and wires all ports, monitors, stats recording (M13), daily free time (D8) and the live
+ * [ServiceStatus]. Pipeline per `01_SYSTEM_ARCHITECTURE.md` §6, with "left Shorts" decided by [GoneFilter] (M16 §3).
  * Everything runs on the main looper (architecture §2).
  *
- * P2: screen structure is read only to classify; nothing is stored unless debug dump mode is on (D7).
+ * P2: screen structure is read only to classify; nothing is stored unless debug dump mode is on (D7). Stats hold
+ * counts and durations only.
  * P3: this service never calls performAction, dispatchGesture or performGlobalAction.
  */
 class ShortsHunterService : AccessibilityService() {
@@ -59,11 +64,16 @@ class ShortsHunterService : AccessibilityService() {
     private var screenMonitor: ScreenStateMonitor? = null
     private var callMonitor: CallStateMonitor? = null
     private var dumper: ScreenDumper? = null
+    private var stats: StatsRepository? = null
+    private var tracker: StatsTracker? = null
     private var tornDown = false
 
     /** Last classifier result emitted to the controller. */
     private var lastVisible = false
     private var classifyPending = false
+
+    /** A foreign window change asked the next classification to re-check whether Shorts is still in front. */
+    private var goneCheckPending = false
 
     /** Last TYPE_WINDOW_STATE_CHANGED class name per target package (debug dump header only). */
     private val lastWindowClass = HashMap<String, String>()
@@ -78,8 +88,10 @@ class ShortsHunterService : AccessibilityService() {
         if (controller != null) tearDown() // Reconnect without unbind: release the previous wiring first.
         tornDown = false
         val settingsRepo = SettingsRepository.get(this)
-        // Obtained early so its async load finishes long before any siren (M04 review note).
+        // Obtained early so their async loads finish long before any siren (M04 review note) or free-time check.
         val emergencyLog = EmergencyLogRepository.get(this)
+        val statsRepo = StatsRepository.get(this).also { stats = it }
+        val statsTracker = StatsTracker().also { tracker = it }
 
         val vib = VibrationController(this).also { vibration = it }
         val sir = SirenPlayer(this).also { siren = it }
@@ -103,12 +115,23 @@ class ShortsHunterService : AccessibilityService() {
                 )
             }
             override fun inCall(): Boolean = calls.isInCall()
+
+            /** D8: fail-closed (no free time) until today's stored watch time is known (M13 Q3). Memory reads only. */
+            override fun allowanceLeftMs(nowMs: Long): Long {
+                if (!statsRepo.loaded.value) return 0L
+                val watchedMs = statsRepo.today(nowMs).watchMs + statsTracker.openSessionMs(nowMs)
+                return maxOf(0L, settings.dailyAllowanceMin * 60_000L - watchedMs)
+            }
         }
 
         controller = AlertController(
             vib, sir, ovl, stp, tmr, emergencyLog, env,
             config = { settings.toAlertConfig() },
-            onError = { Log.w(TAG, "alert effect failed", it) },
+            onError = { Log.w(TAG, "alert effect or observer failed", it) },
+            onTransition = { prev, event, next, now ->
+                ServiceStatus.publish(next.state)
+                statsRepo.add(statsTracker.onTransition(prev, event, next, now)) // memory now, writes coalesced
+            },
         )
 
         val sc = CoroutineScope(SupervisorJob() + Dispatchers.Main).also { scope = it }
@@ -121,6 +144,7 @@ class ShortsHunterService : AccessibilityService() {
             onScreenOff = {
                 main.removeCallbacks(classifyRunnable)
                 classifyPending = false
+                goneCheckPending = false
                 lastVisible = false
                 controller?.dispatch(AlertEvent.ScreenOff)
             },
@@ -135,62 +159,71 @@ class ShortsHunterService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
 
-        // §6.1 / §6.4: non-target (or toggled-off) package. Only a real window change of another app means
-        // "left Shorts"; system UI, the keyboard and our own overlay windows never do, but our MainActivity does.
+        // §6.1 / §6.4 via GoneFilter (M16 §3): non-target (or toggled-off) package; only its window changes matter.
         if (pkg !in settings.enabledPackages()) {
-            if (isWindowChange && !isExemptFromGone(pkg, event.className?.toString())) {
-                main.removeCallbacks(classifyRunnable)
-                classifyPending = false
-                emit(false)
+            if (!isWindowChange) return
+            val decision = GoneFilter.onForeignWindowChange(
+                pkg, event.className?.toString(), packageName, MAIN_ACTIVITY, currentImePackage(),
+            )
+            when (decision) {
+                ForeignWindowDecision.IGNORE -> Unit
+                ForeignWindowDecision.GONE_NOW -> { // opening ShortsHunter = leaving Shorts
+                    main.removeCallbacks(classifyRunnable)
+                    classifyPending = false
+                    goneCheckPending = false
+                    emit(false)
+                }
+                ForeignWindowDecision.RECHECK -> { // maybe only a floating window over Shorts: check the active window
+                    goneCheckPending = true
+                    scheduleClassify()
+                }
             }
             return
         }
 
         if (isWindowChange) lastWindowClass[pkg] = event.className?.toString().orEmpty()
+        scheduleClassify()
+    }
 
-        // §6.2: trailing throttle, at most one classification per THROTTLE_MS.
-        if (!classifyPending) {
-            classifyPending = true
-            main.postDelayed(classifyRunnable, THROTTLE_MS)
-        }
+    /** §6.2: trailing throttle, at most one classification per [THROTTLE_MS]. */
+    private fun scheduleClassify() {
+        if (classifyPending) return
+        classifyPending = true
+        main.postDelayed(classifyRunnable, THROTTLE_MS)
     }
 
     private fun classifyActiveWindow() {
         if (controller == null) return
-        val root = rootInActiveWindow ?: return
+        val root = rootInActiveWindow
         try {
-            val pkg = root.packageName?.toString() ?: return
-            // §6.4: system UI / keyboard / own package never emit ShortsGone here. The root carries no activity
-            // class, so opening our MainActivity is handled by the event path (TYPE_WINDOW_STATE_CHANGED).
-            if (pkg == SYSTEM_UI || pkg == packageName || pkg == currentImePackage()) return
             val s = settings
-            if (pkg !in s.enabledPackages()) {
-                emit(false)
-                return
+            // §6.4 via GoneFilter: system UI / keyboard / own package never emit ShortsGone here. The root carries no
+            // activity class, so opening our MainActivity is handled by the event path (GONE_NOW).
+            val decision = GoneFilter.onActiveRoot(
+                root?.packageName?.toString(), s.enabledPackages(), packageName, currentImePackage(), goneCheckPending,
+            )
+            goneCheckPending = false
+            when (decision) {
+                RootDecision.Keep -> Unit
+                RootDecision.Gone -> emit(false)
+                is RootDecision.Classify -> if (root != null) {
+                    val pkg = decision.pkg
+                    // D7: debug builds only; P2: opt-in only. Whole-app targets (D9) have nothing to learn: no dump.
+                    if (BuildConfig.DEBUG && s.debugDump && ShortFormRules.DEFAULT[pkg]?.wholeApp != true) {
+                        val d = dumper ?: ScreenDumper(this).also { dumper = it }
+                        d.dump(root, pkg, lastWindowClass[pkg])
+                    }
+                    emit(ShortFormClassifier.isShortForm(pkg, AccessibilityUiNode(root)))
+                }
             }
-            if (BuildConfig.DEBUG && s.debugDump) { // D7: debug builds only; P2: opt-in only.
-                val d = dumper ?: ScreenDumper(this).also { dumper = it }
-                d.dump(root, pkg, lastWindowClass[pkg])
-            }
-            emit(ShortFormClassifier.isShortForm(pkg, AccessibilityUiNode(root)))
         } finally {
-            root.recycleCompat()
+            root?.recycleCompat()
         }
     }
 
     /**
-     * §6.4: window-state changes from these never mean "left Shorts": system UI (notification shade), the current
-     * keyboard (typing a comment), and our own package except our MainActivity (opening ShortsHunter = leaving).
-     */
-    private fun isExemptFromGone(pkg: String, className: String?): Boolean = when (pkg) {
-        SYSTEM_UI -> true
-        packageName -> className != MAIN_ACTIVITY
-        else -> pkg == currentImePackage()
-    }
-
-    /**
      * Package of the current default keyboard, read fresh on each call so a keyboard switch is picked up
-     * (only called for window-state events and throttled classifications). Null if unset or unparsable.
+     * (only called for non-target window-state events and throttled classifications). Null if unset or unparsable.
      */
     private fun currentImePackage(): String? {
         val id = try {
@@ -220,12 +253,15 @@ class ShortsHunterService : AccessibilityService() {
         super.onDestroy()
     }
 
-    /** Stops the alert and releases everything. Idempotent (onUnbind and onDestroy both call it). */
+    /**
+     * Stops the alert, persists stats once and releases everything. Idempotent (onUnbind and onDestroy both call it).
+     */
     private fun tearDown() {
         if (tornDown) return
         tornDown = true
         main.removeCallbacks(classifyRunnable)
         classifyPending = false
+        goneCheckPending = false
         try {
             controller?.shutdown()
         } finally {
@@ -239,12 +275,23 @@ class ShortsHunterService : AccessibilityService() {
             callMonitor?.stop()
             dumper?.shutdown()
             scope?.cancel()
+            ServiceStatus.publish(AlertState.Idle)
+            val statsRepo = stats
+            val statsTracker = tracker
             scope = null
             controller = null
             screenMonitor = null
             callMonitor = null
             dumper = null
+            stats = null
+            tracker = null
             lastVisible = false
+            // Stats last: close a visible period that is still open (the ScreenOff from shutdown() normally closed
+            // it already), then persist the pending deltas now instead of after the coalescing delay.
+            if (statsRepo != null && statsTracker != null) {
+                statsRepo.add(statsTracker.flush(System.currentTimeMillis()))
+                statsRepo.flush()
+            }
         }
     }
 
@@ -255,7 +302,6 @@ class ShortsHunterService : AccessibilityService() {
 
     private companion object {
         const val TAG = "ShortsHunterService"
-        const val SYSTEM_UI = "com.android.systemui"
         const val MAIN_ACTIVITY = "com.shortshunter.app.MainActivity"
         const val THROTTLE_MS = 300L
     }
