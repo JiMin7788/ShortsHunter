@@ -14,11 +14,11 @@
     <!-- Step 2: accessibility prominent disclosure (keep aligned with docs/release/accessibility_declaration.md §4) -->
     <string name="onb_a11y_title">关于无障碍权限</string>
     <string name="onb_a11y_intro">ShortsHunter 使用 Android 无障碍服务。</string>
-    <string name="onb_a11y_read">• 读取的信息：YouTube 和 Instagram 应用的屏幕结构（屏幕元素的类型和 ID）。对于 TikTok（抖音），只会用到当前打开的是哪个应用。</string>
+    <string name="onb_a11y_read">• 读取的信息：YouTube 和 Instagram 应用的屏幕结构（屏幕元素的类型和 ID）。对于包括 TikTok（抖音）在内的其他应用，只会用到屏幕上有哪些应用（以及是否有应用处于画中画模式）。</string>
     <string name="onb_a11y_why">• 原因：为了检测你当前正在看的屏幕是否为 Shorts 或 Reels，或者 TikTok（抖音）是否已打开，以便发出警告（振动、警告弹窗、警报）。</string>
     <string name="onb_a11y_not_stored">• 不存储、不发送：屏幕信息在检测后会立即丢弃，绝不会发送到设备之外。本应用没有联网权限。</string>
     <string name="onb_a11y_no_actions">• 不操作其他应用：只读取屏幕，绝不会代替你在其他应用中点按或移动任何内容。</string>
-    <string name="onb_a11y_other_apps">• 你切换到其他应用这一事实，仅用于判断你已“离开短视频”。</string>
+    <string name="onb_a11y_other_apps">• 屏幕上有哪些其他应用（例如你切换应用后，或视频缩小为画中画时），仅用于判断你已“离开短视频”。</string>
     <string name="onb_a11y_consent_hint">点按下方按钮即表示你同意上述内容，并将前往无障碍设置。请在该页面中开启“ShortsHunter 检测”。\n如果你不同意，将无法使用检测功能。你可以随时回到此页面并表示同意。</string>
     <string name="onb_a11y_debug_dump">只有在你自己开启开发者选项“屏幕结构调试转储”时，屏幕结构（包括屏幕上的文字）才会写入设备上的文件和调试日志。该选项默认关闭。</string>
     <string name="onb_a11y_consent_button">同意并打开设置</string>

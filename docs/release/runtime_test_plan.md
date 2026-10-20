@@ -199,7 +199,7 @@ M18 (localization). The matching `CLAUDE_CODE_TODO.md` items ("Runtime checks (d
 | M17-R7 | "Preview for 3 seconds" at 30 % / 100 %; Stop / back / home / screen off during it; open the app during a siren | Siren + vibration ≤ 3 s, label "Stop" while playing; sound stops at once; alarm volume restored; disabled with the caption during a siren | |
 | M17-R8 | Android 13+: Language row → pick 한국어; Android ≤ 12 | "App language: System default (English)" opens the system per-app language screen; app in Korean, row "한국어"; no Language section on ≤ 12 | |
 | M17-R9 | Emergency log after an unlock | Short localized style (en "10/21/26, 9:30 PM", ko "26. 10. 21. 오후 9:30") | |
-| M17-R10 | **Onboarding TikTok disclosure:** fresh install; "Run setup again" | 5 steps with progress; step 2 lists TikTok ("only which app is open"); "Next" disabled until the service is on; status cards flip after returning from system settings; re-run ends on Home | |
+| M17-R10 | **Onboarding TikTok disclosure:** fresh install; "Run setup again" | 5 steps with progress; step 2 covers TikTok and other apps ("only which apps are on screen (and whether one is in picture-in-picture)"); "Next" disabled until the service is on; status cards flip after returning from system settings; re-run ends on Home | |
 
 ### v1.6 Localization: ja, zh-Hans, zh-Hant (M18)
 

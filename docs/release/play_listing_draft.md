@@ -59,7 +59,7 @@ ShortsHunter는 YouTube 쇼츠, Instagram 릴스, TikTok을 보기 시작하면 
 
 ■ 개인정보
 - 인터넷 권한이 없습니다. 어떤 데이터도 수집·전송하지 않습니다. 계정, 광고, 분석 도구도 없습니다.
-- 접근성 서비스는 YouTube·Instagram의 화면 구조를 읽어 쇼츠·릴스인지 판별하는 데에만 쓰고, TikTok은 어떤 앱이 열려 있는지만 확인합니다. 화면 내용은 저장하지 않으며, 다른 앱을 조작하지 않습니다.
+- 접근성 서비스는 YouTube·Instagram의 화면 구조를 읽어 쇼츠·릴스인지 판별하는 데에만 쓰고, TikTok을 포함한 다른 앱은 화면에 어떤 앱이 있는지만 확인합니다. 화면 내용은 저장하지 않으며, 다른 앱을 조작하지 않습니다.
 - 통계는 휴대폰 안에만 저장됩니다 (숫자만, 최근 90일).
 
 ■ 꼭 알아두세요
@@ -113,7 +113,7 @@ Not a block — a siren. And the only way to turn the siren off is to get up and
 
 ■ Privacy
 - No internet permission. No data is collected or sent anywhere. No account, no ads, no analytics.
-- The accessibility service reads the screen structure of YouTube and Instagram only to recognize Shorts and Reels; for TikTok, only which app is open is used. Screen content is never stored, and the app never operates other apps.
+- The accessibility service reads the screen structure of YouTube and Instagram only to recognize Shorts and Reels; for other apps, including TikTok, only which apps are on screen is used. Screen content is never stored, and the app never operates other apps.
 - Stats stay on your phone (numbers only, last 90 days).
 
 ■ Good to know
@@ -167,7 +167,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 
 ■ プライバシー
 - インターネット権限はありません。データの収集や送信は一切ありません。アカウント、広告、分析ツールもありません。
-- ユーザー補助サービスは、YouTube と Instagram の画面構造を読み取ってショートやリールかどうかを判定するためだけに使い、TikTok はどのアプリが開いているかだけを確認します。画面の内容は保存せず、他のアプリを操作することもありません。
+- ユーザー補助サービスは、YouTube と Instagram の画面構造を読み取ってショートやリールかどうかを判定するためだけに使い、TikTok を含むその他のアプリについては、画面にどのアプリが表示されているかだけを確認します。画面の内容は保存せず、他のアプリを操作することもありません。
 - 統計はスマートフォンの中だけに保存されます（数値のみ、過去90日間）。
 
 ■ ご注意
@@ -221,7 +221,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 
 ■ 隐私
 - 没有联网权限。不会收集或发送任何数据。没有账号、广告或分析工具。
-- 无障碍服务只用于读取 YouTube 和 Instagram 的屏幕结构，以判断是否为 Shorts 或 Reels；对于 TikTok（抖音），只确认打开的是哪个应用。屏幕内容绝不会被存储，本应用也绝不会操作其他应用。
+- 无障碍服务只用于读取 YouTube 和 Instagram 的屏幕结构，以判断是否为 Shorts 或 Reels；对于包括 TikTok（抖音）在内的其他应用，只确认屏幕上有哪些应用。屏幕内容绝不会被存储，本应用也绝不会操作其他应用。
 - 统计数据只保存在你的手机上（只有数字，最近 90 天）。
 
 ■ 注意事项
@@ -275,7 +275,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 
 ■ 隱私權
 - 沒有網際網路權限。不會收集或傳送任何資料。沒有帳戶、廣告或分析工具。
-- 無障礙服務只用於讀取 YouTube 和 Instagram 的畫面結構，以判斷是否為 Shorts 或 Reels；至於 TikTok，只確認開啟的是哪個應用程式。畫面內容絕不會被儲存，本應用程式也絕不會操作其他應用程式。
+- 無障礙服務只用於讀取 YouTube 和 Instagram 的畫面結構，以判斷是否為 Shorts 或 Reels；至於包括 TikTok 在內的其他應用程式，只確認畫面上有哪些應用程式。畫面內容絕不會被儲存，本應用程式也絕不會操作其他應用程式。
 - 統計資料只儲存在你的手機上（只有數字，最近 90 天）。
 
 ■ 注意事項
@@ -527,8 +527,8 @@ Why the v1 statistics do not change this answer:
   time) — no package names, no screen content (D10).
 - App data is excluded from Android backup and device transfer (`allowBackup="false"`, `data_extraction_rules.xml`
   excludes every domain), so it does not even reach the user's own cloud backup.
-- TikTok detection uses only the open app's package name, transiently (D9); screen structure of YouTube/Instagram is
-  discarded after each check (P2).
+- TikTok detection and the "left" signal use only the package names (and PiP flag) of the windows on screen,
+  transiently (D9, FIX2); screen structure of YouTube/Instagram is discarded after each check (P2).
 
 Keep consistent with the Accessibility declaration answer "does not collect or share" (`accessibility_declaration.md` §3).
 Re-check before each release: if any dependency adds network/analytics (e.g. Firebase, crash reporting) or the

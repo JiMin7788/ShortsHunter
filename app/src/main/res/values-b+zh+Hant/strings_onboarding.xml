@@ -14,11 +14,11 @@
     <!-- Step 2: accessibility prominent disclosure (keep aligned with docs/release/accessibility_declaration.md §4) -->
     <string name="onb_a11y_title">關於無障礙權限</string>
     <string name="onb_a11y_intro">ShortsHunter 會使用 Android 無障礙服務。</string>
-    <string name="onb_a11y_read">• 讀取的資訊：YouTube 和 Instagram 應用程式的畫面結構（畫面元素的類型和 ID）。至於 TikTok，只會用到目前開啟的是哪個應用程式。</string>
+    <string name="onb_a11y_read">• 讀取的資訊：YouTube 和 Instagram 應用程式的畫面結構（畫面元素的類型和 ID）。至於包括 TikTok 在內的其他應用程式，只會用到畫面上有哪些應用程式（以及是否有應用程式處於子母畫面）。</string>
     <string name="onb_a11y_why">• 原因：為了偵測你目前正在看的畫面是否為 Shorts 或 Reels，或者 TikTok 是否已開啟，以便發出警告（震動、警告彈出視窗、警報）。</string>
     <string name="onb_a11y_not_stored">• 不儲存、不傳送：畫面資訊在檢查後會立即捨棄，絕不會傳送到裝置之外。本應用程式沒有網際網路權限。</string>
     <string name="onb_a11y_no_actions">• 不操作其他應用程式：只讀取畫面，絕不會代替你在其他應用程式中輕觸或移動任何內容。</string>
-    <string name="onb_a11y_other_apps">• 你切換到其他應用程式這件事，只會用來判斷你已「離開短影音」。</string>
+    <string name="onb_a11y_other_apps">• 畫面上有哪些其他應用程式（例如你切換應用程式後，或影片縮小成子母畫面時），只會用來判斷你已「離開短影音」。</string>
     <string name="onb_a11y_consent_hint">輕觸下方按鈕即表示你同意上述內容，並會前往無障礙設定。請在該處開啟「ShortsHunter 偵測」。\n如果你不同意，就無法使用偵測功能。你可以隨時回到這個畫面並表示同意。</string>
     <string name="onb_a11y_debug_dump">只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構（包括畫面上的文字）才會寫入裝置上的檔案和偵錯記錄。此選項預設為關閉。</string>
     <string name="onb_a11y_consent_button">同意並開啟設定</string>

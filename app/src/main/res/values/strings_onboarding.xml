@@ -15,11 +15,11 @@
     <!-- Step 2: accessibility prominent disclosure (keep aligned with docs/release/accessibility_declaration.md §4) -->
     <string name="onb_a11y_title">About accessibility access</string>
     <string name="onb_a11y_intro">ShortsHunter uses an Android accessibility service.</string>
-    <string name="onb_a11y_read">• What it reads: the screen structure of the YouTube and Instagram apps (the types and IDs of on-screen elements). For TikTok, only which app is open is used.</string>
+    <string name="onb_a11y_read">• What it reads: the screen structure of the YouTube and Instagram apps (the types and IDs of on-screen elements). For other apps, including TikTok, only which apps are on screen (and whether one is in picture-in-picture) is used.</string>
     <string name="onb_a11y_why">• Why: to detect Shorts and Reels on the screen you\'re viewing right now, or that TikTok is open, so it can show a warning (vibration, warning pop-up, siren).</string>
     <string name="onb_a11y_not_stored">• Not stored or sent: screen information is discarded right after the check and is never sent off your device. This app has no internet permission.</string>
     <string name="onb_a11y_no_actions">• No actions in other apps: it only reads the screen. It never taps or moves anything in other apps on your behalf.</string>
-    <string name="onb_a11y_other_apps">• The fact that you switched to another app is used only to know that you\'ve \"left the short-form video\".</string>
+    <string name="onb_a11y_other_apps">• Which other apps are on screen (for example after you switch apps, or when a video shrinks to picture-in-picture) is used only to know that you\'ve \"left the short-form video\".</string>
     <string name="onb_a11y_consent_hint">Tapping the button below means you agree to the above and takes you to Accessibility settings. There, turn on \"ShortsHunter Detection\".\nIf you don\'t agree, you can\'t use detection. You can come back to this screen and agree at any time.</string>
     <string name="onb_a11y_debug_dump">The screen structure, including on-screen text, is written to a file on your device and to the debug log only if you turn on the developer option \"Debug screen-structure dump\" yourself. It\'s off by default.</string>
     <string name="onb_a11y_consent_button">Agree and open settings</string>

@@ -1,7 +1,52 @@
-# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors, FIX1 FX5, FIX2 FY4)
+# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors, FIX1 FX5, FIX2 FY4, FIX2 FY5)
 
 Branch: `wave7/M18` · Goals served: G3 (localization 100 %, glossary), G7 (release docs v1 in 5 languages),
 G2 (copy consistency: in-app disclosure = declaration, store copy = app behavior)
+
+## FIX2 (FY5) — branch `fix2/FY5`: disclosure for the window list
+Source: `FY1_verdict.json` issue 3. With `flagRetrieveInteractiveWindows` (FY1) the service lists every on-screen
+window and reads each app window's package (split screen, PiP), so "which app is open" understated it. The Lead
+re-assigned the en/ko of the three keys to M18 for this change.
+
+- Strings, 5 locales, reviewer wording adapted. Every other disclosure statement is verbatim (`onb_a11y_why`,
+  `onb_a11y_not_stored`, `onb_a11y_no_actions`, consent hint, debug-dump line):
+  - `a11y_service_description`: "…and which apps are on screen (for example TikTok, or a video in picture-in-picture)…"
+  - `onb_a11y_read`: "…For other apps, including TikTok, only which apps are on screen (and whether one is in
+    picture-in-picture) is used."
+  - `onb_a11y_other_apps`: "• Which other apps are on screen (for example after you switch apps, or when a video
+    shrinks to picture-in-picture) is used only to know that you've "left the short-form video"."
+  - Android's own PiP term per locale: ko PIP 모드, ja ピクチャー イン ピクチャー, zh-Hans 画中画, zh-Hant 子母畫面.
+  - zh-Hans keeps "TikTok（抖音）" without nested parentheses.
+- `accessibility_declaration.md`:
+  - §2 justification: TikTok uses only the package name of the windows on screen.
+  - D4 paragraph uses the reviewer's sentence: the service lists the on-screen windows; for other apps only each
+    window's type, PiP flag and package name, never content.
+  - Window-list paragraph: non-PiP target windows are classified; PiP = left, freeform / pop-up = watching (L-R1 after
+    the FY1 review); same-app dialogs keep; the disclosure was widened.
+  - §3 "collect" answer: the window list (type, PiP flag, package name).
+  - §4 regenerated (85/85 verbatim); service-description note updated.
+  - Video shot list step 6 now says "which apps are on screen" and adds a PiP Home press.
+- `privacy_policy_*` (5): the row is now "Package names of the apps on screen (the app in front, split-screen and
+  picture-in-picture windows) and of your current keyboard". Its purpose adds "a video shrunk to picture-in-picture"
+  as a "left" signal. The Android Accessibility permission row says "which apps are on screen".
+- Also synced so no doc contradicts the app:
+  - Play full-description privacy bullet (5 locales)
+  - the Data-safety rationale line
+  - runtime plan M17-R10 expected copy
+  - Grep for "which app is open" / "app in front" and the ko/ja/zh equivalents in `docs/release/` → 0 hits.
+- iOS: nothing to change (Screen Time, no window reading).
+
+Verify (FY5):
+```
+== l10n: 162 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings
+== release docs check: 0 findings   (disclosure 85/85, glossary 0 variants, listing limits OK)
+== unit tests: 369/369 passed, 0 failures, 0 errors, 0 skipped
+== lint: 0 errors, 7 warnings
+== kotlin warnings: 0
+BUILD SUCCESSFUL in 15s
+```
+Note: `flagRetrieveInteractiveWindows` itself arrives with FY1 (not in this branch). The widened texts are accurate
+both before and after that merge, since they cover the narrower pre-FY1 behavior too.
 
 ## FIX2 (FY4) — branch `fix2/FY4` (from `main` with FX1-FX5, FY2, FY3 merged)
 Source: `docs/modules/FIX2_RUNTIME.md` (FY4), `docs/modules/FIX1_FINAL_V1.md`, `docs/reports/RUNTIME_EMULATOR_report.md` O4,

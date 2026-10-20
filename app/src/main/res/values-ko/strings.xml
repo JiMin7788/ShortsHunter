@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a11y_service_label">ShortsHunter 감지</string>
-    <string name="a11y_service_description">YouTube·Instagram의 화면 구조와 현재 열린 앱(TikTok 등)만 확인해 숏폼 시청 여부를 판별합니다. 화면 내용은 저장하거나 기기 밖으로 전송하지 않으며, 다른 앱을 조작하지 않습니다.</string>
+    <string name="a11y_service_description">YouTube·Instagram의 화면 구조와 화면에 어떤 앱이 있는지(예: TikTok, PIP 모드로 재생 중인 동영상)만 확인해 숏폼 시청 여부를 판별합니다. 화면 내용은 저장하거나 기기 밖으로 전송하지 않으며, 다른 앱을 조작하지 않습니다.</string>
 </resources>

@@ -20,7 +20,7 @@ Everything described below happens only on your device and stays there.
 | Information | Purpose | Stored? | Sent off the device? |
 |---|---|---|---|
 | Screen structure of the YouTube and Instagram apps (accessibility service: the types and IDs of on-screen elements) | Decide whether the current screen is Shorts or Reels | No — discarded right after each check | No |
-| Package name of the app in front (and of your current keyboard) | TikTok-family apps (TikTok, TikTok Lite, Douyin, …) are recognized from the package name alone — their screen content is not read. Switching to another app is the signal that you "left the short-form video". Keyboard and system windows are ignored. | No | No |
+| Package names of the apps on screen (the app in front, split-screen and picture-in-picture windows) and of your current keyboard | TikTok-family apps (TikTok, TikTok Lite, Douyin, …) are recognized from the package name alone — their screen content is not read. Another app on screen, or a video shrunk to picture-in-picture, is the signal that you "left the short-form video". Keyboard and system windows are ignored. | No | No |
 | Step-detector events (step sensor, Physical activity permission) | Count the steps that stop the siren | Only the number of steps walked during sirens, added to today's statistics (below) | No |
 | App settings (apps to detect, daily free time, vibration, wait time, siren volume, steps to unlock, Sleep mode, …) | Behave as you configured | Yes, in app-private storage | No |
 | Emergency-unlock log (date and time of each use) | 3-per-day limit, 30-minute strict mode, list of the last 30 days in Settings | Yes, in app-private storage; entries older than 30 days are deleted | No |
@@ -70,7 +70,7 @@ None. No information is shared with or sold to anyone.
 
 | Platform | Permission | Why |
 |---|---|---|
-| Android | Accessibility service | Detect Shorts/Reels screens and which app is open; show the warning overlay |
+| Android | Accessibility service | Detect Shorts/Reels screens and which apps are on screen; show the warning overlay |
 | Android | Physical activity (`ACTIVITY_RECOGNITION`) | Stop the siren by walking |
 | Android | Vibrate (`VIBRATE`) | Warning vibration |
 | iOS | Screen Time (Family Controls, for your own iPhone) | Daily free time and the shield on the apps you pick |
