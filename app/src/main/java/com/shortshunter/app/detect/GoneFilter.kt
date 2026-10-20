@@ -136,8 +136,13 @@ object GoneFilter {
      *    [ScreenDecision.Gone];
      * 4. only dialog-like candidates left → [ScreenDecision.Keep] (L-R2: a same-app modal dialog hides the Shorts
      *    window behind it from the window list; that is not leaving);
-     * 5. nothing informative (system UI, keyboard, our own windows, unknown packages) → Gone if a re-check is pending,
-     *    else Keep (same as a null root in [onActiveRoot], Lead decision L1).
+     * 5. nothing informative → Keep; Gone only if a re-check is pending and an application window with an
+     *    unreadable package is listed (the transient app switch Lead decision L1 was written for, like a null root
+     *    in [onActiveRoot]). A list of only system / keyboard / overlay windows or SYSTEM_UI / own / keyboard app
+     *    windows (expanded shade, power menu) stays Keep, so the shade never cancels (§6.4).
+     *
+     * A target window that classifies counts as watching whatever its size (freeform / pop-up view included; only
+     * picture-in-picture is excluded, L-R1 as reworded by the Lead).
      */
     fun onWindows(
         windows: List<WindowSnapshot>,
@@ -150,9 +155,14 @@ object GoneFilter {
         var fullSizeTarget = false
         var dialogTarget = false
         var otherApp = false
+        var unknownApp = false
         windows.forEachIndexed { i, w ->
             val pkg = w.pkg
-            if (!w.isApplication || pkg == null) return@forEachIndexed
+            if (!w.isApplication) return@forEachIndexed
+            if (pkg == null) {
+                unknownApp = true
+                return@forEachIndexed
+            }
             if (pkg in enabledTargets && !w.inPictureInPicture) {
                 val t = inspect(i)
                 if (t.shortForm) return ScreenDecision.Classified(true)
@@ -165,7 +175,7 @@ object GoneFilter {
             fullSizeTarget -> ScreenDecision.Classified(false)
             otherApp -> ScreenDecision.Gone
             dialogTarget -> ScreenDecision.Keep
-            goneCheckPending -> ScreenDecision.Gone
+            goneCheckPending && unknownApp -> ScreenDecision.Gone
             else -> ScreenDecision.Keep
         }
     }

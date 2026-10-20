@@ -349,7 +349,7 @@ class GoneFilterTest {
 
     @Test
     fun windows_sameAppDialog_withAnotherAppOnScreen_isGone() {
-        // e.g. a target toast while the launcher is in front: a dialog-sized window never keeps Shorts alive then.
+        // e.g. a small target window (a popup) while the launcher is in front: it never keeps Shorts alive then.
         assertEquals(ScreenDecision.Gone, windows(listOf(app(youtube), app(launcher)), mapOf(0 to dialog)))
     }
 
@@ -390,18 +390,44 @@ class GoneFilterTest {
     }
 
     @Test
-    fun windows_onlySystemUiOwnAppKeyboardOrUnknown_isKeep_orGoneWhenACheckIsPending() {
-        val neutral = listOf(statusBar, app(GoneFilter.SYSTEM_UI), app(own), app(ime), app(null), navBar)
-        assertEquals(ScreenDecision.Keep, windows(neutral, emptyMap(), pending = false))
-        assertEquals(ScreenDecision.Gone, windows(neutral, emptyMap(), pending = true))
+    fun windows_onlySystemUiOwnAppOrKeyboard_isKeep_evenWithAPendingCheck() {
+        // Expanded shade / power menu: the Shorts window is not reported; a chat-head event meanwhile set a re-check.
+        val neutral = listOf(statusBar, app(GoneFilter.SYSTEM_UI), app(own), app(ime), navBar)
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Keep, windows(neutral, emptyMap(), pending))
+        }
         assertEquals(emptyList<Int>(), inspected)
+    }
+
+    @Test
+    fun windows_onlySystemWindows_withAPendingCheck_isKeep() {
+        val systemOnly = listOf(ourOverlay, statusBar, chatHead, navBar)
+        assertEquals(ScreenDecision.Keep, windows(systemOnly, emptyMap(), pending = true))
+    }
+
+    @Test
+    fun windows_appWindowWithUnreadablePackage_isGoneOnlyWhenACheckIsPending() {
+        // The transient app switch of Lead decision L1 (root not readable yet).
+        val switching = listOf(statusBar, app(null), navBar)
+        assertEquals(ScreenDecision.Gone, windows(switching, emptyMap(), pending = true))
+        assertEquals(ScreenDecision.Keep, windows(switching, emptyMap(), pending = false))
+        assertEquals(emptyList<Int>(), inspected)
+    }
+
+    @Test
+    fun windows_dialogSizedWindowThatClassifies_isWatching() {
+        // Freeform / pop-up view Shorts: only picture-in-picture is "not watching" (L-R1, Lead rewording).
+        val freeformShorts = TargetWindow(shortForm = true, dialogLike = true)
+        val list = listOf(app(youtube), app(launcher))
+        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to freeformShorts)))
     }
 
     @Test
     fun windows_emptyList_hasNoInformation() {
         // The tracker falls back to the active root before calling onWindows; on its own an empty list says nothing.
-        assertEquals(ScreenDecision.Keep, windows(emptyList(), emptyMap()))
-        assertEquals(ScreenDecision.Gone, windows(emptyList(), emptyMap(), pending = true))
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Keep, windows(emptyList(), emptyMap(), pending))
+        }
     }
 
     @Test
@@ -414,6 +440,8 @@ class GoneFilterTest {
         assertEquals(false, GoneFilter.isDialogLike(Box(0, 63, 1080, 2337), screen)) // between the system bars
         assertEquals(true, GoneFilter.isDialogLike(Box(0, 0, 971, 2159), screen)) // just under 0.9 both ways
         assertEquals(false, GoneFilter.isDialogLike(Box(0, 0, 972, 2159), screen)) // 0.9 of the width
+        assertEquals(false, GoneFilter.isDialogLike(Box(0, 0, 971, 2160), screen)) // 0.9 of the height
+        assertEquals(true, GoneFilter.isDialogLike(Box(780, 343, 1620, 737), Box(0, 0, 2400, 1080))) // landscape dialog
         assertEquals(false, GoneFilter.isDialogLike(Box(10, 10, 20, 20), Box(0, 0, 0, 0))) // unknown screen
         assertEquals(0.9f, GoneFilter.DIALOG_MAX_FRACTION)
     }

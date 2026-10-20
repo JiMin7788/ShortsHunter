@@ -195,7 +195,10 @@ class ShortsHunterService : AccessibilityService() {
     /**
      * [ScreenPort.readWindows] on `getWindows()` (FIX2 L-R3). P2: of every window only the type and the PiP flag are
      * read, plus the root's package for application windows; a window's tree is walked (classifier, debug dump) only
-     * when [decide] inspects it, i.e. for enabled target windows. Every root and window is recycled afterwards.
+     * when [decide] inspects it, i.e. for enabled target windows. Roots are fetched without prefetching on API 33+
+     * ([rootForPackage]), so other apps' nodes are not copied into this process just to read a package name (below 33
+     * the framework prefetches part of the tree into its transient cache; nothing of it is used or stored). Every root
+     * and window is recycled afterwards.
      */
     private fun readWindows(decide: (List<WindowSnapshot>, (Int) -> TargetWindow) -> ScreenDecision?): ScreenDecision? {
         val infos: List<AccessibilityWindowInfo> = windows
@@ -203,7 +206,8 @@ class ShortsHunterService : AccessibilityService() {
         try {
             val snapshots = infos.mapIndexed { i, w ->
                 val isApplication = w.type == AccessibilityWindowInfo.TYPE_APPLICATION
-                val pkg = if (isApplication) w.root?.also { roots[i] = it }?.packageName?.toString() else null
+                val root = if (isApplication) w.rootForPackage()?.also { roots[i] = it } else null
+                val pkg = root?.packageName?.toString()
                 WindowSnapshot(pkg, isApplication, w.isInPictureInPictureMode)
             }
             val screenBox by lazy { screenBounds() }
@@ -330,6 +334,13 @@ class ShortsHunterService : AccessibilityService() {
     private fun AccessibilityNodeInfo.recycleCompat() {
         if (Build.VERSION.SDK_INT < 33) recycle()
     }
+
+    /**
+     * The window's root without prefetching on API 33+ (`getRoot(0)`): only its package is needed unless the window is
+     * inspected, and the classifier's `getChild` calls prefetch for themselves. Below 33: the plain root.
+     */
+    private fun AccessibilityWindowInfo.rootForPackage(): AccessibilityNodeInfo? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) getRoot(0) else root
 
     @Suppress("DEPRECATION")
     private fun AccessibilityWindowInfo.recycleCompat() {

@@ -29,8 +29,9 @@ Candidates = application windows of an enabled target, not in PiP; `inspect` is 
 2. a full-size candidate does not classify (YouTube home, watch page) → `Classified(false)`;
 3. an application window of another app (launcher, other app, toggled-off target, **a target in PiP**) → `Gone`;
 4. only dialog-like candidates left → `Keep` (same-app dialog over Shorts);
-5. nothing informative (system UI, keyboard, own app, unknown package) → `Gone` if a re-check is pending, else `Keep`
-   (same as a null root, L1).
+5. nothing informative → `Keep`; `Gone` only with a pending re-check **and** an application window with an unreadable
+   package in the list (the transient switch of L1). System / keyboard / overlay windows and SYSTEM_UI / own / IME app
+   windows alone (expanded shade, power menu) stay `Keep` (review follow-up, issue 2).
 Empty list → `GoneFilter.onActiveRoot` on `rootInActiveWindow` as before.
 
 ## Issue / AC → change → test
@@ -85,6 +86,19 @@ re-arm on ScreenOff, checkpoint, teardown) unchanged — all earlier tests pass.
   events today); add only if the runtime row shows a gap.
 - TODO hygiene for the Lead: the FX1 runtime rows landed under "## Release (human, accounts)" in the merge; I left
   them (append-only) and appended FY1 rows under "Runtime checks".
+
+## Review follow-up (FY1_verdict.json, PASS with minors)
+| Issue | Resolution | Test |
+|---|---|---|
+| 1 L-R1 "non-full-screen floating window" | Lead reworded L-R1 to "PiP only": a Short in a freeform window / Samsung pop-up view counts as watching (rule 1 ignores size). **Documented limitation:** in desktop windowing with no other app's window listed, going from Shorts to YouTube home inside a dialog-sized window hits rule 4 (Keep), so the warning keeps running on a non-Shorts screen | `windows_dialogSizedWindowThatClassifies_isWatching` |
+| 2 rule 5 regressed the shade exemption | Gone-when-pending only if an application window with `pkg == null` is listed; system/IME/overlay/neutral-only lists → Keep | `windows_onlySystemUiOwnAppOrKeyboard_isKeep_evenWithAPendingCheck`, `windows_onlySystemWindows_withAPendingCheck_isKeep`, `windows_appWindowWithUnreadablePackage_isGoneOnlyWhenACheckIsPending`, `windows_emptyList_hasNoInformation` (now Keep both ways) |
+| 3 disclosure wording | goes to M18 / Lead (not FY1 files) | — |
+| 4 prefetch of other apps' roots | API 33+: `getRoot(0)` (no prefetch) via `rootForPackage()`; `w.root` below 33; P2 note in `readWindows` KDoc (below 33 the framework's transient prefetch is unused and not stored) | code review (android tier); lint 0 errors |
+| 5 B3 runtime row | row rewritten: account picker, Shorts three-dot menu, YouTube share panel / system share sheet, signed-in comment composer, each with the expected result under the accepted rule and a "separate window?" check | `CLAUDE_CODE_TODO.md` |
+| 6 test gaps + comment | added exactly 0.9 of the height, landscape dialog (840x394 in 2400x1080), dialog-sized window that classifies, system windows + pending; toast comment reworded to "a small target window (a popup)" | `isDialogLike_onlyWhenNarrowerAndShorterThanTheScreen`, tests above |
+
+Verify after the follow-up: `bash tools/verify/local_verify.sh testDebugUnitTest assembleDebug assembleRelease lintDebug`
+→ 389/389 tests, lint 0 errors / 7 warnings, 0 Kotlin warnings, BUILD SUCCESSFUL.
 
 ## blocked_by
 - none
