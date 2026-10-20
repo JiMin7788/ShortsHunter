@@ -72,8 +72,9 @@
    "note": "58 core XCTests pass on WSL Swift 6.4.1; implementing Lead decisions Q1-Q7 before review"
   },
   "M16": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged; L1-L3 Lead decisions implemented + Lead-reviewed"
   },
   "M17": {
    "status": "in_progress",
@@ -88,5 +89,5 @@
    "attempt": 0
   }
  },
- "updated": "2026-10-21T09:00:00+09:00"
+ "updated": "2026-10-21T11:00:00+09:00"
 }

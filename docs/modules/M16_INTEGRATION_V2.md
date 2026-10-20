@@ -55,9 +55,21 @@ object GoneFilter {
     //  else → Gone
 }
 ```
-Service: RECHECK sets `goneCheckPending = true` and schedules the throttled classification (same 300 ms trailing
-runnable); GONE_NOW cancels pending work and emits false; the classification clears `goneCheckPending` after
-deciding. ScreenOff resets it.
+Service: RECHECK sets `goneCheckPending = true`, runs one classification **immediately** (so leaving Shorts right
+before the warning deadline is not delayed into a siren — Lead decision after attempt 1) and also schedules the
+throttled follow-up classification (same 300 ms trailing runnable) in case the active-window root had not switched
+yet; GONE_NOW cancels pending work and emits false; a classification clears `goneCheckPending` only once it decided
+Gone or Classify (a `Keep` from the immediate check leaves it pending for the follow-up). ScreenOff resets it.
+
+## Lead decisions (after review attempt 1)
+- L1 The immediate RECHECK classification never clears `goneCheckPending` when it decides Classify (the window may not
+  have switched yet); only a Gone, the 300 ms follow-up, MainActivity, ScreenOff or teardown clear it. A null root on
+  the follow-up therefore means Gone (lenient: a rare chat-head false Gone beats a siren after leaving in time).
+- L2 RECHECK is skipped entirely while `lastVisible == false` (nothing to cancel; target events already classify).
+- L3 Watch-time checkpoint: while Shorts is visible the service calls `StatsTracker.checkpoint(now)` every 60 s
+  (main Handler) and adds its deltas, so a process death loses ≤ 60 s of watch time / free time. Lead re-assigns the
+  addition of `fun checkpoint(nowMs: Long): List<StatsDelta>` (close the open period at now and reopen it at now if
+  still visible; no-op otherwise) in `stats/StatsTracker.kt` + its test to M16 for this change.
 
 ## 4. ServiceStatus (for M17)
 ```kotlin

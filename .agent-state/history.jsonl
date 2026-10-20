@@ -32,3 +32,4 @@
 {"ts": "2026-10-21T09:00:00+09:00", "event": "verdict", "module": "M12", "verdict": "PASS", "attempt": 2, "note": "merged; TODO rotation row fixed by Lead; main 224/224, lint 0 errors"}
 {"ts": "2026-10-21T09:00:00+09:00", "event": "lead_fix", "module": "M16", "note": "detect/ServiceStatus.kt created by Lead (M16-owned) so M16/M17 run in parallel"}
 {"ts": "2026-10-21T09:00:00+09:00", "event": "assign", "module": "M16,M17", "note": "wave 6 worktrees"}
+{"ts": "2026-10-21T11:00:00+09:00", "event": "verdict", "module": "M16", "verdict": "PASS", "attempt": 1, "note": "4 minors -> L1 lenient recheck, L2 skip when not visible, L3 60s watch checkpoint (StatsTracker re-assigned), minor 4 accepted"}

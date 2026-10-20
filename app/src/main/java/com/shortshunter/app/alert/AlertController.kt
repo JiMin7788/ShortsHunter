@@ -1,13 +1,16 @@
 package com.shortshunter.app.alert
 
 /**
- * Drives [AlertStateMachine] and executes its effects through the ports (M07, pure tier).
+ * Drives [AlertStateMachine] and executes its effects through the ports (M07, v2 M16; pure tier).
  *
  * - Builds a fresh [AlertEnv] and reads [config] for every event.
  * - Re-entrancy safe: events raised while effects are being applied (step callback, overlay emergency tap,
  *   timer, [AlertEvent.StepsUnavailable]) are queued FIFO and reduced after the current transition finishes.
- * - A port that throws does not skip later effects (§6.5): each effect is applied in its own try/catch, the
- *   exception goes to [onError] and the remaining effects still run (e.g. StopSiren after a failing hide).
+ * - [onTransition] observes every reduced event exactly once, after [snapshot] is updated and before the effects run,
+ *   with the same `nowMs` used to build the [AlertEnv] (stats recording, live status for the UI).
+ * - A port or the observer throwing does not skip later effects (§6.5): the observer and each effect run in their own
+ *   try/catch, the exception goes to [onError] and the remaining effects still run (e.g. StopSiren after a failing
+ *   hide).
  * - Main thread only; not thread-safe by design (architecture §2).
  */
 class AlertController(
@@ -20,6 +23,8 @@ class AlertController(
     private val env: EnvPort,
     private val config: () -> AlertConfig,
     private val onError: (Throwable) -> Unit = {},
+    private val onTransition: (prev: AlertSnapshot, event: AlertEvent, next: AlertSnapshot, nowMs: Long) -> Unit =
+        { _, _, _, _ -> },
 ) {
     /** Current state-machine snapshot. */
     var snapshot: AlertSnapshot = AlertSnapshot()
@@ -62,8 +67,14 @@ class AlertController(
             stepsAvailable = steps.isAvailable(),
             allowanceLeftMs = env.allowanceLeftMs(now),
         )
-        val t = AlertStateMachine.reduce(snapshot, event, alertEnv, config())
+        val prev = snapshot
+        val t = AlertStateMachine.reduce(prev, event, alertEnv, config())
         snapshot = t.snapshot
+        try {
+            onTransition(prev, event, t.snapshot, now)
+        } catch (e: Exception) {
+            onError(e)
+        }
         for (effect in t.effects) {
             try {
                 apply(effect)
