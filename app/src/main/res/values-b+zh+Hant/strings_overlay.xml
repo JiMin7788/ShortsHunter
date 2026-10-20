@@ -15,6 +15,7 @@
     <string name="overlay_emergency_none">今天的緊急解鎖已用完</string>
     <string name="overlay_steps_unavailable_title">無法使用計步感應器</string>
     <string name="overlay_steps_unavailable_body">請允許體能活動權限以計算步數</string>
+    <string name="overlay_steps_no_sensor_body">這支手機無法計步，只會顯示警告</string>
     <string name="overlay_allowance_title">正在使用自由時間</string>
     <plurals name="overlay_allowance_body">
         <item quantity="other">今天剩餘自由時間：%1$d分鐘</item>

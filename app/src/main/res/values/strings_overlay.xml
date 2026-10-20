@@ -18,6 +18,7 @@
     <string name="overlay_emergency_none">No emergency unlocks left today</string>
     <string name="overlay_steps_unavailable_title">Step sensor unavailable</string>
     <string name="overlay_steps_unavailable_body">Allow Physical activity permission for steps</string>
+    <string name="overlay_steps_no_sensor_body">This phone can\'t count steps. Warnings only.</string>
     <string name="overlay_allowance_title">You\'re on free time</string>
     <plurals name="overlay_allowance_body">
         <item quantity="one">Free time left today: %1$d minute</item>

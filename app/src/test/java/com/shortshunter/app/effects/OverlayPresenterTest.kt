@@ -1,11 +1,16 @@
 package com.shortshunter.app.effects
 
+import com.shortshunter.app.R
+import com.shortshunter.app.alert.OverlayModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Pure parts of the overlay v2: siren progress total (AC3) and card window placement (04 §6). */
+/**
+ * Pure parts of the overlay v2: siren progress total (AC3), card window placement (04 §6), the kept siren flash on
+ * Siren → Siren updates (FINAL_V1 A5) and the steps-unavailable hint body by cause (FINAL_V1 B1).
+ */
 class OverlayPresenterTest {
 
     // ---- SirenProgress ----
@@ -90,5 +95,34 @@ class OverlayPresenterTest {
     fun degenerateWidth_fallsBackToUsableWidth() {
         assertEquals(50, cardPlacement(50, 0, 0, 0, 33, 22).width)
         assertEquals(1, cardPlacement(0, 0, 0, 0, 33, 22).width)
+    }
+
+    // ---- keepsSirenFlash (A5) ----
+
+    @Test
+    fun sirenToSirenUpdate_keepsTheRunningFlash() {
+        assertTrue(keepsSirenFlash(OverlayModel.Siren(100, 3), OverlayModel.Siren(99, 3))) // one step walked
+        assertTrue(keepsSirenFlash(OverlayModel.Siren(50, 3), OverlayModel.Siren(50, 2))) // emergency count changed
+    }
+
+    @Test
+    fun enteringTheSiren_startsTheFlashFromScratch() {
+        assertFalse(keepsSirenFlash(null, OverlayModel.Siren(100, 3))) // hidden → siren
+        assertFalse(keepsSirenFlash(OverlayModel.Warning(5), OverlayModel.Siren(100, 3)))
+        assertFalse(keepsSirenFlash(OverlayModel.Sleep, OverlayModel.Siren(100, 3)))
+        assertFalse(keepsSirenFlash(OverlayModel.Siren(10, 3), OverlayModel.Warning(5))) // leaving the siren
+        assertFalse(keepsSirenFlash(OverlayModel.Siren(10, 3), OverlayModel.StepsUnavailableHint))
+    }
+
+    // ---- stepsHintBody (B1 / L-B1) ----
+
+    @Test
+    fun stepsHint_withoutStepDetector_saysThePhoneCannotCountSteps() {
+        assertEquals(R.string.overlay_steps_no_sensor_body, stepsHintBody(hasStepDetector = false))
+    }
+
+    @Test
+    fun stepsHint_withStepDetector_asksForThePermission() {
+        assertEquals(R.string.overlay_steps_unavailable_body, stepsHintBody(hasStepDetector = true))
     }
 }
