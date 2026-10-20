@@ -17,10 +17,15 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            // Android `onb_step_progress` is translatable="false": numbers only.
-            Text(verbatim: "\(step.rawValue + 1) / \(Step.allCases.count)")
-                .font(Theme.Typography.caption)
-                .foregroundStyle(Theme.onSurfaceVariant)
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                // Android `onb_step_progress` is translatable="false": numbers only.
+                Text(verbatim: "\(step.rawValue + 1) / \(Step.allCases.count)")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.onSurfaceVariant)
+                // Android LinearProgressIndicator: (step + 1) / step count.
+                ProgressView(value: Double(step.rawValue + 1), total: Double(Step.allCases.count))
+                    .tint(Theme.primary)
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.l) {
                     page
@@ -38,7 +43,7 @@ struct OnboardingView: View {
                         .buttonStyle(PrimaryButtonStyle())
                         .frame(minHeight: Theme.minTouchTarget)
                 } else {
-                    Button("onb_next") { move(1) }
+                    Button(nextLabel) { move(1) }
                         .buttonStyle(PrimaryButtonStyle())
                         .frame(minHeight: Theme.minTouchTarget)
                         .disabled(!canContinue)
@@ -46,6 +51,7 @@ struct OnboardingView: View {
             }
         }
         .padding(Theme.Space.xl)
+        .screenBackground()
         .familyActivityPicker(isPresented: $showPicker, selection: $draft)
         .onChange(of: draft) { _, newValue in model.setSelection(newValue) }
         .onAppear {
@@ -99,6 +105,10 @@ struct OnboardingView: View {
             }
             Text("onb_notif_status \(allowed(model.notificationsAllowed))")
                 .font(Theme.Typography.label)
+            if !model.notificationsAllowed {
+                // Same consequence text as the Home card (FIX1 B2/B11).
+                Caption(text: "notif_denied_body")
+            }
         case .apps:
             title("onb_apps_title")
             paragraph("onb_apps_body")
@@ -124,6 +134,15 @@ struct OnboardingView: View {
         case .screenTime: return model.screenTimeStatus == .approved
         case .apps: return model.selectionCount > 0
         default: return true
+        }
+    }
+
+    /// "Skip" while a skippable step's permission is missing, else "Next" (Android parity).
+    private var nextLabel: LocalizedStringKey {
+        switch step {
+        case .motion: return model.motionAllowed ? "onb_next" : "onb_skip"
+        case .notifications: return model.notificationsAllowed ? "onb_next" : "onb_skip"
+        default: return "onb_next"
         }
     }
 

@@ -2,8 +2,10 @@ import ManagedSettings
 import ShortsHunterCore
 
 /// Shield buttons. Extensions can't open the host app, so the primary button posts the "Walk to unlock"
-/// notification (tapping it opens the walking screen) and closes the shielded app. The secondary button is the
-/// emergency unlock (E4: 3/day, logged, 30-minute strict window; fail-closed if the log can't be read).
+/// notification (tapping it opens the walking screen) and closes the shielded app. With notifications off the card
+/// labels that button "Close" and tells the user to open ShortsHunter (FIX1 B2); posting stays harmless. The
+/// secondary button is the emergency unlock (E4: 3/day, logged, 30-minute strict window; fail-closed if the log
+/// can't be read).
 final class ShieldActionHandler: ShieldActionDelegate {
     private let engine = LockEngine()
 

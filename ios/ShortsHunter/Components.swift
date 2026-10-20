@@ -2,7 +2,9 @@ import SwiftUI
 
 // SwiftUI counterparts of the shared components in 04 §5 (same names, same roles, Theme tokens only).
 
-/// Wraps every screen: brand background and tint.
+/// Wraps the root view: brand tint, text color and background. Each screen also paints its own background with
+/// ``View/screenBackground()``, because a NavigationStack's hosting views draw an opaque system background over
+/// anything behind the stack.
 struct ShortsHunterTheme: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -14,6 +16,9 @@ struct ShortsHunterTheme: ViewModifier {
 
 extension View {
     func shortsHunterTheme() -> some View { modifier(ShortsHunterTheme()) }
+
+    /// 04 §2 `background` token behind one screen, edge to edge (under the navigation bar and home indicator).
+    func screenBackground() -> some View { background(Theme.background.ignoresSafeArea()) }
 }
 
 /// Filled primary button: `onPrimary` label on `primary` (04 §2/§8.8 — readable in light and dark, unlike the
@@ -105,6 +110,9 @@ struct StatTile: View {
     let label: LocalizedStringKey
     var positive = false
 
+    /// Two tiles per row with 12 pt gaps (04 §4), as Android's `StatTileGrid`.
+    static let gridColumns = [GridItem(.flexible(), spacing: Theme.Space.m), GridItem(.flexible())]
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
             value
@@ -117,7 +125,7 @@ struct StatTile: View {
                 .foregroundStyle(Theme.onSurfaceVariant)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Space.m)
+        .padding(Theme.Space.l)
         .background(Theme.surfaceContainer, in: RoundedRectangle(cornerRadius: Theme.Radius.medium))
         .accessibilityElement(children: .combine)
     }
@@ -254,34 +262,86 @@ struct NavRow: View {
     }
 }
 
+/// A setup problem that changes what the app can do (status problem → `errorContainer`, 04 §2): symbol + title,
+/// explanation, one action that fixes it, optional footer.
+struct ProblemCard<Footer: View>: View {
+    let symbol: String
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
+    let actionLabel: LocalizedStringKey
+    let action: () -> Void
+    private let footer: Footer
+
+    init(symbol: String, title: LocalizedStringKey, message: LocalizedStringKey, actionLabel: LocalizedStringKey,
+         action: @escaping () -> Void, @ViewBuilder footer: () -> Footer) {
+        self.symbol = symbol
+        self.title = title
+        self.message = message
+        self.actionLabel = actionLabel
+        self.action = action
+        self.footer = footer()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
+                Image(systemName: symbol).accessibilityHidden(true)
+                Text(title).font(Theme.Typography.label)
+            }
+            Text(message)
+                .font(Theme.Typography.body)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(actionLabel, action: action)
+                .buttonStyle(PrimaryButtonStyle())
+                .frame(minHeight: Theme.minTouchTarget)
+            footer
+        }
+        .foregroundStyle(Theme.onErrorContainer)
+        .padding(Theme.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.errorContainer, in: RoundedRectangle(cornerRadius: Theme.Radius.medium))
+    }
+}
+
+extension ProblemCard where Footer == EmptyView {
+    init(symbol: String, title: LocalizedStringKey, message: LocalizedStringKey, actionLabel: LocalizedStringKey,
+         action: @escaping () -> Void) {
+        self.init(symbol: symbol, title: title, message: message, actionLabel: actionLabel, action: action) {
+            EmptyView()
+        }
+    }
+}
+
 /// Lead decision Q4: Motion & Fitness is denied, so steps can't be counted and the shield stays. Explains why,
-/// opens Settings and points to emergency unlock (status problem → `errorContainer`, 04 §2).
+/// opens Settings and points to emergency unlock.
 struct MotionDeniedCard: View {
     let emergencyLeft: Int
     let onOpenSettings: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
-                Text("motion_denied_title").font(Theme.Typography.label)
-            }
-            Text("motion_denied_body")
-                .font(Theme.Typography.body)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("onb_open_settings", action: onOpenSettings)
-                .buttonStyle(PrimaryButtonStyle())
-                .frame(minHeight: Theme.minTouchTarget)
+        ProblemCard(symbol: "exclamationmark.triangle.fill", title: "motion_denied_title",
+                    message: "motion_denied_body", actionLabel: "onb_open_settings", action: onOpenSettings) {
             if emergencyLeft > 0 {
                 Text("walk_emergency_hint \(emergencyLeft)").font(Theme.Typography.caption)
             } else {
                 Text("overlay_emergency_none").font(Theme.Typography.caption)
             }
         }
-        .foregroundStyle(Theme.onErrorContainer)
-        .padding(Theme.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.errorContainer, in: RoundedRectangle(cornerRadius: Theme.Radius.medium))
+    }
+}
+
+/// FIX1 B2: notifications are off, so there is no 1-minute warning, no siren sound when the shield goes up, and
+/// the shield can't open the walking screen. Asks for the permission if it was never requested (skipped in setup),
+/// otherwise opens Settings.
+struct NotificationsOffCard: View {
+    let neverAsked: Bool
+    let onAllow: () -> Void
+    let onOpenSettings: () -> Void
+
+    var body: some View {
+        ProblemCard(symbol: "bell.slash.fill", title: "notif_denied_title", message: "notif_denied_body",
+                    actionLabel: neverAsked ? "onb_notif_button" : "onb_open_settings",
+                    action: neverAsked ? onAllow : onOpenSettings)
     }
 }
 

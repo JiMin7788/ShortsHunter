@@ -35,7 +35,7 @@ struct SettingsView: View {
                     if s.pendingFreeTimeMin != nil {
                         Caption(text: "settings_free_time_pending \(s.freeTimeMin)")
                     }
-                    Caption(text: "settings_free_time_caption")
+                    Caption(text: "settings_free_time_caption_ios")
                     Caption(text: "settings_free_time_next_day")
                 }
 
@@ -86,7 +86,7 @@ struct SettingsView: View {
                     }
                 }
 
-                SectionHeader(text: "settings_section_general")
+                SectionHeader(text: "settings_section_language")
                 Card {
                     NavRow(label: "settings_language") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -96,26 +96,23 @@ struct SettingsView: View {
 
                 SectionHeader(text: "settings_section_about")
                 Card {
-                    HStack {
-                        Text("settings_version").font(Theme.Typography.body)
-                        Spacer()
-                        Text(verbatim: Self.version)
-                            .font(Theme.Typography.label)
-                            .foregroundStyle(Theme.onSurfaceVariant)
-                    }
+                    Text("settings_version \(Self.version)").font(Theme.Typography.body)
                     Caption(text: "settings_privacy_body")
+                    // Same place as Android (Settings › About); monitoring keeps running during setup.
+                    NavRow(label: "settings_rerun_onboarding") { model.rerunOnboarding() }
                 }
             }
             .padding(.horizontal, Theme.Space.l)
             .padding(.vertical, Theme.Space.l)
         }
+        .screenBackground()
         .navigationTitle("settings_title")
         .familyActivityPicker(isPresented: $showPicker, selection: $draft)
         .onChange(of: draft) { _, newValue in model.setSelection(newValue) }
     }
 
     private func freeTimeText(_ minutes: Int) -> Text {
-        minutes == 0 ? Text("settings_free_time_off") : Text("settings_minutes_value \(minutes)")
+        minutes == 0 ? Text("settings_off") : Text("settings_free_time_value \(minutes)")
     }
 
     private static var version: String {

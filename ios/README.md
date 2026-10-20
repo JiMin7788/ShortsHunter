@@ -63,7 +63,13 @@ Connect account holder), then regenerate the provisioning profiles.
   today (no usage, nothing can leak — Lead decision R3).
 - Motion & Fitness denied: the shield stays (only an emergency unlock lifts it, or a new day if there is free
   time); Home and the walking screen explain why and open Settings.
-- Home "Today" has no Resisted tile: iOS only learns "resisted" at day end; it is in the 7-day Stats totals (R2).
+- Notifications off (denied, or skipped in setup): Home shows a "Notifications are off" card (Allow / Open
+  Settings). The app saves the permission to the App Group on every foreground; while it is off, the shield card
+  says "Open ShortsHunter to walk off the shield" and its primary button reads "Close" (it can't open the app).
+- Home "Today" has no Resisted tile: iOS only learns "resisted" at day end; it is in the 7-day Stats totals (R2),
+  labelled "Days resisted" with a caption (at most one per day).
+- The walking screen's "n of N steps" uses the steps the shield started with (`LockSnapshot.shieldSteps`), so a
+  "Steps to unlock" change during a shield doesn't distort it.
 - Shields never cover Phone or emergency calls (system apps can't be shielded).
 - Deployment target iOS 17.4 (Lead decision R1): every threshold uses `includesPastActivity: false`, so a
   re-armed grant / strict / resync threshold counts only usage after it was armed (earlier iOS versions counted

@@ -116,6 +116,11 @@ public enum StatsMath {
         }
     }
 
+    /// Whether any stored day has a non-zero counter (Stats shows its empty state otherwise, like Android).
+    public static func hasData(_ h: StatsHistory) -> Bool {
+        h.days.contains { $0 != DayStats(day: $0.day) }
+    }
+
     /// Counters of `day` (zero if no record).
     public static func day(_ h: StatsHistory, _ day: Int) -> DayStats {
         h.days.first { $0.day == day } ?? DayStats(day: day)

@@ -176,6 +176,15 @@ final class StatsMathTests: XCTestCase {
         XCTAssertTrue(StatsMath.day(h, today).isSirenFree)
     }
 
+    func testHasDataOnlyWithANonZeroCounter() {
+        XCTAssertFalse(StatsMath.hasData(StatsHistory()))
+        var h = StatsMath.startTracking(StatsHistory(), day: today)
+        h.days = [DayStats(day: today - 1), DayStats(day: today)]
+        XCTAssertFalse(StatsMath.hasData(h), "tracking alone and all-zero days are empty")
+        h = StatsMath.apply(StatsDelta(day: today - 3, resisted: 1), to: h, today: today)
+        XCTAssertTrue(StatsMath.hasData(h))
+    }
+
     func testResistedDeltaFromDayRollLandsOnPreviousDay() {
         let store = FakeStore()
         let yesterday = at(21, dayOffset: -1)
@@ -204,6 +213,26 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(s.state, .granted(untilUsageMin: 40))
         XCTAssertFalse(s.grantArmed)
         XCTAssertNil(s.shieldedAt)
+        XCTAssertNil(s.shieldSteps)
+    }
+
+    func testShieldStepsSurviveEncoding() throws {
+        let s = LockSnapshot(state: .shielded(stepsRemaining: 40), day: 20_000, shieldCounted: true,
+                             shieldedAt: at(11), shieldSteps: 100)
+        XCTAssertEqual(try JSONDecoder().decode(LockSnapshot.self, from: JSONEncoder().encode(s)).shieldSteps, 100)
+    }
+
+    func testNotificationsAllowedRoundTrip() {
+        let suite = "shortshunter.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = UserDefaultsSharedStore(defaults: defaults)
+        XCTAssertNil(store.loadNotificationsAllowed(), "never saved")
+        store.saveNotificationsAllowed(false)
+        XCTAssertEqual(store.loadNotificationsAllowed(), false)
+        store.saveNotificationsAllowed(true)
+        XCTAssertEqual(store.loadNotificationsAllowed(), true)
+        XCTAssertNil(UserDefaultsSharedStore(defaults: nil).loadNotificationsAllowed())
     }
 
     func testWalkProgressNeverDoubleCounts() {
