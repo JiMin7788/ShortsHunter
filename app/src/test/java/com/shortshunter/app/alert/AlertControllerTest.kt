@@ -1,5 +1,9 @@
 package com.shortshunter.app.alert
 
+import com.shortshunter.app.detect.ServiceStatus
+import com.shortshunter.app.stats.StatsDelta
+import com.shortshunter.app.stats.StatsTracker
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -7,6 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneOffset
 
 class AlertControllerTest {
 
@@ -69,9 +74,21 @@ class AlertControllerTest {
         var now = 1_000_000L
         var sleep = false
         var call = false
-        override fun nowMs(): Long = now
-        override fun inSleepWindow(nowMs: Long): Boolean = sleep
+        /** Added to [now] after every nowMs() call; non-zero proves the controller samples the clock once per event. */
+        var tick = 0L
+        /** Result of allowanceLeftMs(); computed per call when [allowanceFn] is set. */
+        var allowance = 0L
+        var allowanceFn: ((Long) -> Long)? = null
+        /** nowMs arguments received by inSleepWindow() / allowanceLeftMs(). */
+        val sleepAsked = ArrayList<Long>()
+        val allowanceAsked = ArrayList<Long>()
+        override fun nowMs(): Long = now.also { now += tick }
+        override fun inSleepWindow(nowMs: Long): Boolean = sleep.also { sleepAsked += nowMs }
         override fun inCall(): Boolean = call
+        override fun allowanceLeftMs(nowMs: Long): Long {
+            allowanceAsked += nowMs
+            return allowanceFn?.invoke(nowMs) ?: allowance
+        }
     }
 
     private lateinit var vibration: FakeVibration
@@ -95,6 +112,11 @@ class AlertControllerTest {
         emergency = FakeEmergencyLog()
         env = FakeEnv()
         c = AlertController(vibration, siren, overlay, steps, timer, emergency, env, { cfg })
+    }
+
+    @After
+    fun tearDown() {
+        ServiceStatus.publish(AlertState.Idle) // process-wide object: leave it as the service does after teardown
     }
 
     private fun toSiren() {
@@ -424,9 +446,10 @@ class AlertControllerTest {
             }
             override fun hide() { log += "hide"; throw IllegalStateException("hide") }
         }
-        val ctl = AlertController(vibration, siren, throwingOverlay, steps, timer, emergency, env, { cfg }) {
-            errors += it
-        }
+        val ctl = AlertController(
+            vibration, siren, throwingOverlay, steps, timer, emergency, env, { cfg },
+            onError = { errors += it },
+        )
         ctl.dispatch(AlertEvent.ShortsVisible)
         // show threw, but the warning timer is still scheduled.
         assertEquals(listOf("vibrate(3)", "show(${OverlayModel.Warning(3)})", "timer.schedule(3000)"), log)
@@ -450,9 +473,10 @@ class AlertControllerTest {
             override fun start(volume: Float) { log += "siren.start" }
             override fun stop() { log += "siren.stop"; throw RuntimeException("stop") }
         }
-        val ctl = AlertController(vibration, badSiren, overlay, steps, timer, emergency, env, { cfg }) {
-            errors += it
-        }
+        val ctl = AlertController(
+            vibration, badSiren, overlay, steps, timer, emergency, env, { cfg },
+            onError = { errors += it },
+        )
         ctl.dispatch(AlertEvent.ShortsVisible)
         timer.fire()
         log.clear()
@@ -463,5 +487,311 @@ class AlertControllerTest {
         // Controller remains usable afterwards.
         ctl.dispatch(AlertEvent.ShortsVisible)
         assertEquals(AlertState.Warning(1_003_000L), ctl.snapshot.state)
+    }
+
+    // ---- M16 (v2): onTransition observer, free-time effects, ServiceStatus mirroring ----
+
+    /** One onTransition call. */
+    private data class Rec(val prev: AlertSnapshot, val event: AlertEvent, val next: AlertSnapshot, val now: Long)
+
+    /** Controller on the shared fakes with [observer] as onTransition; onError collects into [errors]. */
+    private fun observed(
+        errors: MutableList<Throwable> = ArrayList(),
+        observer: (AlertSnapshot, AlertEvent, AlertSnapshot, Long) -> Unit,
+    ): AlertController = AlertController(
+        vibration, siren, overlay, steps, timer, emergency, env, { cfg },
+        onError = { errors += it },
+        onTransition = observer,
+    )
+
+    /** Controller whose observer appends to [recs] and logs "transition(<event>)" into the shared port log. */
+    private fun recorder(recs: MutableList<Rec>): AlertController = observed { p, e, n, now ->
+        recs += Rec(p, e, n, now)
+        log += "transition($e)"
+    }
+
+    @Test
+    fun m16ac1_onTransitionCalledOncePerEvent_withPrevEventNextNow_inOrder() {
+        val recs = ArrayList<Rec>()
+        val ctl = recorder(recs)
+        ctl.dispatch(AlertEvent.Step) // no-op in Idle: still reduced, so still observed once
+        env.now = 1_001_000L
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        env.now = 1_004_000L
+        timer.fire()
+        env.now = 1_005_000L
+        steps.onStep!!()
+
+        val idle = AlertSnapshot()
+        val warning = AlertSnapshot(state = AlertState.Warning(1_004_000L), shortsVisible = true)
+        val siren3 = warning.copy(state = AlertState.Siren(3))
+        val siren2 = warning.copy(state = AlertState.Siren(2))
+        assertEquals(
+            listOf(
+                Rec(idle, AlertEvent.Step, idle, 1_000_000L),
+                Rec(idle, AlertEvent.ShortsVisible, warning, 1_001_000L),
+                Rec(warning, AlertEvent.WarningElapsed, siren3, 1_004_000L),
+                Rec(siren3, AlertEvent.Step, siren2, 1_005_000L),
+            ),
+            recs,
+        )
+        assertEquals(siren2, ctl.snapshot)
+    }
+
+    @Test
+    fun m16ac1_onTransitionRunsAfterSnapshotUpdate_beforeEffects() {
+        lateinit var ctl: AlertController
+        val snapshotIsNext = ArrayList<Boolean>()
+        ctl = observed { _, e, n, _ ->
+            snapshotIsNext += (ctl.snapshot == n)
+            log += "transition($e)"
+        }
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(
+            listOf(
+                "transition(${AlertEvent.ShortsVisible})",
+                "vibrate(3)",
+                "overlay.show(${OverlayModel.Warning(3)})",
+                "timer.schedule(3000)",
+            ),
+            log,
+        )
+        log.clear()
+        timer.fire()
+        assertEquals(
+            listOf(
+                "transition(${AlertEvent.WarningElapsed})",
+                "siren.start(0.5)",
+                "overlay.show(${OverlayModel.Siren(3, 3)})",
+                "steps.start",
+            ),
+            log,
+        )
+        assertEquals(listOf(true, true), snapshotIsNext)
+    }
+
+    @Test
+    fun m16ac1_onTransitionGetsTheSameNowAsAlertEnv_clockSampledOncePerEvent() {
+        env.tick = 7L // every nowMs() call moves the clock, so a second call per event would give another value
+        val recs = ArrayList<Rec>()
+        val ctl = recorder(recs)
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        val now = recs.single().now
+        assertEquals(1_000_000L, now)
+        assertEquals(1_000_007L, env.now) // nowMs() called exactly once
+        assertEquals(AlertState.Warning(now + 3_000L), ctl.snapshot.state) // AlertEnv.nowMs seen by the reducer
+        assertEquals(listOf(now), env.sleepAsked)
+        assertEquals(listOf(now), env.allowanceAsked)
+    }
+
+    @Test
+    fun m16ac1_reentrantEventsObservedInOrder_afterTheCurrentEffects() {
+        steps.available = false // StartSteps fails -> StepsUnavailable is queued from inside the effect
+        val recs = ArrayList<Rec>()
+        val ctl = recorder(recs)
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        recs.clear()
+        log.clear()
+        timer.fire()
+        assertEquals(listOf(AlertEvent.WarningElapsed, AlertEvent.StepsUnavailable), recs.map { it.event })
+        assertEquals(AlertState.Siren(3), recs[0].next.state)
+        assertEquals(recs[0].next, recs[1].prev)
+        assertEquals(AlertState.Idle, recs[1].next.state)
+        assertEquals(
+            listOf(
+                "transition(${AlertEvent.WarningElapsed})",
+                "siren.start(0.5)",
+                "overlay.show(${OverlayModel.Siren(3, 3)})",
+                "steps.start",
+                "transition(${AlertEvent.StepsUnavailable})",
+                "siren.stop",
+                "steps.stop",
+                "vibrate.cancel",
+                "overlay.hide",
+                "overlay.show(${OverlayModel.StepsUnavailableHint})",
+            ),
+            log,
+        )
+    }
+
+    @Test
+    fun m16ac1_throwingObserver_goesToOnError_effectsStillApplied() {
+        val errors = ArrayList<Throwable>()
+        val ctl = observed(errors) { _, e, _, _ ->
+            log += "transition($e)"
+            throw IllegalStateException("observer")
+        }
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(
+            listOf(
+                "transition(${AlertEvent.ShortsVisible})",
+                "vibrate(3)",
+                "overlay.show(${OverlayModel.Warning(3)})",
+                "timer.schedule(3000)",
+            ),
+            log,
+        )
+        assertEquals(AlertState.Warning(1_003_000L), ctl.snapshot.state)
+        timer.fire()
+        assertTrue(siren.playing)
+        assertNotNull(steps.onStep)
+        ctl.shutdown()
+        assertFalse(siren.playing)
+        assertNull(steps.onStep)
+        assertNull(overlay.shown)
+        assertEquals(AlertState.Idle, ctl.snapshot.state)
+        assertEquals(3, errors.size)
+        assertTrue(errors.all { it.message == "observer" })
+    }
+
+    @Test
+    fun m16ac2_freeTimeFlow_idleAllowedWarningSiren_viaAllowanceTimer() {
+        val recs = ArrayList<Rec>()
+        val ctl = recorder(recs)
+        env.allowance = 90_000L
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(
+            listOf(
+                "transition(${AlertEvent.ShortsVisible})",
+                "overlay.show(${OverlayModel.AllowanceInfo(2)})",
+                "timer.schedule(90000)",
+            ),
+            log,
+        )
+        assertEquals(AlertState.Allowed(1_090_000L), ctl.snapshot.state)
+        assertEquals(90_000L, timer.delay)
+
+        // Free time used up while watching: the scheduled action dispatches AllowanceElapsed -> normal warning.
+        env.now = 1_090_000L
+        env.allowance = 0L
+        log.clear()
+        timer.fire()
+        assertEquals(AlertEvent.AllowanceElapsed, recs.last().event)
+        assertEquals(
+            listOf(
+                "transition(${AlertEvent.AllowanceElapsed})",
+                "vibrate(3)",
+                "overlay.show(${OverlayModel.Warning(3)})",
+                "timer.schedule(3000)",
+            ),
+            log,
+        )
+        assertEquals(AlertState.Warning(1_093_000L), ctl.snapshot.state)
+
+        env.now = 1_093_000L
+        timer.fire()
+        assertEquals(AlertState.Siren(3), ctl.snapshot.state)
+        assertTrue(siren.playing)
+        assertEquals(
+            listOf(AlertEvent.ShortsVisible, AlertEvent.AllowanceElapsed, AlertEvent.WarningElapsed),
+            recs.map { it.event },
+        )
+    }
+
+    @Test
+    fun m16ac2_cancelAllowanceEnd_onShortsGoneAndShutdown_cancelsTimer() {
+        env.allowance = 60_000L
+        c.dispatch(AlertEvent.ShortsVisible)
+        assertNotNull(timer.pending)
+        log.clear()
+        c.dispatch(AlertEvent.ShortsGone)
+        assertEquals(listOf("timer.cancel", "overlay.hide"), log)
+        assertNull(timer.pending)
+        assertEquals(AlertState.Idle, c.snapshot.state)
+
+        c.dispatch(AlertEvent.ShortsVisible)
+        assertNotNull(timer.pending)
+        log.clear()
+        c.shutdown()
+        assertEquals(listOf("timer.cancel", "overlay.hide"), log)
+        assertNull(timer.pending)
+        assertEquals(AlertState.Idle, c.snapshot.state)
+    }
+
+    @Test
+    fun m16ac2_allowanceLeftMs_sampledPerEvent_reachesAlertEnv() {
+        c.dispatch(AlertEvent.ShortsVisible) // 0 = off or used up -> normal warning
+        assertEquals(AlertState.Warning(1_003_000L), c.snapshot.state)
+        c.dispatch(AlertEvent.ShortsGone)
+        env.allowance = 1L
+        log.clear()
+        c.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(listOf("overlay.show(${OverlayModel.AllowanceInfo(1)})", "timer.schedule(1)"), log)
+        assertEquals(AlertState.Allowed(1_000_001L), c.snapshot.state)
+        assertEquals(listOf(1_000_000L, 1_000_000L, 1_000_000L), env.allowanceAsked) // once per event, event's now
+    }
+
+    @Test
+    fun m16_statsTrackerAsObserver_freeTimeSpentAcrossSessions_thenWarning() {
+        val tracker = StatsTracker { ZoneOffset.UTC }
+        val deltas = ArrayList<StatsDelta>()
+        val ctl = observed { p, e, n, now -> deltas += tracker.onTransition(p, e, n, now) }
+        // Same formula as the service's EnvPort, with the repository's today row = the recorded deltas (1 min free).
+        env.allowanceFn = { now -> maxOf(0L, 60_000L - (deltas.sumOf { it.watchMs } + tracker.openSessionMs(now))) }
+        val t0 = env.now
+
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(AlertState.Allowed(t0 + 60_000L), ctl.snapshot.state)
+        env.now = t0 + 20_000L
+        ctl.dispatch(AlertEvent.ShortsGone) // 20 s watched
+        env.now = t0 + 30_000L
+        log.clear()
+        ctl.dispatch(AlertEvent.ShortsVisible) // new session: 40 s of free time left
+        assertEquals(listOf("overlay.show(${OverlayModel.AllowanceInfo(1)})", "timer.schedule(40000)"), log)
+        assertEquals(AlertState.Allowed(t0 + 70_000L), ctl.snapshot.state)
+
+        env.now = t0 + 70_000L
+        timer.fire() // AllowanceElapsed
+        assertEquals(AlertState.Warning(t0 + 73_000L), ctl.snapshot.state)
+        env.now = t0 + 73_000L
+        timer.fire()
+        assertEquals(AlertState.Siren(3), ctl.snapshot.state)
+        env.now = t0 + 80_000L
+        val onStep = steps.onStep!!
+        repeat(3) { onStep() } // D3 re-detect: the open session counts, so no free time is left -> warning
+        assertEquals(AlertState.Warning(t0 + 83_000L), ctl.snapshot.state)
+        env.now = t0 + 90_000L
+        ctl.shutdown() // ScreenOff closes the open visible period
+
+        assertEquals(2, deltas.sumOf { it.sessions })
+        assertEquals(1, deltas.sumOf { it.sirens })
+        assertEquals(3, deltas.sumOf { it.stepsWalked })
+        assertEquals(0, deltas.sumOf { it.resisted })
+        assertEquals(20_000L + 60_000L, deltas.sumOf { it.watchMs })
+        assertEquals(0L, tracker.openSessionMs(env.now))
+        assertTrue(tracker.flush(env.now).isEmpty()) // nothing left for the service's teardown flush
+    }
+
+    @Test
+    fun m16ac7_serviceStatusMirrorsSnapshotAfterEveryEvent_andIsIdleAfterShutdown() {
+        assertEquals(AlertState.Idle, ServiceStatus.alert.value) // not connected yet
+        val published = ArrayList<AlertState>()
+        // The service's observer: publish next.state (stats recording omitted here).
+        val ctl = observed { _, _, n, _ ->
+            ServiceStatus.publish(n.state)
+            published += ServiceStatus.alert.value
+        }
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(ctl.snapshot.state, ServiceStatus.alert.value)
+        assertEquals(AlertState.Warning(1_003_000L), ServiceStatus.alert.value)
+        timer.fire()
+        assertEquals(AlertState.Siren(3), ServiceStatus.alert.value)
+        steps.onStep!!()
+        assertEquals(AlertState.Siren(2), ServiceStatus.alert.value)
+        assertEquals(ctl.snapshot.state, ServiceStatus.alert.value)
+        ctl.shutdown()
+        assertEquals(AlertState.Idle, ServiceStatus.alert.value)
+
+        // Re-entrant events (StepsUnavailable queued by a failing StartSteps) are mirrored too, in order.
+        steps.available = false
+        published.clear()
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        timer.fire()
+        assertEquals(
+            listOf(AlertState.Warning(1_003_000L), AlertState.Siren(3), AlertState.Idle),
+            published,
+        )
+        assertEquals(ctl.snapshot.state, ServiceStatus.alert.value)
+        assertEquals(AlertState.Idle, ServiceStatus.alert.value)
     }
 }

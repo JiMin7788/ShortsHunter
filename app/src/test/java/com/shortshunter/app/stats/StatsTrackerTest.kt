@@ -351,6 +351,59 @@ class StatsTrackerTest {
         assertEquals(1, r.on(21).resisted)
     }
 
+    // ---- M16 L3: checkpoint ----
+
+    @Test
+    fun m16l3_checkpoint_recordsSoFarAndReopens_totalUnchanged() {
+        val r = Run()
+        r.send(ShortsVisible, ms(21, 10, 0))
+        val first = r.tracker.checkpoint(ms(21, 10, 1))
+        assertEquals(listOf(StatsDelta(day(21), watchMs = 60_000L)), first)
+        r.deltas += first
+        // Reopened at the checkpoint: recorded + open part = real watch time so far.
+        assertEquals(30_000L, r.tracker.openSessionMs(ms(21, 10, 1, 30)))
+        val second = r.tracker.checkpoint(ms(21, 10, 2))
+        assertEquals(listOf(StatsDelta(day(21), watchMs = 60_000L)), second)
+        r.deltas += second
+        r.send(ShortsGone, ms(21, 10, 2, 30))
+        assertEquals(150_000L, r.on(21).watchMs)
+        assertEquals(1, r.on(21).sessions) // a checkpoint is not a new session
+        assertEquals(emptyList<StatsDelta>(), r.flush(ms(21, 10, 3)))
+    }
+
+    @Test
+    fun m16l3_checkpoint_acrossMidnight_splitsAndReopensAtNow() {
+        val r = Run()
+        r.send(ShortsVisible, ms(21, 23, 59, 30))
+        assertEquals(
+            listOf(StatsDelta(day(21), watchMs = 30_000L), StatsDelta(day(22), watchMs = 30_000L)),
+            r.tracker.checkpoint(ms(22, 0, 0, 30)),
+        )
+        assertEquals(60_000L, r.tracker.openSessionMs(ms(22, 0, 1, 30)))
+        assertEquals(listOf(StatsDelta(day(22), watchMs = 60_000L)), r.flush(ms(22, 0, 1, 30)))
+    }
+
+    @Test
+    fun m16l3_checkpoint_withoutOpenPeriod_isNoOp() {
+        val t = StatsTracker { seoul }
+        assertEquals(emptyList<StatsDelta>(), t.checkpoint(ms(21, 10, 0)))
+        assertEquals(0L, t.openSessionMs(ms(21, 10, 1)))
+        assertEquals(emptyList<StatsDelta>(), t.flush(ms(21, 10, 1))) // still nothing open
+        val r = Run()
+        r.send(ShortsVisible, ms(21, 10, 0))
+        r.send(ShortsGone, ms(21, 10, 1))
+        assertEquals(emptyList<StatsDelta>(), r.tracker.checkpoint(ms(21, 10, 2))) // closed period: no-op
+        assertEquals(60_000L, r.on(21).watchMs)
+    }
+
+    @Test
+    fun m16l3_checkpoint_clockWentBackwards_noWatchTime_reopensAtNow() {
+        val r = Run()
+        r.send(ShortsVisible, ms(21, 10, 0))
+        assertEquals(emptyList<StatsDelta>(), r.tracker.checkpoint(ms(21, 9, 0)))
+        assertEquals(listOf(StatsDelta(day(21), watchMs = 60_000L)), r.flush(ms(21, 9, 1)))
+    }
+
     @Test
     fun ac2_daysFollowTheZone() {
         // 08:30 KST = 23:30 UTC on the previous date.
