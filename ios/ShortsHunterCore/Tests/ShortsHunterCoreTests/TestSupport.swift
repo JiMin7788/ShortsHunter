@@ -45,6 +45,7 @@ final class FakeStore: SharedStore {
     var stats = StatsHistory()
     var selection: Data?
     var walk: WalkProgress?
+    var notificationsAllowed: Bool?
 
     func loadSettings() -> HunterSettings { settings }
     func saveSettings(_ settings: HunterSettings) { self.settings = settings }
@@ -58,4 +59,6 @@ final class FakeStore: SharedStore {
     func saveSelectionData(_ data: Data?) { selection = data }
     func loadWalk() -> WalkProgress? { walk }
     func saveWalk(_ walk: WalkProgress?) { self.walk = walk }
+    func loadNotificationsAllowed() -> Bool? { notificationsAllowed }
+    func saveNotificationsAllowed(_ allowed: Bool) { notificationsAllowed = allowed }
 }

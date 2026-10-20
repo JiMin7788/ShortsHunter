@@ -23,6 +23,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var screenTimeStatus: AuthorizationStatus
     @Published private(set) var motionStatus: CMAuthorizationStatus
     @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
+    /// The first asynchronous read of `notificationStatus` finished (no "notifications off" card flash at launch).
+    @Published private(set) var notificationStatusLoaded = false
     /// Grant minutes of the walk just completed (walking screen "Unlocked!").
     @Published private(set) var lastGrantMin: Int?
     @Published var path: [Route] = []
@@ -81,6 +83,10 @@ final class AppModel: ObservableObject {
         notificationStatus == .authorized || notificationStatus == .provisional || notificationStatus == .ephemeral
     }
 
+    /// FIX1 B2: notifications can't be shown (denied, or never asked because setup skipped the step), so there is
+    /// no 1-minute warning, no siren sound when the shield goes up, and the shield can't open the walking screen.
+    var notificationsOff: Bool { notificationStatusLoaded && !notificationsAllowed }
+
     // MARK: Lifecycle
 
     /// App became active: refresh permissions, catch up a missed day roll, reload shared state.
@@ -124,8 +130,12 @@ final class AppModel: ObservableObject {
         await refreshNotificationStatus()
     }
 
+    /// Reads the permission and saves it to the App Group store (on every foreground and after the request): the
+    /// shield card then says "open ShortsHunter" instead of promising a notification that can't appear (FIX1 B2).
     private func refreshNotificationStatus() async {
         notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        notificationStatusLoaded = true
+        store.saveNotificationsAllowed(notificationsAllowed)
     }
 
     // MARK: Settings and selection

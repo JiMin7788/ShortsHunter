@@ -436,4 +436,52 @@ final class LockStateMachineTests: XCTestCase {
         XCTAssertEqual(s.day, today)
         XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 15)])
     }
+
+    // MARK: FIX1 B9 — walking screen total = the shield's starting steps
+
+    func testShieldRecordsStartingSteps() {
+        let (reached, _) = reduce(snap(.warned, on: noon, armed: 30), .thresholdReached, cfg(freeTime: 30, steps: 120))
+        XCTAssertEqual(reached.shieldSteps, 120)
+        XCTAssertEqual(reached.walkTotal(fallback: 999), 120)
+        let (standing, _) = reduce(LockSnapshot(), .dayRolled, cfg(freeTime: 0, steps: 80))
+        XCTAssertEqual(standing.shieldSteps, 80, "a standing shield records its steps too")
+    }
+
+    func testRaisingStepsMidShieldKeepsWalkTotal() {
+        // Shield started at 100 steps, 70 left; "Steps to unlock" raised to 200 → still "30 of 100", not "130 of 200".
+        var start = snap(.shielded(stepsRemaining: 70), on: noon, usage: 30, counted: true)
+        start.shieldSteps = 100
+        for event in [LockEvent.settingsChanged, .resync] {
+            let (s, _) = reduce(start, event, cfg(freeTime: 30, steps: 200))
+            XCTAssertEqual(s.stepsRemaining, 70, "\(event)")
+            XCTAssertEqual(s.walkTotal(fallback: 200), 100, "\(event)")
+        }
+    }
+
+    func testLoweringStepsMidShieldStaysWithinTotal() {
+        var start = snap(.shielded(stepsRemaining: 70), on: noon, usage: 30, counted: true)
+        start.shieldSteps = 100
+        let (s, _) = reduce(start, .settingsChanged, cfg(freeTime: 30, steps: 50))
+        XCTAssertEqual(s.stepsRemaining, 50)
+        XCTAssertEqual(s.walkTotal(fallback: 50), 100, "progress never goes negative or above the total")
+    }
+
+    func testShieldStepsClearedWhenShieldLifts() {
+        var shield = snap(.shielded(stepsRemaining: 10), on: noon, usage: 30, counted: true)
+        shield.shieldSteps = 100
+        let (granted, _) = reduce(shield, .stepsWalked(10), cfg(freeTime: 30))
+        XCTAssertNil(granted.shieldSteps)
+        XCTAssertNil(granted.walkTotal(fallback: 100))
+        let (unlocked, _) = reduce(shield, .emergencyUnlock, cfg(freeTime: 30))
+        XCTAssertNil(unlocked.shieldSteps)
+        let (rolled, _) = reduce(shield, .dayRolled, cfg(freeTime: 30), at: at(12, dayOffset: 1))
+        XCTAssertNil(rolled.shieldSteps)
+    }
+
+    func testWalkTotalFallbackForSnapshotsWithoutShieldSteps() {
+        let legacy = snap(.shielded(stepsRemaining: 70), on: noon, counted: true)
+        XCTAssertNil(legacy.shieldSteps)
+        XCTAssertEqual(legacy.walkTotal(fallback: 100), 100)
+        XCTAssertEqual(legacy.walkTotal(fallback: 50), 70, "never below the steps left")
+    }
 }

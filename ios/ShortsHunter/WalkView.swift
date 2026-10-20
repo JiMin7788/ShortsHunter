@@ -25,6 +25,7 @@ struct WalkView: View {
             .frame(maxWidth: .infinity)
             .padding(Theme.Space.xl)
         }
+        .screenBackground()
         .navigationTitle("walk_unlock")
         .onAppear { model.beginWalk() }
         .onDisappear { model.endWalk() }
@@ -34,7 +35,8 @@ struct WalkView: View {
     }
 
     private func walking(_ remaining: Int) -> some View {
-        let total = max(model.settings.unlockSteps, remaining)
+        // The steps this shield started with, so a later "Steps to unlock" change never distorts "n of N" (FIX1 B9).
+        let total = model.snapshot.walkTotal(fallback: model.settings.unlockSteps) ?? remaining
         let done = total - remaining
         return VStack(spacing: Theme.Space.l) {
             Image(systemName: "figure.walk")

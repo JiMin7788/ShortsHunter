@@ -16,6 +16,10 @@ public protocol SharedStore: AnyObject {
     func saveSelectionData(_ data: Data?)
     func loadWalk() -> WalkProgress?
     func saveWalk(_ walk: WalkProgress?)
+    /// Last notification permission the app saw (saved on every foreground). The shield card reads it to say
+    /// "open ShortsHunter" instead of promising a notification that can't be shown. nil = never saved.
+    func loadNotificationsAllowed() -> Bool?
+    func saveNotificationsAllowed(_ allowed: Bool)
 }
 
 public extension SharedStore {
@@ -68,6 +72,7 @@ public final class UserDefaultsSharedStore: SharedStore {
         static let stats = "stats.v1"
         static let selection = "selection.v1"
         static let walk = "walk.v1"
+        static let notificationsAllowed = "notificationsAllowed.v1"
     }
 
     private let defaults: UserDefaults?
@@ -103,6 +108,13 @@ public final class UserDefaultsSharedStore: SharedStore {
     public func saveEmergencyLog(_ entries: [Date]) { defaults?.set(EmergencyLog.encode(entries), forKey: Key.emergency) }
     public func loadSelectionData() -> Data? { defaults?.data(forKey: Key.selection) }
     public func saveSelectionData(_ data: Data?) { defaults?.set(data, forKey: Key.selection) }
+
+    public func loadNotificationsAllowed() -> Bool? {
+        guard defaults?.object(forKey: Key.notificationsAllowed) != nil else { return nil }
+        return defaults?.bool(forKey: Key.notificationsAllowed)
+    }
+
+    public func saveNotificationsAllowed(_ allowed: Bool) { defaults?.set(allowed, forKey: Key.notificationsAllowed) }
 
     private func decode<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
         guard let data = defaults?.data(forKey: key) else { return nil }

@@ -2,8 +2,9 @@ import ShortsHunterCore
 import SwiftUI
 import UIKit
 
-/// Home: status first (04 §1.4) — hero "protection on/off", current lock state with "Walk to unlock" when
-/// shielded, today card, streak, then Stats and Settings.
+/// Home: status first (04 §1.4) — hero "protection on/off", setup problems, current lock state with "Walk to
+/// unlock" when shielded, today tiles, streak, then Stats and Settings ("Run setup again" lives in Settings › About,
+/// as on Android).
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openURL) private var openURL
@@ -16,34 +17,37 @@ struct HomeView: View {
                     title: model.monitoringActive ? Text("home_hero_on_title") : Text("home_hero_off_title"),
                     detail: model.monitoringActive
                         ? Text("home_hero_on_body \(model.selectionCount)")
-                        : Text("home_hero_off_body"),
+                        : Text("home_hero_off_body_ios"),
                     onClick: model.monitoringActive ? nil : { model.rerunOnboarding() }
                 )
                 if model.monitoringActive {
                     if model.motionUnavailable {
-                        MotionDeniedCard(emergencyLeft: model.emergencyLeft) {
-                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                        }
+                        MotionDeniedCard(emergencyLeft: model.emergencyLeft, onOpenSettings: openAppSettings)
+                    }
+                    if model.notificationsOff {
+                        NotificationsOffCard(
+                            neverAsked: model.notificationStatus == .notDetermined,
+                            onAllow: { Task { await model.requestNotifications() } },
+                            onOpenSettings: openAppSettings
+                        )
                     }
                     stateCard
                 }
-                todayCard
+                todayTiles
                 StatTile(
-                    value: Text("stats_streak_days \(StatsMath.currentStreak(model.stats, today: model.today))"),
-                    label: "stats_streak",
+                    value: Text("home_streak_value \(StatsMath.currentStreak(model.stats, today: model.today))"),
+                    label: "home_streak_label",
                     positive: true
                 )
                 Card {
                     NavRow(label: "stats_title") { model.path.append(.stats) }
                     NavRow(label: "settings_title") { model.path.append(.settings) }
                 }
-                Button("home_rerun_onboarding") { model.rerunOnboarding() }
-                    .font(Theme.Typography.label)
-                    .frame(minHeight: Theme.minTouchTarget)
             }
             .padding(.horizontal, Theme.Space.xl)
             .padding(.vertical, Theme.Space.l)
         }
+        .screenBackground()
         .navigationTitle("home_title")
     }
 
@@ -60,6 +64,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
             case .granted(let until):
+                // The grant size, not time left: Screen Time reports no partial usage (FIX1 B9).
                 stateLine(Text("home_state_granted \(max(0, until - model.snapshot.usageMin))"), "lock.open.fill")
             case .warned:
                 stateLine(Text("home_state_warned"), "exclamationmark.triangle.fill")
@@ -86,25 +91,22 @@ struct HomeView: View {
         }
     }
 
-    private var todayCard: some View {
+    /// "Today" tiles, same section and tile keys as Android Home. R2: no Resisted tile — iOS only knows "resisted"
+    /// at day end (it stays in the 7-day Stats totals); no watch time — Screen Time reports none to the app.
+    @ViewBuilder private var todayTiles: some View {
         let day = StatsMath.day(model.stats, model.today)
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("home_today_header")
-                .font(Theme.Typography.section)
-                .foregroundStyle(Theme.primary)
-            // R2: no Resisted tile here — iOS only knows "resisted" at day end (it stays in the 7-day Stats totals).
-            HStack(spacing: Theme.Space.m) {
-                StatTile(value: Text(day.sirens, format: .number), label: "stats_sirens")
-                StatTile(value: Text(day.stepsWalked, format: .number), label: "stats_steps")
-            }
-            Card {
-                HStack {
-                    Text("home_emergency_label").font(Theme.Typography.body)
-                    Spacer()
-                    Text("home_emergency_value \(model.emergencyUsed) \(EmergencyLog.dailyLimit)")
-                        .font(Theme.Typography.label)
-                }
-            }
+        SectionHeader(text: "home_today_header")
+        LazyVGrid(columns: StatTile.gridColumns, spacing: Theme.Space.m) {
+            StatTile(value: Text(day.sessions, format: .number), label: "stats_tile_limits \(day.sessions)")
+            StatTile(value: Text(day.sirens, format: .number), label: "stats_tile_sirens \(day.sirens)")
+            StatTile(value: Text(day.stepsWalked, format: .number), label: "stats_tile_steps \(day.stepsWalked)")
+            // Android `home_fraction` is translatable="false": numbers only.
+            StatTile(value: Text(verbatim: "\(model.emergencyUsed) / \(EmergencyLog.dailyLimit)"),
+                     label: "home_tile_emergency_today")
         }
+    }
+
+    private func openAppSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 }

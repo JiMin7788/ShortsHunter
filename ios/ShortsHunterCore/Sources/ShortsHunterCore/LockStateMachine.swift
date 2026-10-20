@@ -100,10 +100,13 @@ public struct LockSnapshot: Codable, Equatable {
     /// The armed threshold is a grant (event `grant` → `grantUsed`), not a free-time / strict limit. Survives the
     /// `.warned` state so a resync re-arms the right event.
     public var grantArmed: Bool
+    /// Steps the current shield started with (`unlockSteps` when it went up): the walking screen's progress total,
+    /// so a later "Steps to unlock" change never distorts "n of N steps". nil when not shielded.
+    public var shieldSteps: Int?
 
     public init(state: LockState = .monitoring, day: Int? = nil, strictUntil: Date? = nil, usageMin: Int = 0,
                 armedThresholdMin: Int = 0, shieldCounted: Bool = false, shieldedAt: Date? = nil,
-                grantArmed: Bool = false) {
+                grantArmed: Bool = false, shieldSteps: Int? = nil) {
         self.state = state
         self.day = day
         self.strictUntil = strictUntil
@@ -112,10 +115,11 @@ public struct LockSnapshot: Codable, Equatable {
         self.shieldCounted = shieldCounted
         self.shieldedAt = shieldedAt
         self.grantArmed = grantArmed
+        self.shieldSteps = shieldSteps
     }
 
     private enum CodingKeys: String, CodingKey {
-        case state, day, strictUntil, usageMin, armedThresholdMin, shieldCounted, shieldedAt, grantArmed
+        case state, day, strictUntil, usageMin, armedThresholdMin, shieldCounted, shieldedAt, grantArmed, shieldSteps
     }
 
     /// Tolerant decoding: a missing key keeps its default, so a stored snapshot survives new fields.
@@ -129,12 +133,21 @@ public struct LockSnapshot: Codable, Equatable {
         shieldCounted = try c.decodeIfPresent(Bool.self, forKey: .shieldCounted) ?? false
         shieldedAt = try c.decodeIfPresent(Date.self, forKey: .shieldedAt)
         grantArmed = try c.decodeIfPresent(Bool.self, forKey: .grantArmed) ?? false
+        shieldSteps = try c.decodeIfPresent(Int.self, forKey: .shieldSteps)
     }
 
     /// Steps left when shielded, else nil.
     public var stepsRemaining: Int? {
         if case .shielded(let n) = state { return n }
         return nil
+    }
+
+    /// Progress total of the walking screen when shielded, else nil: the steps the shield started with, never
+    /// below the steps left. `fallback` (the current `unlockSteps`) stands in for a snapshot stored before
+    /// ``shieldSteps`` existed.
+    public func walkTotal(fallback: Int) -> Int? {
+        guard let remaining = stepsRemaining else { return nil }
+        return max(shieldSteps ?? fallback, remaining)
     }
 }
 
@@ -303,6 +316,7 @@ public enum LockStateMachine {
             return (n, [.notify(.sleep), .stats(StatsDelta(day: env.today, sessions: 1))])
         }
         n.state = .shielded(stepsRemaining: cfg.unlockSteps)
+        n.shieldSteps = cfg.unlockSteps
         n.shieldCounted = true
         n.shieldedAt = env.now
         return (n, [.applyShield, .notify(.siren), .playSiren,
@@ -328,6 +342,7 @@ public enum LockStateMachine {
         n.grantArmed = true
         n.shieldCounted = false
         n.shieldedAt = nil
+        n.shieldSteps = nil
         return (n, [.stopSiren, .removeShield, .startMonitoring(thresholdMin: grant),
                     .stats(StatsDelta(day: env.today, sessions: firstCount, sirens: firstCount, stepsWalked: used))])
     }
@@ -342,6 +357,7 @@ public enum LockStateMachine {
         n.grantArmed = false
         n.shieldCounted = false
         n.shieldedAt = nil
+        n.shieldSteps = nil
         return (n, [.stopSiren, .removeShield, .recordEmergency(env.now),
                     .startMonitoring(thresholdMin: strictThresholdMin),
                     .stats(StatsDelta(day: env.today, emergencyUnlocks: 1))])
@@ -400,11 +416,13 @@ public enum LockStateMachine {
         if strictActive(s, env) {
             n.state = .monitoring
             n.shieldedAt = nil
+            n.shieldSteps = nil
             n.armedThresholdMin = strictThresholdMin
             return (n, [.removeShield, .startMonitoring(thresholdMin: strictThresholdMin)])
         }
         if left <= 0 && !env.inSleepWindow {
             n.state = .shielded(stepsRemaining: cfg.unlockSteps)
+            n.shieldSteps = cfg.unlockSteps
             n.shieldedAt = env.now
             n.armedThresholdMin = 0
             return (n, [.applyShield, .startMonitoring(thresholdMin: 0)])
@@ -412,6 +430,7 @@ public enum LockStateMachine {
         let t = max(strictThresholdMin, left)
         n.state = .monitoring
         n.shieldedAt = nil
+        n.shieldSteps = nil
         n.armedThresholdMin = t
         return (n, [.removeShield, .startMonitoring(thresholdMin: t)])
     }
