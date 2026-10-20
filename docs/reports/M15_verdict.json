@@ -1,0 +1,216 @@
+{
+  "module": "M15",
+  "attempt": 2,
+  "verdict": "PASS",
+  "hard_rule_violations": [],
+  "criteria": {
+    "A": "pass: P1 grep over ios/ finds no URLSession/URLRequest/NWConnection/Network/WKWebView/analytics/third-party package (only the local core package); the only URL( uses are UIApplication.openSettingsURLString; P2 only opaque FamilyActivitySelection tokens are stored (SelectionCodec), app labels are system-rendered Label(token), Log lines carry no names/content; P3 no performAction/gestures, shields are drawn by the system; P4 SirenAudio stops on every AVAudioSession interruption, WalkView stops it on scenePhase != .active and onDisappear, CallKit not linked (Q5), Phone/emergency can't be shielded",
+    "B": "pass: e930fb5 touches only ios/**, CLAUDE_CODE_TODO.md (iOS section: 76 tests, 17.4 device row, AppIcon row removed) and docs/reports/M15_report.md; branch vs main adds nothing else (plus the old verdict); AlertContracts.kt / UiNode.kt / TargetApps.kt sha256 match contract_hashes.txt. Note for the Lead: the duplicated TODO header block (lines 65-76) comes from Lead commit 52d8e82, not from the agent (see issues)",
+    "C": "pass: every AC has code + evidence; pure-tier behavior covered by 76 XCTest cases (re-run here), incl. the new grantArmed, R3 and ThresholdPlan tests; device behavior logged in CLAUDE_CODE_TODO.md",
+    "D": "pass with minor: design_audit.sh reports FAIL only for app/src/main/java/com/shortshunter/app/MainActivity.kt (Android, not M15-owned, present at merge base e381508); no finding in ios/. Manual 04 §8: no color literal outside Theme.swift, Theme tokens only, SF Symbols only (all 10 names valid), Home -> Stats -> Settings order, onboarding intro -> Screen Time -> Motion -> notifications -> apps -> done, Home Today = sirens + steps + emergency (R2, every number live), one control per HunterSettings field (free time with pending caption, steps, grant, Sleep mode + start/end), MotionDeniedCard (errorContainer/onErrorContainer), emergency button hidden at 0, AppIcon = M12 artwork. Minor: .borderedProminent labels are probably white on the dark-mode primary #BAC3FF (low contrast, 04 §8.8)",
+    "E": "pass: Python check of both catalogs: Localizable 114 keys + InfoPlist 2 keys, every key en/ko/ja/zh-Hans/zh-Hant with state translated, placeholder sets (incl. positional %1$lld/%2$lld where ja/ko reorder) equal per locale and plural variant, en plurals one/other for the 3 counts that can be 1, code keys == catalog keys (114/114, argument counts match, %@ only for the 4 string arguments), no hard-coded user-facing text (Text(verbatim:) only for numbers/version), glossary 05 §5 consistent (쇼츠/ショート/Shorts, 警报/警報, 紧急解锁/緊急解鎖, 屏幕使用时间/螢幕使用時間, TikTok（抖音）, 就寝时间/就寢時間, 온보딩/セットアップ/设置向导/設定精靈); the 29 Android-shared keys equal Android en/ko (differences only XML escapes and Android plurals vs 'Steps left: %lld'). Minor copy imprecision in settings_free_time_next_day and notif_warning_body",
+    "F": "pass with minors (iOS correctness): AppModel @MainActor, pedometer/siren callbacks hop to main, no leaks (pedometer stopped on endWalk/completion, AVAudioPlayer released, interruption observer lives with the app-lifetime model), no UIApplication in extensions, App Group group.com.shortshunter.app identical in all 4 entitlements, UserDefaultsSharedStore.appGroup and SirenSound; shield fails closed (monitoring off) on an unreadable selection; settings writes start from the store. Minors: beginWalk uses the in-memory snapshot, .warned resync drops used minutes, settingsChanged has no 'Sleep mode turned off during bedtime' row",
+    "G": "pass: core swift test 76/76 (Swift 6.4.1 Linux/WSL, re-run here); clean swift build --build-tests -Xswiftc -strict-concurrency=complete: 0 warnings; local_verify in the worktree: 224/224 unit tests, lint 0 errors / 6 warnings, 0 Kotlin warnings, BUILD SUCCESSFUL (M15 changes no Android file); iOS-framework code UNVERIFIED (no Xcode) and logged in CLAUDE_CODE_TODO.md",
+    "H": "pass: G4 the iOS app is the same product adapted per D11 with documented Mac build steps; desk compile review finds no compile error and R1 fixes the walk -> grant loop; G2 every number on Home is live (Resisted tile removed, R2); G3 5 locales complete; G6 P1-P4 held",
+    "AC1": "pass: project.yml has ShortsHunter + ShieldConfigurationExtension/ShieldActionExtension/ActivityMonitorExtension (app-extension, embedded via target dependencies), local package ShortsHunterCore linked in all 4; deployment iOS 17.4 in options.deploymentTarget, IPHONEOS_DEPLOYMENT_TARGET and Package.swift .iOS(\"17.4\") (R1 replaces the spec's 16.0); entitlements: family-controls + App Group in all 4, time-sensitive on app/ShieldAction/ActivityMonitor (the 3 posting targets); NSExtensionPointIdentifier com.apple.ManagedSettingsUI.shield-configuration-service / com.apple.ManagedSettings.shield-action-service / com.apple.deviceactivity.monitor-extension with $(PRODUCT_MODULE_NAME).ShieldConfigurationProvider / ShieldActionHandler / HunterActivityMonitor (classes exist, module = target name); resources: Localizable.xcstrings in all 4, InfoPlist.xcstrings (CFBundleDisplayName, NSMotionUsageDescription in 5 languages) in the app, siren.wav in app + ActivityMonitor, Assets.xcassets with AppIcon (ASSETCATALOG_COMPILER_APPICON_NAME) in the app, PrivacyInfo.xcprivacy (UserDefaults 1C8F.1) in all 4; Shared/ in app/ShieldAction/ActivityMonitor, Theme.swift in ShieldConfiguration; README 'Build on a Mac' steps 1-7 incl. the localization check (generation/build runtime-only)",
+    "AC2": "pass: Sources import Foundation only; 76 XCTest cases (>= 25) covering every reducer row, strict, emergency limit + fail-closed, bedtime, day roll, pending free time, settingsChanged, resync (incl. grant warning), R3, stats, streak, persistence, ThresholdPlan; re-run here: 'Executed 76 tests, with 0 failures'. Reducer matches the spec and Lead decisions Q1-Q3 and R1-R3 (strict 30 min -> 1-min limits ignoring free time, emergency 3/day fail-closed, bedtime -> notify(.sleep) only, dayRolled -> full free time with pending applied, settingsChanged never restarts a running threshold, free time applied at once only under an unused standing shield)",
+    "AC3": "pass: every mapping row traced: picker + threshold event (includesPastActivity: false); free time 0 -> standing shield; ThresholdPlan.warningTime 1 min -> eventWillReachThresholdWarning -> time-sensitive warning; shield + siren card + siren notification (siren.wav) + walking-screen siren loop; CMPedometer from the walk start, re-queried on foreground -> removeShield + grant event -> warning -> grantUsed -> shield; emergency via shield secondary button -> strict 1 min; bedtime notify-only via the bedtime activity; P4 audio interruption; StatsDelta counters + streak; Motion denied per Q4",
+    "AC4": "pass: grep clean for URLSession/URLRequest/NWConnection/Network/WKWebView/analytics/performAction/CallKit; no third-party packages; P2 tokens only; P4 siren stops on interruption/background/leaving and cannot start during a call (non-mixable .playback activation fails)",
+    "AC5": "pass: all 114 + 2 keys x 5 locales translated, placeholders/plurals consistent, glossary terms correct, shared-concept copy identical to Android en/ko",
+    "AC6": "pass: Theme.swift hex values equal 04 §2 for every role it defines (brand light/dark + alertWarning/alertSiren/alertSirenFlash/alertSleep/alertInfo/alertHint, white alert text); no color literal outside Theme.swift; shield background alertSiren, white title/subtitle/icon, white primary button with alertSiren label; SF Symbols only; AppIcon 1024x1024 RGB without alpha, #3F51B5 background + white crosshair/play rendered from the M12 vector (checked with PIL and visually)",
+    "AC7": "pass: CLAUDE_CODE_TODO.md '## iOS (Mac required)' has xcodegen generate (+ localization check), build of each target, core tests on macOS, signing/capabilities, device checks (authorization, picker, threshold callbacks + warning, re-armed thresholds on 17.4, shield card/buttons, notification sound, siren P4, pedometer background count, emergency path, extension startMonitoring, bedtime, day roll, free-time change, motion denied, languages/dark mode), Family Controls distribution request; header says 76 tests",
+    "api_correctness": "pass (desk review, no Xcode): full compile pass over all 26 Swift files for Xcode 16 / Swift 5 language mode / iOS 17.4 found no line that would fail to compile. Imports cover every use (Combine for ObservableObject/@Published in AppModel and NotificationRouter, os for Logger wherever Log is used and every Log user's target includes Shared/Notifier.swift, UIKit for UIApplication/UIColor/UIImage, FamilyControls for AuthorizationCenter/FamilyActivitySelection/Label(token)/familyActivityPicker, DeviceActivity/ManagedSettings/ManagedSettingsUI in adapters and extensions, CoreMotion, UserNotifications, AVFoundation); switches exhaustive (LockState 5, LockEffect 8, NotificationKind 4, Route 3, Step 6, ShieldAction with @unknown default); view builders valid (let in builders, if-let shorthand, switch inside Card / navigationDestination, explicit return in non-builder helpers); every core type/member used by the app or extensions is public; Swift 5 mode with minimal concurrency checking gives no isolation errors (PedometerSession takes @MainActor closures, AVAudioSession/notification callbacks hop to main, View/App isolation from the SDK); the core also builds clean with -strict-concurrency=complete. APIs checked: DeviceActivityEvent(applications:categories:webDomains:threshold:includesPastActivity:) (iOS 17.4 = deployment target, no #available needed); DeviceActivitySchedule(intervalStart:intervalEnd:repeats:warningTime:) incl. cross-midnight bedtime and nil warningTime for 1-minute thresholds; DeviceActivityCenter startMonitoring(_:during:events:) throws / stopMonitoring(_:) (default = all); DeviceActivityName / DeviceActivityEvent.Name / ManagedSettingsStore.Name(_:); ManagedSettingsStore(named:).shield applications / applicationCategories .specific(_:) / webDomains / webDomainCategories, clearAllSettings(); DeviceActivityMonitor intervalDidStart / intervalDidEnd / eventWillReachThresholdWarning / eventDidReachThreshold; ShieldConfigurationDataSource 4 overrides + ShieldConfiguration(backgroundBlurStyle:backgroundColor:icon:title:subtitle:primaryButtonLabel:primaryButtonBackgroundColor:secondaryButtonLabel:) + Label(text:color:); ShieldActionDelegate 3 handle(action:for:completionHandler:) -> .close/.defer/.none; AuthorizationCenter.shared.requestAuthorization(for: .individual) async throws; CMPedometer startUpdates(from:withHandler:) / queryPedometerData(from:to:withHandler:) / authorizationStatus() / isStepCountingAvailable(); UNMutableNotificationContent.interruptionLevel .timeSensitive/.active, UNNotificationSound(named: UNNotificationSoundName(\"siren.wav\")) with siren.wav in the ActivityMonitor bundle and App Group Library/Sounds, presentation [.banner, .list, .sound]; AVAudioSession setCategory(.playback, mode:options:) / setActive / interruptionNotification; SwiftUI two-parameter onChange, NavigationStack(path:), navigationDestination, Text(_:format:), Date.formatted all within iOS 17.4",
+    "attempt1_issue1": "fixed: deployment iOS 17.4 in project.yml (options + IPHONEOS_DEPLOYMENT_TARGET), Package.swift and README (Lead R1); ActivityScheduler.makeEvent always uses DeviceActivityEvent(..., includesPastActivity: false); no #available / 16.0 left in ios/ (grep); threshold arithmetic moved to pure ThresholdPlan (components, warningTime) with 2 tests; TODO row rewritten as a 17.4-only device check",
+    "attempt1_issue2": "fixed: import Combine in AppModel.swift and ShortsHunterApp.swift (the only ObservableObject/@Published declarations); import os added where os.Logger (Log) is used; ShieldConfiguration (no Shared/) uses no Log",
+    "attempt1_issue3": "fixed: HomeView.todayCard shows sirens + steps + emergency only (R2); stats_resisted stays in the StatsView 7-day totals; catalog = code (114 keys)",
+    "attempt1_issue4": "fixed: LockSnapshot.grantArmed (set by walked; cleared by armLimit, emergency, reached, startDay; kept through .warned/.granted resync); resync in .warned re-arms 1 minute and LockEngine picks .grant/.limit from next.grantArmed; tolerant snapshot decoding. The attempt-1 probe (warned, usage 30, armed 10, grant) + resync now stays warned with startMonitoring(1) on the grant event and grantUsed gives a counted shield (testResyncAfterGrantWarningReArmsOneGrantMinute). Residual usage undercount filed as a new minor",
+    "attempt1_issue5": "fixed: update, completeOnboarding and rerunOnboarding start from store.loadSettings()",
+    "attempt1_issue6": "fixed: ShieldController.apply returns false (and logs) on a nil/empty selection; LockEngine.send then stops monitoring (shield cleared, all activities stopped, snapshot reset) instead of keeping .shielded; the app shows protection off",
+    "attempt1_issue7": "fixed: LockEngine no longer arms bedtime; AppModel re-arms it only when monitoring starts (completeOnboarding, selection none -> some) or sleepEnabled / start / end changed",
+    "attempt1_issue8": "fixed: SettingsView lists EmergencyLog.prune(log, now: Date()).sorted(by: >)",
+    "attempt1_issue9": "fixed: motion_denied_body / onb_motion_skip_warning ('only an emergency unlock lifts it, or a new day if you have free time') and settings_language_caption ('appears there if you use more than one language on this iPhone') reworded in all 5 locales and accurate vs the reducer (startDay: free time > 0 -> monitoring, 0 -> standing shield)",
+    "attempt1_issue10": "fixed: git ls-files --eol ios -> 42 text files i/lf w/lf, 2 binaries -text, no CRLF; .gitattributes '* text=auto eol=lf'; TODO header says 76 tests",
+    "attempt1_issue11": "fixed per Lead R3: LockStateMachine.settings(for:) applies a pending free time under unusedStandingShield (shielded, not counted, usage 0); settingsChanged / resync then armLimit -> shield lifts and the new free time is armed (testFreeTimeChangeAppliesNowUnderUnusedStandingShield, testFreeTimeChangeWaitsWhenShieldFollowsUsage)"
+  },
+  "verify": {
+    "pure_tests": "76/76 (ShortsHunterCore, swift test, Swift 6.4.1 Linux/WSL); clean build --build-tests with -strict-concurrency=complete: 0 warnings",
+    "android_compile": "ok (local_verify: 224/224 unit tests, lint 0 errors / 6 warnings, 0 Kotlin warnings, BUILD SUCCESSFUL; no Android file changed by M15)",
+    "unverified_files": [
+      "ios/project.yml (XcodeGen generation)",
+      "ios/ShortsHunter/*.swift",
+      "ios/Shared/LockEngine.swift",
+      "ios/Shared/Notifier.swift",
+      "ios/Shared/ScreenTimeAdapters.swift",
+      "ios/ShieldConfiguration/ShieldConfigurationProvider.swift",
+      "ios/ShieldAction/ShieldActionHandler.swift",
+      "ios/ActivityMonitor/HunterActivityMonitor.swift",
+      "ios/SupportingFiles/*.entitlements",
+      "ios/Resources/Localizable.xcstrings (Xcode compile)",
+      "ios/Resources/InfoPlist.xcstrings (Xcode compile)"
+    ]
+  },
+  "issues": [
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/Components.swift",
+      "line": 257,
+      "problem": "Every .borderedProminent button (also HomeView.swift:61, OnboardingView.swift:38/42/70/82/96/109) takes its background from .tint(Theme.primary) and keeps SwiftUI's default white label. In dark mode primary is #BAC3FF, so white on light lavender is about 1.7:1 contrast, which breaks 04 §8.8 (onX on X). Light mode is fine.",
+      "fix": "Give the prominent labels Theme.onPrimary, e.g. a small PrimaryButtonStyle in Components.swift (background Theme.primary, label Theme.onPrimary, 48 pt min height) used by all 8 buttons. Check it on the dark-mode device row."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunterCore/Sources/ShortsHunterCore/LockStateMachine.swift",
+      "line": 372,
+      "problem": "resync in .warned sets armedThresholdMin = 1 but never books the minutes already used. Reaching the threshold then adds only 1 to usageMin, so usage is undercounted by up to armed-1 minutes. Example: free time 30, warned, resync, reached gives usage 1 instead of 30. A later armLimit (for example a resync in .monitoring after the strict window, or sleepEnded) then hands out free time that was already used.",
+      "fix": "In the .warned case set n.usageMin = s.usageMin + max(0, s.armedThresholdMin - 1) along with armedThresholdMin = 1, so usage + armed still equals the original end point. Add a test."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunterCore/Sources/ShortsHunterCore/LockStateMachine.swift",
+      "line": 277,
+      "problem": "The settingsChanged doc says 'bedtime turned off -> used-up free time shields', but it only handles .sleepNotified. The common bedtime state is .monitoring with the 1-minute bedtime threshold, which every night with free time 0 reaches when the day starts at 00:00 inside 23:00-07:00. Turning Sleep mode off there changes nothing: Home keeps showing 'Bedtime: you'll only get a notification' (HomeView.swift:75) while Sleep mode is off, and the next minute of use raises a counted siren instead of the standing shield.",
+      "fix": "Add the sleepEnded row to settingsChanged: `.monitoring where freeTimeLeft(s, cfg) <= 0 && !strictActive(s, env) && !env.inSleepWindow -> armLimit`. Move testSettingsChangedNeverRestartsRunningThreshold to a realistic state (free time left > 0)."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/AppModel.swift",
+      "line": 209,
+      "problem": "beginWalk decides from the in-memory snapshot. When the app returns to the foreground on the walking screen, WalkView's onChange(scenePhase) can run before RootView's onForeground/reload, because SwiftUI doesn't fix the order. If the shield was lifted meanwhile (emergency unlock on the shield, day roll), the siren and pedometer start for a shield that no longer exists. The screen then shows 'Nothing to unlock' while the siren loops until the user walks or leaves.",
+      "fix": "Call reload() (or read store.loadSnapshot()) at the start of beginWalk before the guard."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/Resources/Localizable.xcstrings",
+      "line": 2326,
+      "problem": "settings_free_time_next_day says a change applies right away 'while the apps are locked and you haven't unlocked them today'. A shield raised by using up free time also fits those words, but there the change waits (R3 applies only to an unused standing shield). notif_warning_body (line 681) says 'Close the app now to keep your streak', but it is also posted 1 minute before a grant ends, when today's siren has already broken the streak.",
+      "fix": "Reword in all 5 locales, e.g. 'If the apps have been locked since the day started and you haven't used them yet, a change applies right away.' Make the warning body neutral ('1 minute left before the shield. Close the app now.') or use a grant-specific key."
+    },
+    {
+      "severity": "minor",
+      "file": "CLAUDE_CODE_TODO.md",
+      "line": 65,
+      "problem": "For the Lead, not the agent: Lead commit 52d8e82 ('dedupe after CRLF union merge') left a second '# CLAUDE_CODE_TODO — sandbox-blocked handoff' header, intro line and the 'Local toolchain / Run / Confirmed' block in the middle of the file, right after the iOS section (lines 65-76).",
+      "fix": "Delete lines 65-76 (duplicate header and toolchain block) when merging wave5/M15."
+    }
+  ],
+  "previous": {
+    "module": "M15",
+    "attempt": 1,
+    "verdict": "FAIL",
+    "hard_rule_violations": [],
+    "criteria": {
+      "A": "pass: P1 no URLSession/URLRequest/NWConnection/http/analytics/WKWebView/third-party packages (only the local core package); P2 only opaque FamilyActivitySelection tokens stored, app labels system-rendered via Label(token), logs carry no names/content; P3 no performAction/gestures, shields are system-drawn; P4 SirenAudio stops on every AVAudioSession interruption (calls, Siri, alarms), WalkView stops it on scenePhase != .active and on leaving, CallKit removed (Q5), Phone/emergency are never shieldable",
+      "B": "pass: agent commits 57cbffa/584bd6d touch only ios/**, CLAUDE_CODE_TODO.md (AC7) and docs/reports/M15_report.md; AlertContracts.kt / UiNode.kt hashes match contract_hashes.txt. Minor: 13 files committed with CRLF (see issues)",
+      "C": "pass: every AC has code + evidence; pure-tier ACs covered by 68 XCTest cases (re-run here)",
+      "D": "fail: Home 'Today' Resisted tile can never be non-zero (resisted is only booked for the previous day at day roll) — design-function mismatch (04 §1.1). Rest OK: Theme tokens only, Home→Stats→Settings order, onboarding order intro→Screen Time→Motion→notifications→apps→done, one control per HunterSettings field, MotionDeniedCard per Q4, emergency button hidden at 0, onX-on-X pairs for dark mode",
+      "E": "pass: Localizable.xcstrings 114 keys + InfoPlist.xcstrings 2 keys, every key en/ko/ja/zh-Hans/zh-Hant state translated (Python check), placeholder sets incl. positional %1$lld/%2$lld match per locale and plural variant, every catalog key used in code and every code key in the catalog, en plurals one/other for the 3 counts that can be 1, glossary 05 §5 consistent (Shorts/쇼츠/ショート, 警报/警報, 紧急解锁/緊急解鎖, 屏幕使用时间/螢幕使用時間, TikTok（抖音）, 온보딩/セットアップ/设置向导/設定精靈 …), the 29 Android-shared keys have identical en/ko values",
+      "F": "pass with minors (iOS correctness): no leaks (pedometer stopped, AVAudioPlayer released, observer lives for the app), main-actor model, no UIApplication in extensions, App Group suite group.com.shortshunter.app identical in all 4 entitlements + UserDefaultsSharedStore; see minor issues (stale in-memory settings write, fail-open shield on undecodable selection)",
+      "G": "pass: core swift test 68/68 (Swift 6.4.1 Linux/WSL); local_verify in the worktree green (135/135 Android unit tests, lint 0 errors / 6 warnings, 0 Kotlin warnings, BUILD SUCCESSFUL; M15 changed no Android file); all iOS-framework code UNVERIFIED (no Xcode) and logged in CLAUDE_CODE_TODO.md",
+      "H": "partial: G3/G6 met; G2 broken by the Home Today Resisted tile; G4 (same product adapted to iOS, buildable) at risk — the walk→grant loop misbehaves on iOS 16.0-17.3 and AppModel.swift probably does not compile as written",
+      "AC1": "pass: project.yml has ShortsHunter + ShieldConfigurationExtension/ShieldActionExtension/ActivityMonitorExtension (app-extension, embedded via target dependencies), local package ShortsHunterCore linked in all 4, deploymentTarget iOS 16.0, CODE_SIGN_ENTITLEMENTS per target (family-controls + app group; time-sensitive on the 3 posting targets), NSExtensionPointIdentifier com.apple.ManagedSettingsUI.shield-configuration-service / com.apple.ManagedSettings.shield-action-service / com.apple.deviceactivity.monitor-extension with $(PRODUCT_MODULE_NAME).<class> principal classes that exist, bundle ids com.shortshunter.app(.ShieldConfiguration/.ShieldAction/.ActivityMonitor), String Catalog in every target, NSMotionUsageDescription localized via InfoPlist.xcstrings, README 'Build on a Mac' steps 1-7 (XcodeGen generation itself runtime-only)",
+      "AC2": "pass: Sources import Foundation only; 68 XCTest cases (≥25) covering every reducer row, strict, emergency limit + fail-closed, bedtime, day roll, pending free time, settingsChanged, resync, stats, streak; re-run here: 'Executed 68 tests, with 0 failures'. Reducer matches the Lead decisions: strict 30 min → 1-min limits ignoring free time (also across midnight), emergency 3/day fail-closed on unreadable log, bedtime → notify(.sleep) only, day roll applies pending free time (LockEngine persists it), settingsChanged never restarts a running threshold, resync semantics per Q2",
+      "AC3": "pass with caveat: every mapping row traced to code (picker+threshold event; free time 0 → standing shield; warningTime 1 min → eventWillReachThresholdWarning → time-sensitive warning; shield + siren card + siren notification + walking-screen siren; CMPedometer walk → removeShield + grant event → warning → grantUsed → shield; emergency via shield secondary button → strict; bedtime notify-only via bedtime activity; P4 audio interruption; StatsDelta counters + streak). Caveat: the 'Walk N steps → grant' and strict rows behave wrongly on iOS 16.0-17.3 (see api_correctness)",
+      "AC4": "pass: grep clean for URLSession/URLRequest/NWConnection/Network/http/analytics/WKWebView/performAction/CallKit; no third-party packages; P2 tokens only; P4 siren stops on interruption and cannot activate during a call",
+      "AC5": "pass: all 116 keys × 5 locales translated, placeholders/plurals consistent, glossary terms correct, shared-concept copy identical to Android en/ko",
+      "AC6": "pass: Theme.swift hex values equal 04 §2 for every role it defines (brand light/dark + alertWarning/alertSiren/alertSirenFlash/alertSleep/alertInfo/alertHint, white alert text); no color literal outside Theme.swift; shield background alertSiren, white text/icon, white primary button with alertSiren label; SF Symbols only (figure.walk, checkmark.shield.fill, exclamationmark.shield.fill, lock.fill, lock.open.fill, bolt.shield.fill, moon.zzz.fill, hourglass, exclamationmark.triangle.fill, chevron.right); AppIcon 1024 px RGB without alpha",
+      "AC7": "pass: CLAUDE_CODE_TODO.md '## iOS (Mac required)' has xcodegen generate, build of each target, core tests on macOS, signing/capabilities, device checks (authorization, picker, threshold callbacks + warning, threshold semantics per OS version, shield card/buttons, notification sound, siren P4, pedometer background count, emergency path, extension startMonitoring, bedtime, day roll, free-time next day, motion denied, languages/dark mode), Family Controls distribution request, AppIcon re-render (Q7). Minor: header says 58 tests (now 68)",
+      "api_correctness": "fail: (1) ScreenTimeAdapters assumes a restarted DeviceActivityEvent counts usage from 'now' on every OS; on iOS 16.0-17.3 (inside the 16.0 deployment target) events include usage since the interval start (00:00) — the reason iOS 17.4 added includesPastActivity — so grant/strict/resync thresholds fire immediately once today's usage already exceeds them (major). (2) AppModel.swift declares ObservableObject/@Published without importing Combine or SwiftUI — probable 'cannot find type ObservableObject in scope' compile error (major, blocker if Xcode confirms). Checked and correct: AuthorizationCenter.shared.requestAuthorization(for: .individual) async throws; FamilyActivityPicker modifier + FamilyActivitySelection Codable/Equatable; DeviceActivityCenter.startMonitoring(_:during:events:) throws / stopMonitoring(_:); DeviceActivitySchedule(intervalStart:intervalEnd:repeats:warningTime:) incl. cross-midnight bedtime and caught intervalTooShort; DeviceActivityEvent(applications:categories:webDomains:threshold:) and the iOS 17.4 includesPastActivity init behind #available; DeviceActivityName/Event.Name/ManagedSettingsStore.Name(_:) ; DeviceActivityMonitor overrides intervalDidStart/intervalDidEnd/eventDidReachThreshold/eventWillReachThresholdWarning (warning driven by schedule warningTime); ManagedSettingsStore(named:) shield.applications Set<ApplicationToken>?, applicationCategories/webDomainCategories .specific(_:), webDomains, clearAllSettings(); ShieldConfigurationDataSource 4 overrides + ShieldConfiguration(backgroundBlurStyle:backgroundColor:icon:title:subtitle:primaryButtonLabel:primaryButtonBackgroundColor:secondaryButtonLabel:) with Label(text:color:); ShieldActionDelegate 3 handle(action:for:completionHandler:) overrides returning .close/.defer/.none; CMPedometer startUpdates(from:withHandler:)/queryPedometerData/authorizationStatus/isStepCountingAvailable; UNNotificationSound(named:) with siren.wav (16-bit PCM, 2 s) in the extension bundle + App Group Library/Sounds, interruptionLevel .timeSensitive with com.apple.developer.usernotifications.time-sensitive on app/ShieldAction/ActivityMonitor; AVAudioSession.interruptionNotification; SwiftUI usage is iOS 16-safe (NavigationStack, navigationDestination, single-argument onChange, Text(_:format:), foregroundStyle, no @Observable/onChange(of:initial:)/iOS 17-only APIs)"
+    },
+    "verify": {
+      "pure_tests": "68/68 (ShortsHunterCore, swift test, Swift 6.4.1 Linux/WSL)",
+      "android_compile": "ok (local_verify: 135/135 unit tests, lint 0 errors / 6 warnings, kotlin warnings 0, BUILD SUCCESSFUL; no Android file changed by M15)",
+      "unverified_files": [
+        "ios/project.yml",
+        "ios/ShortsHunter/*.swift",
+        "ios/Shared/LockEngine.swift",
+        "ios/Shared/Notifier.swift",
+        "ios/Shared/ScreenTimeAdapters.swift",
+        "ios/ShieldConfiguration/ShieldConfigurationProvider.swift",
+        "ios/ShieldAction/ShieldActionHandler.swift",
+        "ios/ActivityMonitor/HunterActivityMonitor.swift",
+        "ios/SupportingFiles/*.entitlements",
+        "ios/Resources/Localizable.xcstrings (Xcode compile)",
+        "ios/Resources/InfoPlist.xcstrings (Xcode compile)"
+      ]
+    },
+    "issues": [
+      {
+        "severity": "major",
+        "file": "ios/Shared/ScreenTimeAdapters.swift",
+        "line": 112,
+        "problem": "makeEvent/startDaily re-arm the 00:00-23:59 'daily' activity with a threshold of only the NEW minutes (grant, strict 1 min, remaining free time on resync) and rely on usage being counted from the restart. That holds only on iOS 17.4+ (includesPastActivity: false). On iOS 16.0-17.3 — inside the declared 16.0 deployment target — events count usage since the interval start (the behavior includesPastActivity was added to control), so after any walk the grant event (e.g. 10 min) fires immediately whenever today's usage is already ≥ 10 min (free time ≥ grant, or the second walk of a day), re-shielding at once; the strict 1-minute limit after an emergency unlock also fires immediately. The core walk→grant loop is broken on those OS versions; the agent only logged it as a device check.",
+        "fix": "On #unavailable(iOS 17.4) arm cumulative thresholds: pass the reducer's known cumulative usage to the scheduler (LockEngine has next.usageMin; threshold = usageMin + minutes for limit/grant/strict, which equals untilUsageMin for grants) and document that a resync with new tokens then includes their earlier usage; keep includesPastActivity:false on 17.4+. Alternatively get a Lead decision to raise the deployment target to 17.4. Add a unit test for the threshold computation (pure helper) and a runtime row per OS version."
+      },
+      {
+        "severity": "major",
+        "file": "ios/ShortsHunter/AppModel.swift",
+        "line": 15,
+        "problem": "AppModel conforms to ObservableObject and uses @Published, but the file imports only CoreMotion, FamilyControls, Foundation, ShortsHunterCore and UserNotifications. Both are Combine top-level names; unqualified type/attribute lookup needs a direct import (or a re-export, which SwiftUI provides and FamilyControls is not documented to). Probable compile error 'cannot find type ObservableObject in scope' / 'unknown attribute Published' in Xcode 16 — a blocker if confirmed.",
+        "fix": "Add `import Combine` (or `import SwiftUI`) to AppModel.swift."
+      },
+      {
+        "severity": "major",
+        "file": "ios/ShortsHunter/HomeView.swift",
+        "line": 98,
+        "problem": "The Home 'Today' card shows a 'Resisted' tile for today, but the reducer books resisted only in startDay for the PREVIOUS day (StatsDelta(day: old, resisted: 1)); today's record never gets a resisted increment while it is still today, so the tile always shows 0 — a visible number that can't do what it says (04 §1.1/§8.5, G2).",
+        "fix": "Drop Resisted from the Today card (keep it in the 7-day Stats totals) or replace it with a counter that is live today (e.g. limits reached / emergency), or label it as yesterday's value; keep copy keys in all 5 locales."
+      },
+      {
+        "severity": "minor",
+        "file": "ios/ShortsHunterCore/Sources/ShortsHunterCore/LockStateMachine.swift",
+        "line": 332,
+        "problem": "resync treats .warned as a free-time warning even when it came from a grant (granted → thresholdWarning → warned): armLimit sees no free time left and raises a standing shield (shieldCounted=false), cutting the last grant minute, and walking it off books an extra siren. Probe: snap(.warned, usage 30, armed 10) + resync → shielded(100) [applyShield, startMonitoring(0)].",
+        "fix": "Remember which event is armed (e.g. a `grantArmed` flag or `warned(grant: Bool)`) and re-arm the grant in resync; add a test."
+      },
+      {
+        "severity": "minor",
+        "file": "ios/ShortsHunter/AppModel.swift",
+        "line": 133,
+        "problem": "update() starts from the in-memory `settings`. If the app stays active across midnight, the ActivityMonitor's day roll applies and clears pendingFreeTimeMin in the store; the next settings change in the app writes the stale copy back (old freeTimeMin + pending again), so today's stored free time disagrees with the armed threshold.",
+        "fix": "Start from `store.loadSettings()` in update()/completeOnboarding()/rerunOnboarding()."
+      },
+      {
+        "severity": "minor",
+        "file": "ios/Shared/ScreenTimeAdapters.swift",
+        "line": 50,
+        "problem": "ShieldController.apply silently returns when the stored selection can't be decoded, while the reducer has already saved .shielded (fail-open, Home claims a shield that doesn't exist).",
+        "fix": "Log the failure and surface it (e.g. treat as no selection → monitoring off / hero off) so the state never claims a shield that wasn't applied."
+      },
+      {
+        "severity": "minor",
+        "file": "ios/Shared/LockEngine.swift",
+        "line": 42,
+        "problem": "armBedtime stops and restarts the bedtime activity on every resync/settingsChanged (also for steps/grant changes); a stop/start during bedtime can deliver extra intervalDidEnd/intervalDidStart callbacks (sleepEnded → transient standing shield → sleepStarted).",
+        "fix": "Re-arm bedtime only when sleepEnabled/sleepStartMinute/sleepEndMinute changed or monitoring (re)starts."
+      },
+      {
+        "severity": "minor",
+        "file": "ios/ShortsHunter/SettingsView.swift",
+        "line": 77,
+        "problem": "Emergency history lists every stored entry; pruning to 30 days only happens on the next unlock, so entries older than 30 days can show although the empty text says 'last 30 days'.",
+        "fix": "Display EmergencyLog.prune(entries, now: Date()) (sorted descending)."
+      },
+      {
+        "severity": "minor",
+        "file": "ios/Resources/Localizable.xcstrings",
+        "line": 0,
+        "problem": "motion_denied_body / onb_motion_skip_warning say the shield stays until (or can be lifted at) midnight; with the default free time 0 and bedtime off, the day roll raises a new standing shield immediately, so without Motion & Fitness only an emergency unlock lifts it. settings_language_caption promises a language picker that iOS shows only when the user has more than one preferred language.",
+        "fix": "Reword in all 5 locales (e.g. 'until your free time restarts at midnight'; 'if you use more than one language on this iPhone')."
+      },
+      {
+        "severity": "minor",
+        "file": "CLAUDE_CODE_TODO.md",
+        "line": 1,
+        "problem": "Attempt 1b committed 13 files with CRLF line endings (CLAUDE_CODE_TODO.md, ios/README.md, both .xcstrings, LockStateMachine.swift, HunterSettings.swift, both test files, AppModel/Components/HomeView/SettingsView/WalkView.swift) while the rest of the repo is LF. CLAUDE_CODE_TODO.md uses merge=union, so merging an all-lines-changed CRLF copy against LF main duplicates the whole file. The iOS header also still says '58 tests' (now 68).",
+        "fix": "Convert those files back to LF (e.g. `git add --renormalize` with a `* text=auto eol=lf` rule or dos2unix) and update the test count."
+      },
+      {
+        "severity": "minor",
+        "file": "ios/ShortsHunterCore/Sources/ShortsHunterCore/HunterSettings.swift",
+        "line": 56,
+        "problem": "For the Lead (Q3 follow-up): onboarding has no free-time step and the default is 0, so a new user is shielded for the whole first day and any free time chosen in Settings waits until tomorrow, although under a standing shield no usage can have happened (applying a change there leaks no minutes).",
+        "fix": "Optional, Lead call: apply a free-time change immediately while the state is a standing shield with usageMin == 0 (or offer the free-time choice in onboarding before monitoring starts)."
+      }
+    ]
+  }
+}
