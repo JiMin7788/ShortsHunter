@@ -13,11 +13,25 @@ object EmergencyLog {
         return entries.count { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() == today }
     }
 
+    /**
+     * Fail-closed daily count (F1): [Int.MAX_VALUE] while the persisted log is not [loaded] yet, so no emergency
+     * unlock can be granted on unknown history; otherwise [countOnDay]. Never use this value for display.
+     */
+    fun usedTodayOrLocked(entries: List<Long>, loaded: Boolean, nowMs: Long, zone: ZoneId): Int =
+        if (loaded) countOnDay(entries, nowMs, zone) else Int.MAX_VALUE
+
     /** Drops entries older than [keepDays] * 24h before [nowMs]; result sorted ascending. */
     fun prune(entries: List<Long>, nowMs: Long, keepDays: Int = 30): List<Long> {
         val cutoff = nowMs - keepDays * DAY_MS
         return entries.filter { it >= cutoff }.sorted()
     }
+
+    /**
+     * Union of [stored] (disk) and [memory] entries: deduplicated, [prune]d relative to [nowMs], sorted ascending.
+     * Used for the initial load and to re-sync memory after every successful write.
+     */
+    fun merge(stored: List<Long>, memory: List<Long>, nowMs: Long): List<Long> =
+        prune((stored + memory).distinct(), nowMs)
 
     /** Comma-separated encoding. */
     fun encode(entries: List<Long>): String = entries.joinToString(",")

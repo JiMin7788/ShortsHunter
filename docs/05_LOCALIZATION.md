@@ -71,6 +71,9 @@ translate every statement faithfully, never drop or soften one.
 
 ## 6. Audit (M18 report + FINAL_V1)
 
+Automated: `python tools/verify/l10n_check.py` (missing/extra keys, placeholders, plural quantities, untranslated
+heuristic; `--strict-identical` in FINAL_V1).
+
 1. `lintDebug`: 0 `MissingTranslation`, `ExtraTranslation`, `StringFormatMatches`, `StringFormatInvalid`,
    `MissingQuantity`, `UnusedQuantity`, `Typos` errors.
 2. Script check: every key in `values/` exists in all 4 other locale dirs (except `translatable="false"`), and every

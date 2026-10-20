@@ -2,26 +2,90 @@
  "phase": "v1_wave5",
  "current_wave": 5,
  "modules": {
-  "M01": {"status": "pass", "attempt": 1},
-  "M02": {"status": "pass", "attempt": 1},
-  "M03": {"status": "pass", "attempt": 2},
-  "M04": {"status": "pass", "attempt": 1},
-  "M05": {"status": "pass", "attempt": 2},
-  "M06": {"status": "pass", "attempt": 2},
-  "M07": {"status": "pass", "attempt": 2},
-  "M08": {"status": "pass", "attempt": 1},
-  "M09": {"status": "pass", "attempt": 1},
-  "M10": {"status": "pass", "attempt": 2},
-  "FINAL": {"status": "pass", "attempt": 2},
-  "M11": {"status": "pass", "attempt": 1, "note": "Lead: SDK 36, AGP 8.10.1, backup rules, localeConfig, contracts v2, en/ko split, docs 03-05"},
-  "M12": {"status": "in_progress", "attempt": 1},
-  "M13": {"status": "in_progress", "attempt": 1},
-  "M14": {"status": "in_progress", "attempt": 1},
-  "M15": {"status": "in_progress", "attempt": 1},
-  "M16": {"status": "pending", "attempt": 0},
-  "M17": {"status": "pending", "attempt": 0},
-  "M18": {"status": "pending", "attempt": 0},
-  "FINAL_V1": {"status": "pending", "attempt": 0}
+  "M01": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M02": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M03": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M04": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M05": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M06": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M07": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M08": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M09": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M10": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "FINAL": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M11": {
+   "status": "pass",
+   "attempt": 1,
+   "note": "Lead: SDK 36, AGP 8.10.1, backup rules, localeConfig, contracts v2, en/ko split, docs 03-05"
+  },
+  "M12": {
+   "status": "in_progress",
+   "attempt": 2,
+   "note": "attempt 1 FAIL: design_audit preview literals (major) + 4 minors"
+  },
+  "M13": {
+   "status": "review",
+   "attempt": 1,
+   "note": "attempt 1 PASS with 4 minors; fixing before merge"
+  },
+  "M14": {
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged 7285e54; TikTok live from merge, toggle with M17"
+  },
+  "M15": {
+   "status": "in_progress",
+   "attempt": 1
+  },
+  "M16": {
+   "status": "pending",
+   "attempt": 0
+  },
+  "M17": {
+   "status": "pending",
+   "attempt": 0
+  },
+  "M18": {
+   "status": "pending",
+   "attempt": 0
+  },
+  "FINAL_V1": {
+   "status": "pending",
+   "attempt": 0
+  }
  },
- "updated": "2026-10-21T05:00:00+09:00"
+ "updated": "2026-10-21T07:30:00+09:00"
 }
