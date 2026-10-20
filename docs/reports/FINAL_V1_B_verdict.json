@@ -1,0 +1,309 @@
+{
+  "module": "FINAL_V1_B",
+  "attempt": 1,
+  "verdict": "FAIL",
+  "scope": "Design <-> function consistency (G2) and competitor parity (G1), Android + iOS, tree C:/dev/ShortsHunter-wt/verify @ 6686719 (read-only). Evidence: full read of the Android UI, overlay, preview, strings (en, ko), themes, icons, the alert reducer, stats tracker and service, plus all iOS app, shield, notifier and core reducer code and Localizable.xcstrings. Runtime evidence: emulator screenshots and UI dumps in scratchpad/runtime/ (c1-c6). RUNTIME_EMULATOR_report.md does not exist yet, so the screenshots were read directly.",
+  "hard_rule_violations": [],
+  "criteria": {
+    "feature_control_matrix": [
+      {
+        "feature": "MVP detection: YouTube Shorts, Instagram Reels",
+        "android": "Settings > What to detect: SwitchRow 'YouTube Shorts' and 'Instagram Reels' -> AppSettings.youtubeEnabled/instagramEnabled -> enabledPackages(). ShortsHunterService drops events from other packages on the first line. Home hero 'Watching Shorts, Reels, and TikTok' comes from watchedApps().",
+        "ios": "Settings > Apps > 'Watched apps' NavRow opens FamilyActivityPicker -> AppModel.setSelection -> resync, or stopMonitoring when nothing is picked. Home hero says 'Screen Time is watching N selected items'.",
+        "status": "ok",
+        "evidence": "c3_yt_shorts_t2.png (amber warning over Shorts), c4_ig_reels_warn.png; toggles traced in code"
+      },
+      {
+        "feature": "F3 TikTok family (D9)",
+        "android": "SwitchRow 'TikTok' with caption 'Whole app' -> tiktokEnabled -> TargetApps.TIKTOK (5 packages). The onboarding disclosure and the a11y description mention TikTok.",
+        "ios": "Picked in FamilyActivityPicker like any other app. There is no separate toggle (D11, app level).",
+        "status": "ok",
+        "evidence": "c4_tiktok_warn.png, c4_tiktok_off_noalert.png, c4_home_tiktok_off.xml"
+      },
+      {
+        "feature": "Warning: vibration (F6 0-10) + card + wait",
+        "android": "Settings > Warning. 'Vibration' slider 0-10 shows 'Off' at 0 -> AlertEffect.Vibrate(count). 'Wait before the siren' 0-30 s -> warningDelayMs -> ScheduleWarning; 0 starts the siren right away. Overlay: amber card 'Caught you watching Shorts! / Leave within N seconds', counting down every second.",
+        "ios": "No control (platform). ThresholdPlan.warningTime sends a 1-minute time-sensitive notification 'Caught you watching Shorts!' / 'notif_warning_body'.",
+        "status": "issue",
+        "note": "Android: for 30 min after an emergency unlock the warning and the wait are skipped (strict mode), and the Android UI never says so. See issue 3."
+      },
+      {
+        "feature": "Siren + volume (D6)",
+        "android": "Settings > Siren > 'Siren volume' 10-100 % -> StartSiren(volume) -> SirenPlayer sets STREAM_ALARM and restores it on stop. Overlay: red/dark-red flash every 500 ms, steps progress bar, emergency pill. Home hero shows 'Siren on - N steps left' live from ServiceStatus.",
+        "ios": "Red shield card (overlay_siren_title / overlay_siren_steps) + siren notification (siren.wav at ringer volume). The siren loops on the walking screen at media volume. No volume control (platform).",
+        "status": "ok"
+      },
+      {
+        "feature": "F7 alert preview (3 s)",
+        "android": "Button 'Preview for 3 seconds' -> AlertPreview.play(storedVolume, storedVibrationCount). The label switches to 'Stop' while playing. It stops on dispose, on ON_STOP and when an alert starts. It is disabled, with the caption 'Not available while a warning or siren is on.', during Warning/Siren.",
+        "ios": "Not provided. D11 does not list it.",
+        "status": "ok",
+        "evidence": "c1_settings2_light.png"
+      },
+      {
+        "feature": "D1 stop siren on exit",
+        "android": "SwitchRow 'Stop the siren when you leave short-form videos' -> stopSirenOnExit -> AlertStateMachine.reduceSiren, ShortsGone branch.",
+        "ios": "N/A: the shield is app-level.",
+        "status": "ok"
+      },
+      {
+        "feature": "Walk to unlock (core mechanic)",
+        "android": "Settings > Unlock > 'Steps to unlock' 10-1000, step 10, with a -/+ stepper -> unlockSteps -> Siren(cfg.unlockSteps). StepSensor counts with TYPE_STEP_DETECTOR and the overlay progress bar uses walked/total.",
+        "ios": "'Steps to unlock' slider + stepper (settingsChanged clamps the steps left). 'Unlocked minutes' 5-60 sets the grant. Walking screen: big counter, ProgressView, siren loop. The shield and Home both have a 'Walk to unlock' entry.",
+        "status": "issue",
+        "note": "Android: on a device without a step detector the siren can never start, Home still says 'Protected', and the hint blames the permission (issue 1). This was seen on the emulator. iOS: the walking screen progress total can be wrong after a steps change (issue 9)."
+      },
+      {
+        "feature": "E3 Sleep mode (D2)",
+        "android": "SwitchRow 'Use Sleep mode' + TimeRow start/end -> EnvPort.inSleepWindow -> detect() gives SleepAlert (vibration + indigo 'It's bedtime' card, no siren).",
+        "ios": "Same three controls; the times are hidden while the switch is off. The bedtime DeviceActivity only posts notify(.sleep).",
+        "status": "minor",
+        "note": "The Android caption says 'vibration and the warning', but the card shown is the bedtime card, not the warning card (issue 10)."
+      },
+      {
+        "feature": "E4 emergency unlock 3/day + 30-min strict",
+        "android": "Overlay pill 'Emergency unlock (n left)' -> EmergencyUnlock -> RecordEmergency + strictUntil. At 0 it is disabled at 50 % alpha with 'No emergency unlocks left today'. Settings shows 'Used today: n of 3' + the 30-day log in the localized SHORT format. Home tile shows 'n / 3' from log entries.",
+        "ios": "The shield's secondary button 'Emergency unlock (n left)' is hidden at 0 and the subtitle says so -> emergency -> strict 1-min limits. Settings caption 'Up to 3 a day. After one, for 30 minutes every limit is 1 minute (strict mode).' Home shows 'Strict mode until HH:MM'. The walking screen hint explains where the button is.",
+        "status": "issue",
+        "note": "Android never explains strict mode. iOS does, on both Home and Settings (issue 3)."
+      },
+      {
+        "feature": "E6 steps unavailable",
+        "android": "Home problem card 'Physical activity permission - Not allowed...' (tap opens App info) appears only when the permission is missing. Gray overlay hint 'Step sensor unavailable / Allow Physical activity permission for steps', auto-hidden after 3 s.",
+        "ios": "MotionDeniedCard on Home and on the walking screen (errorContainer, 'Open Settings', emergency hint). The shield stays (Lead decision Q4).",
+        "status": "issue",
+        "note": "Android: when the device has no step detector (permission granted), Home shows no card and the hint tells the user to grant a permission they already have (issue 1)."
+      },
+      {
+        "feature": "F4 daily free time (D8)",
+        "android": "Settings > Free time slider 0-120, step 5, 'Off' at 0, with a caption -> dailyAllowanceMin -> EnvPort.allowanceLeftMs -> Allowed + teal AllowanceInfo card ('Free time left today: N minutes', 3 s). Home tile 'Free time left' (only when > 0, rounded up like the card). Home hero 'Free time on'.",
+        "ios": "Slider (shows the next-day value) + captions for pending changes and next-day application (Q3/R3). Home state line 'Daily free time: N min'. No info card (platform).",
+        "status": "ok",
+        "evidence": "c5_allowance_card.png says '9 minutes'; c5_home_free.xml shows '6 minutes' watched and '9 minutes' left with a 15-min allowance (consistent)"
+      },
+      {
+        "feature": "F5 stats",
+        "android": "Home 'Stats' NavRow -> StatsScreen: 7-day watch-minute bar chart (TalkBack description), 6 totals tiles, empty state. Home 'Today': watch time, sessions, resisted (green), sirens, steps, free time left, emergency n/3. Every number comes from StatsTracker / EmergencyLog and is unit-tested (StatsTrackerTest 31, StatsMathTest 33, HomeStatusTest, StatsFormatTest).",
+        "ios": "Home 'Stats' NavRow -> StatsView: 7-day bars of limits reached, with the value printed above each bar, plus 5 totals (no watch time: DeviceActivityReport deferred per M15). Home 'Today' shows sirens, steps and emergency only. Counters come from LockStateMachine stats deltas (76 core tests).",
+        "status": "minor",
+        "note": "The Android chart shows no values (issue 7). iOS has no empty state and no sessions tile on Home (issue 6). 'Resisted' means different things on the two platforms with no caption (issue 8)."
+      },
+      {
+        "feature": "Streak (D10)",
+        "android": "Home tile '🔥 N-day streak' / 'Days in a row without a siren or emergency unlock'. Stats shows current + best, with a caption.",
+        "ios": "Home tile '🔥 N days' / 'Current streak'. Stats shows current + best, with a caption.",
+        "status": "minor",
+        "note": "Copy keys and wording differ (issue 5)."
+      },
+      {
+        "feature": "F8 design system, dark mode, app icon",
+        "android": "ShortsHunterTheme with the exact hex values of 04 §2 (light + dark), shapes 8/16/24, M12 components. Adaptive icon (bg #3F51B5, white crosshair + play, monochrome layer). Splash = adaptive icon on the background token.",
+        "ios": "Theme.swift uses the same hex values (dynamic light/dark), with spacing, radius and type role equivalents. AppIcon is 1024 px of the same artwork. SF Symbols only.",
+        "status": "ok",
+        "evidence": "c1_home_light/dark.png, c1_settings1_dark.png, c1_settings3_dark.png, c1_stats_light.png all readable; AppIcon.png matches ic_launcher_foreground.xml"
+      },
+      {
+        "feature": "F9 languages + per-app language",
+        "android": "Settings > Language > 'App language' (API 33+ only) -> ACTION_APP_LOCALE_SETTINGS with package: Uri. The value is 'System default (English)' or the picked language. locales_config lists exactly the 5 locales.",
+        "ios": "Settings > General > 'Language' NavRow opens the app's iOS Settings page. The caption says when the Language option appears there.",
+        "status": "ok"
+      },
+      {
+        "feature": "Onboarding + permissions",
+        "android": "5 steps (intro, a11y disclosure, activity, battery, done) with a progress bar. Next is gated on the a11y service. Activity and battery show 'Skip' with a consequence warning. The battery skip note points to Home, where the card exists.",
+        "ios": "6 steps (intro, Screen Time disclosure, Motion, notifications, pick apps, done). Screen Time and at least 1 app are gated. Motion and notifications can be skipped.",
+        "status": "issue",
+        "note": "iOS: skipped or denied notifications are never flagged after onboarding, and the shield's 'Walk to unlock' then only closes the app (issue 2). The iOS step button says 'Next' even when skipping and there is no progress bar (issue 11)."
+      },
+      {
+        "feature": "Run setup again",
+        "android": "Settings > About > 'Run setup again' NavRow -> onboardingDone=false -> onboarding -> Home.",
+        "ios": "A plain button at the bottom of Home, plus a tap on the Off hero. It is not in Settings.",
+        "status": "minor",
+        "note": "Placed differently across platforms; M17 §2 moved it off Home (issue 4)."
+      },
+      {
+        "feature": "Home status hero",
+        "android": "Off -> opens Accessibility settings. 'Nothing to watch' -> opens Settings. 'Protected' lists the watched apps. Siren shows steps left live. The Warning / Allowed variants exist but are practically never seen, because opening ShortsHunter emits GONE_NOW, which ends them. Strict mode is not shown.",
+        "ios": "On/off hero (off -> finish setup). State card: shielded + 'Walk to unlock' button, granted, warned, bedtime, strict until, daily free time.",
+        "status": "issue",
+        "note": "Android 'Protected' can be false on a device without a step detector (issue 1). The iOS granted minutes never count down (issue 9)."
+      },
+      {
+        "feature": "iOS walk entry from the shield",
+        "android": "N/A",
+        "ios": "Shield primary 'Walk to unlock' -> ShieldActionHandler posts the .walk notification + .close -> a tap on the notification opens WalkView via NotificationRouter.",
+        "status": "issue",
+        "note": "With notifications off, the button only closes the app (issue 2)."
+      },
+      {
+        "feature": "D7 debug dump",
+        "android": "Developer section, debug builds only: SwitchRow -> debugDump -> ScreenDumper (debug && opt-in && not a whole-app target).",
+        "ios": "N/A",
+        "status": "ok"
+      },
+      {
+        "feature": "About / offline claim",
+        "android": "'Version x.y.z' + 'No internet permission - everything stays on this device'. True: no INTERNET permission (design_audit P1 grep).",
+        "ios": "Version + settings_privacy_body. True: no URLSession, network or analytics (grep).",
+        "status": "ok"
+      }
+    ],
+    "audit_04_8": {
+      "1_color_literals": "PASS. design_audit.sh is clean. iOS colors appear only in ShortsHunter/Theme.swift (grep).",
+      "2_theme_topbar_components": "PASS. MainActivity wraps the app in ShortsHunterTheme { Surface }. Stats and Settings use AppTopBar inside a Scaffold. Settings uses SwitchRow/IntSliderRow/TimeRow/NavRow/SectionHeader. iOS applies .shortsHunterTheme() at RootView and uses Components.swift counterparts with the same names.",
+      "3_strings_from_resources_5_locales": "PASS. No Text literals (audit script). l10n_check.py --strict-identical: 153 keys x ko/ja/zh-Hans/zh-Hant, 0 errors, 0 warnings. iOS catalog: 0 keys used in code are missing, 0 catalog keys are unused, and every key has all 5 locales. iOS verbatim Text is used only for numbers and the version.",
+      "4_one_control_per_setting_and_label_matches": "PASS with findings. Android: all 13 AppSettings fields except onboardingDone have exactly one control (debugDump in debug builds only); onboardingDone is 'Run setup again'. iOS: all HunterSettings fields have one control (onboardingDone via the Home button; pendingFreeTimeMin via the free-time slider). Label mismatches: 'Wait before the siren' and the warning are silently skipped for 30 min after an emergency unlock (major, issue 3). The Sleep caption names 'the warning' where the bedtime card is shown (minor, issue 10).",
+      "5_stats_numbers_have_recording_path_and_test": "PASS. Android: watch time, sessions, resisted, sirens, steps walked and emergency unlocks all come from StatsTracker (tested); Home 'Free time left' comes from freeTimeLeftMs + roundUpToMinute (tested); emergency n/3 comes from EmergencyLog.countOnDay (tested). iOS: sessions, sirens, steps, emergency and resisted come from LockStateMachine StatsDelta (core tests). Stale-number findings are in issues 9 and 1.",
+      "6_overlay_states_styling": "PASS. Warning (amber), Siren (red/flash + progress + outlined pill), Sleep (indigo), StepsUnavailableHint (gray, 3 s), AllowanceInfo (teal, 3 s), all with the §6 card geometry. Runtime screenshots confirm Warning, Hint and AllowanceInfo. Siren and Sleep were not captured: the emulator has no step detector and the run was outside bedtime.",
+      "6b_overlay_vs_ios_counterparts": "Warning -> time-sensitive notification with the shared title key overlay_warning_title. Siren -> red #D32F2F shield (static, because the system shield cannot animate), shared keys overlay_siren_title / overlay_siren_steps / overlay_emergency / overlay_emergency_none, siren.wav notification, progress on the walking screen. Sleep -> notification with shared overlay_sleep_title/body. StepsUnavailableHint -> MotionDeniedCard (Q4, documented). AllowanceInfo -> no counterpart (Screen Time cannot detect the app being opened); this is consistent with D11 but not written down there. Consistent.",
+      "7_ios_same_copy_keys_tokens_order": "PARTIAL (minor). Screen order matches: Home -> Stats -> Settings in the NavRows; onboarding steps are mapped per M15; token hex values are identical; spacing (24 Home / 16 Stats + Settings, 12 between cards) is mirrored. Shared concepts drift in keys or wording: home streak (home_streak_value/label vs stats_streak_days/stats_streak), 'Off' (settings_off vs settings_free_time_off 'None'), settings_emergency_today (same key, different English), settings_section_emergency ('Emergency unlocks' vs 'Emergency unlock history'), stats_streak_caption (same key, different sentence), stats tile keys (stats_tile_* vs stats_*; 'Times resisted' vs 'Resisted'), overlay_siren_steps ('· 100 steps left' vs '· Steps left: 100'), language row ('App language' vs 'Language'). 'Run setup again' is on Home on iOS but in Settings on Android. See issues 4 and 5.",
+      "8_dark_mode_pairs": "PASS. Android: hero primaryContainer/onPrimaryContainer and errorContainer/onErrorContainer, StatusCard surfaceContainer/onSurface, StatTile secondary on surfaceContainer, slider ticks onPrimary on primary and onPrimaryContainer on primaryContainer, onboarding warning error on background. The dark screenshots are readable. iOS: PrimaryButtonStyle uses onPrimary on primary, the cards use onX on X. Runtime check: the root .background(Theme.background) sits outside NavigationStack and may be covered by systemBackground (issue 12).",
+      "typography_spacing_shape": "Consistent. Android uses MaterialTheme roles only (no .sp in screens), shapes 8/16/24, 48 dp targets. iOS maps the same roles (title.bold / headline / title2 semibold / subheadline medium / body / footnote), radius 8/16/24, 48 pt. Small slips: iOS StatTile padding is 12 vs 16 on Android, and the iOS Home 'Today' header is a Text rather than a SectionHeader (cosmetic, folded into issue 5).",
+      "icons": "Consistent. The Android adaptive icon (background #3F51B5, crosshair + rounded play, monochrome layer, round icon in the manifest) and the iOS AppIcon.png (1024x1024) use the same artwork. In-app icons: material-icons-core only (CheckCircle, Warning, ArrowBack, KeyboardArrowRight); SF Symbols only on iOS.",
+      "design_audit_sh": "== design audit: clean (exit 0)"
+    },
+    "parity_G1": {
+      "verdict": "Rows delivered. One gap undermines the differentiator on some devices.",
+      "rows": [
+        {"row": "Detect Shorts + Reels only", "status": "delivered (MVP)", "evidence": "classifier + toggles; runtime c3/c4. Markers remain PROVISIONAL per 00."},
+        {"row": "TikTok / Douyin (v1)", "status": "delivered Android end to end (toggle, 5 packages, disclosure, Home list, runtime c4); iOS via the picker (D11)"},
+        {"row": "Facebook Reels / Snapchat (deferred)", "status": "correctly absent: no toggle (G2)"},
+        {"row": "Daily free time (v1)", "status": "delivered Android (slider, Allowed state, info card, Home tile; runtime c5 consistent 15 - 6 = 9); iOS (pending/next-day semantics, Q3/R3)"},
+        {"row": "Exercise to unlock (MVP)", "status": "delivered, but silently disabled on Android devices without TYPE_STEP_DETECTOR while the UI claims 'Protected' (issue 1); iOS walking screen OK"},
+        {"row": "Strict mode / limited emergency exits (MVP)", "status": "functionally delivered on both platforms; not disclosed on Android (issue 3)"},
+        {"row": "Schedules (MVP partial: sleep window)", "status": "delivered on both platforms"},
+        {"row": "Usage stats (v1)", "status": "delivered Android (watch time + attempts + outcomes, 7-day chart, totals); iOS counters without watch time (documented M15 deferral). Android chart has no values (issue 7)."},
+        {"row": "Streaks (v1)", "status": "delivered on both platforms (current + best, exact beyond 90 days on Android)"},
+        {"row": "Haptics on/off (v1)", "status": "delivered (vibration 0 = 'Off')"},
+        {"row": "Preview / test the alert (v1)", "status": "delivered on Android (3 s real siren + vibration, volume restored); not required on iOS by D11"},
+        {"row": "Dark mode, brand, real icon (v1)", "status": "delivered on both platforms (screenshots light/dark; same icon artwork)"},
+        {"row": "Languages en/ko/ja/zh-Hans/zh-Hant (v1)", "status": "delivered (l10n_check 0 errors; per-app language row on API 33+; iOS catalog complete)"},
+        {"row": "iOS app, app-level (v1)", "status": "delivered in code (UNVERIFIED build, Mac needed); D11 rows traced: free time, warning notification, shield + siren sound, walk + grant, 3 emergency/day + strict, bedtime notify-only, stats/streak"},
+        {"row": "On-device only, no account, no internet", "status": "kept (no INTERNET permission, no URLSession)"},
+        {"row": "Siren that must be walked off", "status": "kept, except on devices without a step detector, where it degrades to a hint only and the UI never says why (issue 1)"}
+      ],
+      "gaps_and_minimal_fixes": [
+        "Devices without a step detector (budget phones, some tablets, the emulator): the core siren never fires and Home says 'Protected'. Fix: Home problem card + cause-specific hint copy (issue 1).",
+        "iOS with notifications off: the warning and siren sound are lost and the shield's 'Walk to unlock' does nothing visible. Fix: Home problem card + shield subtitle (issue 2).",
+        "The Android chart has no numbers, while competitors (one sec, ScreenZen, Opal) and our own iOS chart show daily values. Fix: value labels above the bars (issue 7)."
+      ]
+    },
+    "ux_first_day": {
+      "android": [
+        "Onboarding: clear 5-step flow, honest Play disclosure incl. TikTok, Next gated on the service, Skip with consequences; the battery skip note points to the Home card, which exists. OK.",
+        "First detection: amber card + 3 pulses + countdown (runtime c3_yt_shorts_t2). OK.",
+        "Siren: on a device without a step detector, every detection ends in a gray 'Step sensor unavailable / Allow Physical activity permission for steps' card although the permission is granted. The user opens the app and sees 'Protected' with no problem card: a dead end. Runtime-confirmed: c3_yt_shorts_t4.png + c3_home_baseline.xml show 6 sessions, 0 sirens, no activity card (issue 1, major).",
+        "Emergency unlock: one tap, no confirmation, on a pill near the top of a scrolling feed. It consumes 1 of 3 and silently arms 30 min of 'siren with no warning'; nothing in the app explains it, and the user's 'Wait before the siren: 3 seconds' setting looks broken (issue 3, major).",
+        "Free time: the info card and the Home 'Free time left' agree (runtime c5). OK.",
+        "Stats: the empty state before data is good. Afterwards the chart bars carry no numbers, so the user can't read minutes per day without TalkBack (issue 7).",
+        "Settings: every control works as labeled (traced). Preview is clear. The sleep caption is slightly off (issue 10)."
+      ],
+      "ios": [
+        "Onboarding: the Screen Time disclosure is clear. The Motion and notification steps can be skipped with 'Next', and only Motion shows a consequence caption.",
+        "Right after 'Get started' with the default free time 0, the picked apps are shielded at once (standing shield, Q1). The done step doesn't say so; the user discovers it by opening YouTube. The intro copy covers it loosely ('past your daily free time'). Acceptable per Q1. Suggestion: one sentence in onb_done_body_ios.",
+        "With notifications skipped or denied: no 1-minute warning, no siren sound, and the shield's 'Walk to unlock' just closes the app. Home shows 'Protection is on' with no hint (issue 2, major).",
+        "Walk: works while the screen stays open; backgrounded walking is re-queried. If 'Steps to unlock' was changed during a shield, the progress text can be wrong (issue 9).",
+        "After walking, Home says 'Unlocked for 10 min of use' and keeps saying 10 while the minutes are being used (issue 9).",
+        "Stats: there is no empty state, so a new user sees a row of zero bars and zero tiles. 'Resisted' has no caption and means 'days', unlike Android's 'times' (issues 6, 8)."
+      ]
+    }
+  },
+  "verify": {
+    "design_audit_sh": "clean (exit 0)",
+    "l10n_check_strict_identical": "153 translatable keys, ko/ja/zh-Hans/zh-Hant: 0 errors, 0 warnings",
+    "ios_catalog_crosscheck": "every key used in Swift exists in Localizable.xcstrings, no unused keys, all keys have en/ko/ja/zh-Hans/zh-Hant",
+    "p1_p3_grep": "no INTERNET / performAction( / dispatchGesture( / performGlobalAction( in app/src/main; no URLSession/http in ios/",
+    "verify_sh": "not runnable on this host (no /opt/tc kotlinc toolchain); output dir would be in the scratchpad",
+    "gradle_local_verify": "not run: the verify tree is read-only for this reviewer and Gradle writes build outputs. Last module verdict M18: pure tests 286/286, android compile ok.",
+    "runtime_evidence": "emulator screenshots + UI dumps (scratchpad/runtime c1-c6) read directly; RUNTIME_EMULATOR_report.md not present yet",
+    "ios_build": "UNVERIFIED (Mac required), as logged in CLAUDE_CODE_TODO.md"
+  },
+  "issues": [
+    {
+      "severity": "major",
+      "file": "app/src/main/java/com/shortshunter/app/ui/home/HomeScreen.kt",
+      "line": 139,
+      "problem": "Design <-> function mismatch on devices without a step detector (TYPE_STEP_DETECTOR == null). StepSensor.isAvailable() is false, so every siren becomes E6 (StepsUnavailableHint). Home checks only the ACTIVITY_RECOGNITION permission, so it still shows 'Protected' with no problem card, and the overlay hint body 'Allow Physical activity permission for steps' (strings_overlay.xml:20, OverlayPresenter.kt:139) tells the user to grant a permission they already have. The core siren is silently disabled and the user has no explanation or path. Runtime-confirmed on the emulator: c3_yt_shorts_t4.png shows the hint, c3_home_baseline.xml shows 'Protected', 6 sessions, 0 sirens and no activity card. The same applies to onboarding step 3, which shows 'Allowed'.",
+      "fix": "Add Permissions.hasStepDetector(context) = SensorManager.getDefaultSensor(TYPE_STEP_DETECTOR) != null. On Home, when the permission is granted but the sensor is missing, show a StatusCard(ok=false) 'Step sensor' / 'This phone can't count steps, so no siren can start; you only get warnings.' (no onClick). Show the same line on onboarding step 3. In OverlayPresenter's StepsUnavailableHint branch, pick the body by cause (permission missing -> current text; sensor missing -> new overlay_steps_no_sensor_body, ≤45/≤24 chars). No contract change. Add the strings in all 5 locales and a runtime-plan row (E6b already exists; update its expected copy)."
+    },
+    {
+      "severity": "major",
+      "file": "ios/ShortsHunter/HomeView.swift",
+      "line": 23,
+      "problem": "iOS with notifications denied or skipped (allowed in onboarding): the 1-minute warning (the iOS form of the warning card) and the siren sound never arrive. The shield's primary button 'Walk to unlock' (ShieldConfigurationProvider.swift:43) only posts a notification that is never shown and then .close (ShieldActionHandler.swift:27-30), so the visible control does not do what its label says. Home still shows 'Protection is on' with no setup-problem card. AppModel.notificationsAllowed is used only in OnboardingView. Android has problem cards for every missing setup item (activity, battery), so the platforms are not consistent here.",
+      "fix": "On Home, when monitoringActive && !notificationsAllowed, show an errorContainer card (same style as MotionDeniedCard): 'Notifications are off' / 'No 1-minute warning or siren sound, and \"Walk to unlock\" on the shield can't open the walking screen. Open ShortsHunter to walk, or turn notifications on.' with an 'Open Settings' button. In onForeground, persist notificationsAllowed to the App Group store. In ShieldConfigurationProvider, when it is false, use the subtitle 'Open ShortsHunter to walk off the shield' (new key, 5 locales). Add a device row to CLAUDE_CODE_TODO.md."
+    },
+    {
+      "severity": "major",
+      "file": "app/src/main/java/com/shortshunter/app/ui/settings/SettingsScreen.kt",
+      "line": 288,
+      "problem": "E4 strict mode is not disclosed anywhere on Android. After 'Emergency unlock (n left)' on the overlay, the next 30 minutes of detection skip the warning and the 'Wait before the siren' delay (AlertStateMachine.detect: strict before free time and the warning). Only the free-time caption mentions that free time doesn't apply. The emergency section, the overlay pill, Home and onboarding say nothing, so the 'Wait before the siren' setting appears broken after an emergency unlock. iOS discloses the same feature (settings_emergency_caption + Home 'home_state_strict'), so the platforms are also inconsistent. The pill has no confirmation and sits on a scrolling feed, so accidental taps are likely.",
+      "fix": "Minimal, copy only: in EmergencySection, under 'Used today', add Caption(pluralStringResource(R.plurals.settings_emergency_caption, strictMinutes, limit, strictMinutes)), e.g. 'Up to %2$d a day. After one, for %1$d minutes the siren starts right away, with no warning or free time (strict mode).', in 5 locales. Optional, same wave: mention strict mode in the onboarding intro."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/HomeView.swift",
+      "line": 40,
+      "problem": "'Run setup again' is a button on iOS Home (and absent from iOS Settings), while Android has it only in Settings > About. M17 §2 moved it off Home so that each setting lives in one place. Same concept, different screens across platforms (04 §8.7).",
+      "fix": "Move it to a NavRow at the end of SettingsView's About card and use the Android key settings_rerun_onboarding. Keep the Off-hero tap."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/Resources/Localizable.xcstrings",
+      "line": 0,
+      "problem": "Shared concepts use different keys or wording across platforms (04 §8.7 'same copy keys'): Home streak value/label (home_streak_value + home_streak_label vs stats_streak_days + stats_streak); 'Off' at 0 (settings_off 'Off' vs settings_free_time_off 'None'); settings_emergency_today (same key, 'Used today: 1 of 3' vs 'Today: 1 of 3 used'); settings_section_emergency ('Emergency unlocks' vs 'Emergency unlock history'); stats_streak_caption (same key, different sentence); tile keys stats_tile_* vs stats_* ('Times resisted' vs 'Resisted'); overlay_siren_steps ('· 100 steps left' vs '· Steps left: 100'); settings_language ('App language' vs 'Language'). Cosmetic: iOS StatTile padding 12 vs 16, and the iOS Home 'Today' header is not a SectionHeader.",
+      "fix": "M18 owns the final wording on both platforms (Q6). Align the English and the keys for the listed concepts; iOS may keep its platform-only keys."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/StatsView.swift",
+      "line": 15,
+      "problem": "iOS Stats has no empty state (Android shows stats_empty), so a new user sees 7 zero bars and zero tiles. iOS Home 'Today' omits the sessions (limits reached) count, which iOS knows live, while Android Home shows sessions.",
+      "fix": "Show Caption('stats_empty_ios') instead of the chart and totals when every day in StatsHistory is zero (keep the streak). Optionally add a 'Limits reached' tile to the Home today card."
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/java/com/shortshunter/app/ui/components/WeeklyBarChart.kt",
+      "line": 75,
+      "problem": "The Android 7-day chart draws bars with no values, so sighted users can't read watch time per day (only TalkBack gets numbers). The iOS chart prints each value above its bar, and competitors show daily figures.",
+      "fix": "Pass optional valueLabels: List<String> (formatDuration per day, or '0') and draw them above the bars in labelSmall/onSurfaceVariant, matching iOS. The accessibility description stays as it is."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/StatsView.swift",
+      "line": 31,
+      "problem": "'Resisted' means different things on the two platforms with no explanation. Android counts every warning left in time; iOS counts at most 1 per day, at the day roll, when the last warning was not followed by the limit. Same label (stats_resisted / 'Times resisted', glossary 'resisted'), different number.",
+      "fix": "Add an iOS caption under the totals: 'Resisted: days you closed the apps after the 1-minute warning.' (5 locales). Alternatively relabel the iOS tile 'Days resisted'."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/HomeView.swift",
+      "line": 63,
+      "problem": "Numbers that can be stale or wrong. (a) home_state_granted 'Unlocked for %lld min of use' shows until - usageMin, which stays at the full grant while the minutes are being used (Screen Time reports no partial usage), so it reads as time left. (b) WalkView.swift:37 uses total = max(settings.unlockSteps, remaining): if 'Steps to unlock' is raised during a shield (e.g. 100 -> 200 with 70 left), it shows '130 of 200 steps' instead of '30 of 100'.",
+      "fix": "(a) Reword to 'Unlocked: up to %lld min of use, then the shield returns' (5 locales). (b) Store the shield's starting steps (e.g. WalkProgress.totalSteps, or snapshot field shieldSteps set in reached()/armLimit()) and use it as the total."
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/res/values/strings_settings.xml",
+      "line": 60,
+      "problem": "settings_sleep_caption says 'you'll only get vibration and the warning — no siren', but at bedtime the indigo 'It's bedtime' card is shown, not the warning card, and with vibration 0 there is no vibration.",
+      "fix": "'At bedtime, you'll only get a vibration and a bedtime card — no siren' (5 locales)."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/OnboardingView.swift",
+      "line": 41,
+      "problem": "On the Motion and notifications steps the button says 'Next' even when the permission was not granted (Android says 'Skip'). The notification step shows no consequence caption when skipped (Motion does). There is no progress bar (Android has a LinearProgressIndicator).",
+      "fix": "Use 'onb_skip' when the step's permission is missing. Add a Caption for notifications denied (reuse the Home card text from issue 2). Add ProgressView(value:) under the step counter."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/ShortsHunterApp.swift",
+      "line": 44,
+      "problem": "UNVERIFIED (no Mac): .shortsHunterTheme() adds .background(Theme.background) outside the NavigationStack. The stack's hosting views usually paint an opaque systemBackground, so Home, Stats, Settings and Walk may render on #FFFFFF / #000000 instead of the 04 §2 background tokens (#FBF8FF / #121318).",
+      "fix": "Apply .background(Theme.background.ignoresSafeArea()) inside each screen (HomeView/StatsView/SettingsView/WalkView/OnboardingView), or check on a device and log the result in CLAUDE_CODE_TODO.md."
+    }
+  ],
+  "summary": "G1: every v1 row of 03 §2 is implemented. Android has end-to-end runtime evidence for TikTok, free time, warning and Home/Stats/Settings in light and dark. iOS covers the D11 rows in code (build UNVERIFIED). G2 FAIL: three majors. (1) Android devices without a step detector: the siren never fires, Home says 'Protected' and the hint blames a permission the user already granted (runtime-confirmed). (2) iOS with notifications off: the shield's 'Walk to unlock' does nothing visible and there is no Home card. (3) Android never discloses strict mode, although iOS does. Nine minor consistency, stale-number and copy items. No hard-rule violations."
+}

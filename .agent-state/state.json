@@ -1,5 +1,5 @@
 {
- "phase": "v1_wave8",
+ "phase": "v1_fix1",
  "current_wave": 8,
  "modules": {
   "M01": {
@@ -87,9 +87,30 @@
    "note": "merged 252ed88; 14 minors fixed"
   },
   "FINAL_V1": {
+   "status": "fail",
+   "attempt": 1,
+   "note": "A FAIL (2 major), B FAIL (3 major), C FAIL (2 major) -> FIX1"
+  },
+  "FX1": {
+   "status": "in_progress",
+   "attempt": 1
+  },
+  "FX2": {
+   "status": "in_progress",
+   "attempt": 1
+  },
+  "FX3": {
+   "status": "in_progress",
+   "attempt": 1
+  },
+  "FX4": {
+   "status": "in_progress",
+   "attempt": 1
+  },
+  "FX5": {
    "status": "in_progress",
    "attempt": 1
   }
  },
- "updated": "2026-10-21T15:00:00+09:00"
+ "updated": "2026-10-21T06:21:48+09:00"
 }
