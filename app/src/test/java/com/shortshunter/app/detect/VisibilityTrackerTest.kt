@@ -50,14 +50,29 @@ class VisibilityTrackerTest {
         }
     }
 
-    /** Active window whose root is [rootPkg]; the classifier answers [shortForm]. */
-    private class FakeWindow : ActiveWindowPort {
+    /**
+     * Screen reporting [windowList] (inspect answers from [targetWindows]); an empty list makes the tracker fall back
+     * to the active root [rootPkg], whose classifier answers [shortForm].
+     */
+    private class FakeScreen : ScreenPort {
+        var windowList: List<WindowSnapshot> = emptyList()
+        var targetWindows: Map<Int, TargetWindow> = emptyMap()
         var rootPkg: String? = null
         var shortForm = true
+        /** Classifications (window-list reads). */
         var reads = 0
+        var rootReads = 0
         val classified = ArrayList<String>()
-        override fun read(decide: (rootPkg: String?, isShortForm: (pkg: String) -> Boolean) -> Boolean?): Boolean? {
+        override fun readWindows(
+            decide: (windows: List<WindowSnapshot>, inspect: (index: Int) -> TargetWindow) -> ScreenDecision?,
+        ): ScreenDecision? {
             reads++
+            return decide(windowList) { i -> targetWindows.getValue(i) }
+        }
+        override fun readActiveRoot(
+            decide: (rootPkg: String?, isShortForm: (pkg: String) -> Boolean) -> ScreenDecision,
+        ): ScreenDecision {
+            rootReads++
             return decide(rootPkg) { pkg -> classified += pkg; shortForm }
         }
     }
@@ -65,7 +80,7 @@ class VisibilityTrackerTest {
     private val events = ArrayList<AlertEvent>()
     private val throttle = FakeTimer()
     private val checkpoint = FakeTimer()
-    private val window = FakeWindow()
+    private val window = FakeScreen()
     private var checkpoints = 0
 
     private fun tracker(
@@ -74,7 +89,14 @@ class VisibilityTrackerTest {
         onCheckpoint: () -> Unit = { checkpoints++ },
     ) = VisibilityTracker(own, main, window, { ime }, throttle, checkpoint, dispatch, onCheckpoint, screenOn)
 
-    private fun loaded(screenOn: Boolean = true) = tracker(screenOn).apply { onSettings(targets) }
+    /** Settings loaded; the FIX2 L-R4 initial classification (nothing on screen yet) has run and is forgotten. */
+    private fun loaded(screenOn: Boolean = true) = tracker(screenOn).apply {
+        onSettings(targets)
+        if (screenOn) throttle.fire()
+        window.reads = 0
+        window.rootReads = 0
+        throttle.schedules = 0
+    }
 
     /** A content change of target [pkg] in front, then the 300 ms throttle fires. */
     private fun VisibilityTracker.showTarget(shortForm: Boolean = true, pkg: String = youtube) {
@@ -122,8 +144,11 @@ class VisibilityTrackerTest {
         assertEquals(0, window.reads)
         assertTrue(events.isEmpty())
 
-        // Stored settings have YouTube off: its events are no longer target events (no false warning).
+        // Stored settings have YouTube off: the initial classification (L-R4) sees a toggled-off app -> nothing, and
+        // its events are no longer target events (no false warning).
         t.onSettings(setOf(TargetApps.INSTAGRAM))
+        throttle.fire()
+        assertTrue(events.isEmpty())
         assertFalse(t.onEvent(youtube, isWindowChange = false, className = null))
         assertNull(throttle.pending)
 
@@ -354,7 +379,10 @@ class VisibilityTrackerTest {
             own, main, window, { ime }, throttle, checkpoint, controller::dispatch,
             onCheckpoint = { deltas += stats.checkpoint(now) },
             screenOn = true,
-        ).apply { onSettings(targets) }
+        ).apply {
+            onSettings(targets)
+            throttle.fire() // L-R4 initial classification: nothing on screen yet
+        }
 
         /** Shorts -> warning -> siren -> emergency unlock while still on Shorts. */
         fun emergencyUnlockOnShorts() {
@@ -472,5 +500,134 @@ class VisibilityTrackerTest {
         assertEquals(AlertState.Idle, rig.controller.snapshot.state)
         assertNull(checkpoint.pending)
         assertNull(throttle.pending)
+    }
+
+    // ==== FIX2 ====
+
+    private fun app(pkg: String, pip: Boolean = false) =
+        WindowSnapshot(pkg, isApplication = true, inPictureInPicture = pip)
+    private val chatHead = WindowSnapshot(null, isApplication = false, inPictureInPicture = false)
+    private val shortsWindow = TargetWindow(shortForm = true, dialogLike = false)
+    private val dialogWindow = TargetWindow(shortForm = false, dialogLike = true)
+
+    /** Shorts full screen in the window list. */
+    private fun shortsOnScreen() {
+        window.windowList = listOf(app(youtube))
+        window.targetWindows = mapOf(0 to shortsWindow)
+    }
+
+    // ---- L-R4 (B4): one classification once settings are loaded ----
+
+    @Test
+    fun b4_firstSettingsLoad_classifiesOnce_shortAlreadyOnScreenIsDetected() {
+        val t = tracker()
+        shortsOnScreen() // a playing Short emits no event for a minute
+        t.onSettings(targets)
+        assertEquals(VisibilityTracker.THROTTLE_MS, throttle.delay)
+        throttle.fire()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+        t.onSettings(setOf(youtube)) // later settings changes do not classify again
+        assertNull(throttle.pending)
+        assertEquals(1, throttle.schedules)
+    }
+
+    @Test
+    fun b4_screenOffAtConnect_noInitialClassification() {
+        val t = tracker(screenOn = false)
+        shortsOnScreen()
+        t.onSettings(targets)
+        assertNull(throttle.pending)
+        assertEquals(0, window.reads)
+    }
+
+    // ---- L-R3: window list first, active root only as fallback ----
+
+    @Test
+    fun windowList_isUsedWhenReported_activeRootOnlyWhenTheListIsEmpty() {
+        val t = loaded()
+        shortsOnScreen()
+        window.rootPkg = launcher // would mean Gone on the old active-root path
+        t.onEvent(youtube, isWindowChange = false, className = null)
+        throttle.fire()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+        assertEquals(0, window.rootReads)
+
+        window.windowList = emptyList() // no window list (flag unavailable): rootInActiveWindow decides
+        t.onEvent(youtube, isWindowChange = false, className = null)
+        throttle.fire()
+        assertEquals(1, window.rootReads)
+        assertEquals(listOf(ShortsVisible, ShortsGone), events)
+    }
+
+    @Test
+    fun windowList_chatHeadOverShorts_recheckKeepsShorts() {
+        val t = loaded()
+        shortsOnScreen()
+        t.showTarget()
+        window.windowList = listOf(chatHead, app(youtube))
+        window.targetWindows = mapOf(1 to shortsWindow)
+        t.onEvent(messenger, isWindowChange = true, className = "ChatHead")
+        throttle.fire()
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+        assertFalse(t.goneCheckPending)
+    }
+
+    // ---- Scenarios with the real controller ----
+
+    @Test
+    fun scenario_b1_homeWhileYouTubeAutoPips_isLeaving_resistedCounted_pipEventsDoNotReturn() {
+        val rig = Rig()
+        shortsOnScreen()
+        rig.tracker.showTarget()
+        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
+        // HOME: the Short moves into a PiP window over the launcher; the launcher's window change re-checks.
+        window.windowList = listOf(app(youtube, pip = true), app(launcher))
+        window.targetWindows = emptyMap() // the PiP window must not be inspected
+        rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
+        assertEquals(AlertState.Idle, rig.controller.snapshot.state)
+        assertNull(rig.alertTimer.pending) // no warning deadline left
+        assertEquals(1, rig.deltas.sumOf { it.resisted })
+        // The PiP player keeps emitting YouTube events: still not watching.
+        rig.log.clear()
+        rig.tracker.onEvent(youtube, isWindowChange = false, className = null)
+        throttle.fire()
+        assertTrue(rig.log.isEmpty())
+        assertFalse(rig.tracker.lastVisible)
+        // Tapping the PiP back to full screen is watching again.
+        shortsOnScreen()
+        rig.tracker.onEvent(youtube, isWindowChange = true, className = "WatchWhileActivity")
+        throttle.fire()
+        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
+    }
+
+    @Test
+    fun scenario_b3_sameAppDialogOverShorts_warningContinues_notResisted() {
+        val rig = Rig()
+        shortsOnScreen()
+        rig.tracker.showTarget()
+        val warning = rig.controller.snapshot.state
+        assertTrue(warning is AlertState.Warning)
+        // YouTube's modal account picker: only the dialog window is reported.
+        window.targetWindows = mapOf(0 to dialogWindow)
+        rig.log.clear()
+        rig.tracker.onEvent(youtube, isWindowChange = true, className = "android.app.Dialog")
+        throttle.fire()
+        assertEquals(warning, rig.controller.snapshot.state)
+        assertEquals(0, rig.deltas.sumOf { it.resisted })
+        // Dialog closed: the Shorts window is back, nothing restarts (no second vibration, same deadline).
+        window.targetWindows = mapOf(0 to shortsWindow)
+        rig.tracker.onEvent(youtube, isWindowChange = true, className = "WatchWhileActivity")
+        throttle.fire()
+        assertEquals(warning, rig.controller.snapshot.state)
+        assertTrue(rig.log.isEmpty())
+        assertEquals(1, rig.deltas.sumOf { it.sessions })
+    }
+
+    @Test
+    fun scenario_b4_reconnectWhileAShortIsPlaying_warnsWithoutAnyEvent() {
+        shortsOnScreen()
+        val rig = Rig() // its init fires the L-R4 classification with the Short already on screen
+        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
+        assertEquals(listOf("vibrate"), rig.log)
     }
 }

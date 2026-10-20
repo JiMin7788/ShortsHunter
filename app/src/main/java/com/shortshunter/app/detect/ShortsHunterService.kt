@@ -3,14 +3,17 @@ package com.shortshunter.app.detect
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import com.shortshunter.app.BuildConfig
 import com.shortshunter.app.alert.AlertController
 import com.shortshunter.app.alert.AlertEvent
@@ -45,7 +48,8 @@ import java.time.ZoneId
  * [AlertController] and wires all ports, monitors, stats recording (M13), daily free time (D8) and the live
  * [ServiceStatus]. Pipeline per `01_SYSTEM_ARCHITECTURE.md` §6, with "left Shorts" decided by [GoneFilter] (M16 §3);
  * the visibility bookkeeping (dedup, re-check flag, throttle, watch checkpoint, screen state, settings gate) lives in
- * the pure, unit-tested [VisibilityTracker] (FIX1 A13); this class only adapts Android to it.
+ * the pure, unit-tested [VisibilityTracker] (FIX1 A13); this class only adapts Android to it. FIX2 L-R3: Shorts is
+ * decided over the visible application windows (`flagRetrieveInteractiveWindows`), see [readWindows].
  * Everything runs on the main looper (architecture §2).
  *
  * P2: screen structure is read only to classify; nothing is stored unless debug dump mode is on (D7). Stats hold
@@ -136,7 +140,15 @@ class ShortsHunterService : AccessibilityService() {
         val vis = VisibilityTracker(
             ownPackage = packageName,
             mainActivityClass = MAIN_ACTIVITY,
-            window = ActiveWindowPort { decide -> readActiveWindow(decide) },
+            screen = object : ScreenPort {
+                override fun readWindows(
+                    decide: (List<WindowSnapshot>, (Int) -> TargetWindow) -> ScreenDecision?,
+                ): ScreenDecision? = this@ShortsHunterService.readWindows(decide)
+
+                override fun readActiveRoot(
+                    decide: (String?, (String) -> Boolean) -> ScreenDecision,
+                ): ScreenDecision = this@ShortsHunterService.readActiveRoot(decide)
+            },
             imePackage = ::currentImePackage,
             throttle = HandlerTimer(main).also { classifyTimer = it },
             checkpointTimer = HandlerTimer(main).also { checkpointTimer = it },
@@ -180,14 +192,62 @@ class ShortsHunterService : AccessibilityService() {
         if (vis.onEvent(pkg, isWindowChange, className) && isWindowChange) lastWindowClass[pkg] = className.orEmpty()
     }
 
-    /** [ActiveWindowPort] on `rootInActiveWindow`; the root is recycled once [decide] returned. */
-    private fun readActiveWindow(decide: (String?, (String) -> Boolean) -> Boolean?): Boolean? {
+    /**
+     * [ScreenPort.readWindows] on `getWindows()` (FIX2 L-R3). P2: of every window only the type and the PiP flag are
+     * read, plus the root's package for application windows; a window's tree is walked (classifier, debug dump) only
+     * when [decide] inspects it, i.e. for enabled target windows. Roots are fetched without prefetching on API 33+
+     * ([rootForPackage]), so other apps' nodes are not copied into this process just to read a package name (below 33
+     * the framework prefetches part of the tree into its transient cache; nothing of it is used or stored). Every root
+     * and window is recycled afterwards.
+     */
+    private fun readWindows(decide: (List<WindowSnapshot>, (Int) -> TargetWindow) -> ScreenDecision?): ScreenDecision? {
+        val infos: List<AccessibilityWindowInfo> = windows
+        val roots = arrayOfNulls<AccessibilityNodeInfo>(infos.size)
+        try {
+            val snapshots = infos.mapIndexed { i, w ->
+                val isApplication = w.type == AccessibilityWindowInfo.TYPE_APPLICATION
+                val root = if (isApplication) w.rootForPackage()?.also { roots[i] = it } else null
+                val pkg = root?.packageName?.toString()
+                WindowSnapshot(pkg, isApplication, w.isInPictureInPictureMode)
+            }
+            val screenBox by lazy { screenBounds() }
+            return decide(snapshots) { i ->
+                val root = roots[i]
+                val pkg = snapshots[i].pkg
+                val r = Rect().also { infos[i].getBoundsInScreen(it) }
+                TargetWindow(
+                    shortForm = root != null && pkg != null && classify(root, pkg),
+                    dialogLike = GoneFilter.isDialogLike(Box(r.left, r.top, r.right, r.bottom), screenBox),
+                )
+            }
+        } finally {
+            roots.forEach { it?.recycleCompat() }
+            infos.forEach { it.recycleCompat() }
+        }
+    }
+
+    /** [ScreenPort.readActiveRoot] on `rootInActiveWindow` (window list empty); the root is recycled afterwards. */
+    private fun readActiveRoot(decide: (String?, (String) -> Boolean) -> ScreenDecision): ScreenDecision {
         val root = rootInActiveWindow
         try {
             return decide(root?.packageName?.toString()) { pkg -> root != null && classify(root, pkg) }
         } finally {
             root?.recycleCompat()
         }
+    }
+
+    /** Screen size for [GoneFilter.isDialogLike]: window metrics on API 30+, display metrics otherwise. */
+    private fun screenBounds(): Box {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                val b = (getSystemService(WINDOW_SERVICE) as WindowManager).currentWindowMetrics.bounds
+                if (b.width() > 0 && b.height() > 0) return Box(b.left, b.top, b.right, b.bottom)
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "window metrics unavailable", e)
+            }
+        }
+        val m = resources.displayMetrics
+        return Box(0, 0, m.widthPixels, m.heightPixels)
     }
 
     /** Runs the classifier for target [pkg] on [root] (and the debug dump, D7). */
@@ -272,6 +332,18 @@ class ShortsHunterService : AccessibilityService() {
 
     @Suppress("DEPRECATION")
     private fun AccessibilityNodeInfo.recycleCompat() {
+        if (Build.VERSION.SDK_INT < 33) recycle()
+    }
+
+    /**
+     * The window's root without prefetching on API 33+ (`getRoot(0)`): only its package is needed unless the window is
+     * inspected, and the classifier's `getChild` calls prefetch for themselves. Below 33: the plain root.
+     */
+    private fun AccessibilityWindowInfo.rootForPackage(): AccessibilityNodeInfo? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) getRoot(0) else root
+
+    @Suppress("DEPRECATION")
+    private fun AccessibilityWindowInfo.recycleCompat() {
         if (Build.VERSION.SDK_INT < 33) recycle()
     }
 

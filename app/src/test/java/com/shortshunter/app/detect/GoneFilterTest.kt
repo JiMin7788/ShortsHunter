@@ -20,6 +20,9 @@ class GoneFilterTest {
     private fun root(rootPkg: String?, pending: Boolean, imePackage: String? = ime, enabled: Set<String> = targets) =
         GoneFilter.onActiveRoot(rootPkg, enabled, own, imePackage, pending)
 
+    /** The active-root fallback as a [ScreenDecision] (the classifier is irrelevant for the re-check flag). */
+    private fun screen(d: RootDecision): ScreenDecision = GoneFilter.fromActiveRoot(d) { true }
+
     @Test
     fun systemUiConstant() {
         assertEquals("com.android.systemui", GoneFilter.SYSTEM_UI)
@@ -171,21 +174,42 @@ class GoneFilterTest {
     }
 
     @Test
-    fun pendingAfterRoot_immediate_clearsOnlyOnGone() {
+    fun pendingAfterClassification_immediate_clearsOnlyOnGone() {
         for (pending in listOf(true, false)) {
-            assertEquals(pending, GoneFilter.pendingAfter(RootDecision.Keep, pending, immediate = true))
-            assertEquals(pending, GoneFilter.pendingAfter(RootDecision.Classify(youtube), pending, immediate = true))
-            assertEquals(false, GoneFilter.pendingAfter(RootDecision.Gone, pending, immediate = true))
+            assertEquals(pending, GoneFilter.pendingAfter(ScreenDecision.Keep, pending, immediate = true))
+            for (visible in listOf(true, false)) {
+                val classified = ScreenDecision.Classified(visible)
+                assertEquals(pending, GoneFilter.pendingAfter(classified, pending, immediate = true))
+            }
+            assertEquals(false, GoneFilter.pendingAfter(ScreenDecision.Gone, pending, immediate = true))
         }
     }
 
     @Test
-    fun pendingAfterRoot_followUp_alwaysClears() {
+    fun pendingAfterClassification_followUp_alwaysClears() {
+        val all = listOf(ScreenDecision.Keep, ScreenDecision.Gone, ScreenDecision.Classified(true))
         for (pending in listOf(true, false)) {
-            for (d in listOf(RootDecision.Keep, RootDecision.Gone, RootDecision.Classify(youtube))) {
+            for (d in all + ScreenDecision.Classified(false)) {
                 assertEquals(false, GoneFilter.pendingAfter(d, pending, immediate = false))
             }
         }
+    }
+
+    @Test
+    fun fromActiveRoot_mapsDecisions_classifiesOnlyTheTargetRoot() {
+        val asked = ArrayList<String>()
+        val classifier = { pkg: String -> asked += pkg; pkg == youtube }
+        assertEquals(ScreenDecision.Keep, GoneFilter.fromActiveRoot(RootDecision.Keep, classifier))
+        assertEquals(ScreenDecision.Gone, GoneFilter.fromActiveRoot(RootDecision.Gone, classifier))
+        assertEquals(
+            ScreenDecision.Classified(true),
+            GoneFilter.fromActiveRoot(RootDecision.Classify(youtube), classifier),
+        )
+        assertEquals(
+            ScreenDecision.Classified(false),
+            GoneFilter.fromActiveRoot(RootDecision.Classify(instagram), classifier),
+        )
+        assertEquals(listOf(youtube, instagram), asked)
     }
 
     /**
@@ -197,7 +221,7 @@ class GoneFilterTest {
         val out = ArrayList<RootDecision>()
         for ((rootPkg, immediate) in listOf(immediateRoot to true, followUpRoot to false)) {
             val d = root(rootPkg, pending)
-            pending = GoneFilter.pendingAfter(d, pending, immediate)
+            pending = GoneFilter.pendingAfter(screen(d), pending, immediate)
             out += d
         }
         return out to pending
@@ -212,7 +236,7 @@ class GoneFilterTest {
     @Test
     fun recheck_immediateSeesOldTargetRoot_flagKept_followUpNullRoot_isGone() {
         // L1: the window had not switched yet, so the immediate check classifies the old target and keeps the flag...
-        val afterImmediate = GoneFilter.pendingAfter(root(youtube, pending = true), true, immediate = true)
+        val afterImmediate = GoneFilter.pendingAfter(screen(root(youtube, pending = true)), true, immediate = true)
         assertEquals(true, afterImmediate)
         // ...and a transient null root on the follow-up means Gone (lenient; also for a chat head with a null root).
         assertEquals(listOf(RootDecision.Classify(youtube), RootDecision.Gone) to false, recheckSequence(youtube, null))
@@ -236,5 +260,189 @@ class GoneFilterTest {
         )
         // The follow-up answers the re-check even with Keep: no stale flag for a later null root.
         assertEquals(listOf(RootDecision.Keep, RootDecision.Keep) to false, recheckSequence(ime, GoneFilter.SYSTEM_UI))
+    }
+
+    // ==== FIX2 L-R3: classification over the on-screen windows ====
+
+    private fun app(pkg: String?, pip: Boolean = false) =
+        WindowSnapshot(pkg, isApplication = true, inPictureInPicture = pip)
+    private fun system() = WindowSnapshot(null, isApplication = false, inPictureInPicture = false)
+    private val statusBar = system() // non-application windows carry no package (not read, P2)
+    private val navBar = system()
+    private val ourOverlay = system() // TYPE_ACCESSIBILITY_OVERLAY
+    private val chatHead = system() // TYPE_APPLICATION_OVERLAY is TYPE_SYSTEM for accessibility
+    private val divider = system()
+
+    private val shorts = TargetWindow(shortForm = true, dialogLike = false)
+    private val notShorts = TargetWindow(shortForm = false, dialogLike = false)
+    private val dialog = TargetWindow(shortForm = false, dialogLike = true)
+
+    /** Indices passed to inspect, in call order. */
+    private val inspected = ArrayList<Int>()
+
+    private fun windows(
+        list: List<WindowSnapshot>,
+        targetWindows: Map<Int, TargetWindow>,
+        pending: Boolean = false,
+        enabled: Set<String> = targets,
+    ): ScreenDecision = GoneFilter.onWindows(list, enabled, own, ime, pending) { i ->
+        inspected += i
+        targetWindows[i] ?: throw AssertionError("window $i must not be inspected (P2)")
+    }
+
+    @Test
+    fun windows_fullScreenShorts_isVisible() {
+        val list = listOf(ourOverlay, statusBar, app(youtube), navBar)
+        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(2 to shorts)))
+        assertEquals(listOf(2), inspected)
+    }
+
+    @Test
+    fun windows_targetScreenWithoutShorts_isClassifiedNotVisible() {
+        // YouTube home feed / watch page: a full-size target window that does not classify.
+        val list = listOf(statusBar, app(youtube), navBar)
+        assertEquals(ScreenDecision.Classified(false), windows(list, mapOf(1 to notShorts)))
+    }
+
+    @Test
+    fun windows_pipShortsOverLauncher_isGone_pipNeverInspected_LR1() {
+        val list = listOf(ourOverlay, app(youtube, pip = true), statusBar, app(launcher), navBar)
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Gone, windows(list, emptyMap(), pending))
+        }
+        assertEquals(emptyList<Int>(), inspected)
+    }
+
+    @Test
+    fun windows_pipShortsOverAnotherApp_orAlone_isGone() {
+        assertEquals(ScreenDecision.Gone, windows(listOf(app(youtube, pip = true), app(messenger)), emptyMap()))
+        assertEquals(ScreenDecision.Gone, windows(listOf(app(youtube, pip = true), statusBar), emptyMap()))
+    }
+
+    @Test
+    fun windows_pipOfOneTarget_fullScreenShortsOfAnother_isVisible() {
+        val list = listOf(app(youtube, pip = true), app(instagram))
+        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(1 to shorts)))
+    }
+
+    @Test
+    fun windows_sameAppModalDialogOverShorts_onlyTheDialogReported_keepsTheLastResult_LR2() {
+        // getWindows() reports only a modal dialog, not the Shorts window behind it (B3: account picker).
+        val list = listOf(ourOverlay, statusBar, app(youtube), navBar)
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Keep, windows(list, mapOf(2 to dialog), pending))
+        }
+    }
+
+    @Test
+    fun windows_sameAppNonModalDialogOverShorts_shortsWindowStillReported_isVisible() {
+        val list = listOf(app(youtube), app(youtube), navBar) // dialog on top, Shorts window behind
+        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to dialog, 1 to shorts)))
+        assertEquals(listOf(0, 1), inspected)
+    }
+
+    @Test
+    fun windows_sameAppDialogOverNonShortsScreen_isNotVisible() {
+        val list = listOf(app(youtube), app(youtube))
+        assertEquals(ScreenDecision.Classified(false), windows(list, mapOf(0 to dialog, 1 to notShorts)))
+    }
+
+    @Test
+    fun windows_sameAppDialog_withAnotherAppOnScreen_isGone() {
+        // e.g. a small target window (a popup) while the launcher is in front: it never keeps Shorts alive then.
+        assertEquals(ScreenDecision.Gone, windows(listOf(app(youtube), app(launcher)), mapOf(0 to dialog)))
+    }
+
+    @Test
+    fun windows_chatHeadOverShorts_isVisible_chatHeadNotInspected() {
+        val list = listOf(chatHead, app(youtube), navBar)
+        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(1 to shorts)))
+        assertEquals(listOf(1), inspected)
+    }
+
+    @Test
+    fun windows_otherAppsDialogOverShorts_modalIsGone_nonModalKeepsShorts() {
+        // Modal: only the other app's dialog is reported. Non-modal: the Shorts window is still reported.
+        assertEquals(ScreenDecision.Gone, windows(listOf(app(messenger), navBar), emptyMap()))
+        val nonModal = listOf(app(messenger), app(youtube))
+        assertEquals(ScreenDecision.Classified(true), windows(nonModal, mapOf(1 to shorts)))
+    }
+
+    @Test
+    fun windows_splitScreen_shortsHalf_isVisible_targetHomeHalf_isNotVisible() {
+        val split = listOf(app(youtube), divider, app(messenger))
+        assertEquals(ScreenDecision.Classified(true), windows(split, mapOf(0 to shorts)))
+        assertEquals(ScreenDecision.Classified(false), windows(split, mapOf(0 to notShorts)))
+    }
+
+    @Test
+    fun windows_twoTargets_firstNotShorts_secondShorts_isVisible_stopsAtTheFirstShorts() {
+        val list = listOf(app(instagram), app(youtube), app(TargetApps.TIKTOK.first()))
+        val enabled = targets + TargetApps.TIKTOK
+        val decision = windows(list, mapOf(0 to notShorts, 1 to shorts), enabled = enabled)
+        assertEquals(ScreenDecision.Classified(true), decision)
+        assertEquals(listOf(0, 1), inspected)
+    }
+
+    @Test
+    fun windows_toggledOffTargetInFront_isGone_notInspected() {
+        assertEquals(ScreenDecision.Gone, windows(listOf(app(youtube)), emptyMap(), enabled = setOf(instagram)))
+    }
+
+    @Test
+    fun windows_onlySystemUiOwnAppOrKeyboard_isKeep_evenWithAPendingCheck() {
+        // Expanded shade / power menu: the Shorts window is not reported; a chat-head event meanwhile set a re-check.
+        val neutral = listOf(statusBar, app(GoneFilter.SYSTEM_UI), app(own), app(ime), navBar)
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Keep, windows(neutral, emptyMap(), pending))
+        }
+        assertEquals(emptyList<Int>(), inspected)
+    }
+
+    @Test
+    fun windows_onlySystemWindows_withAPendingCheck_isKeep() {
+        val systemOnly = listOf(ourOverlay, statusBar, chatHead, navBar)
+        assertEquals(ScreenDecision.Keep, windows(systemOnly, emptyMap(), pending = true))
+    }
+
+    @Test
+    fun windows_appWindowWithUnreadablePackage_isGoneOnlyWhenACheckIsPending() {
+        // The transient app switch of Lead decision L1 (root not readable yet).
+        val switching = listOf(statusBar, app(null), navBar)
+        assertEquals(ScreenDecision.Gone, windows(switching, emptyMap(), pending = true))
+        assertEquals(ScreenDecision.Keep, windows(switching, emptyMap(), pending = false))
+        assertEquals(emptyList<Int>(), inspected)
+    }
+
+    @Test
+    fun windows_dialogSizedWindowThatClassifies_isWatching() {
+        // Freeform / pop-up view Shorts: only picture-in-picture is "not watching" (L-R1, Lead rewording).
+        val freeformShorts = TargetWindow(shortForm = true, dialogLike = true)
+        val list = listOf(app(youtube), app(launcher))
+        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to freeformShorts)))
+    }
+
+    @Test
+    fun windows_emptyList_hasNoInformation() {
+        // The tracker falls back to the active root before calling onWindows; on its own an empty list says nothing.
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Keep, windows(emptyList(), emptyMap(), pending))
+        }
+    }
+
+    @Test
+    fun isDialogLike_onlyWhenNarrowerAndShorterThanTheScreen() {
+        val screen = Box(0, 0, 1080, 2400)
+        assertEquals(true, GoneFilter.isDialogLike(Box(162, 1045, 918, 1355), screen)) // B3 account picker
+        assertEquals(false, GoneFilter.isDialogLike(Box(0, 0, 1080, 2400), screen)) // full screen
+        assertEquals(false, GoneFilter.isDialogLike(Box(0, 0, 1080, 1180), screen)) // split screen, top half
+        assertEquals(false, GoneFilter.isDialogLike(Box(0, 0, 1200, 1080), Box(0, 0, 2400, 1080))) // landscape half
+        assertEquals(false, GoneFilter.isDialogLike(Box(0, 63, 1080, 2337), screen)) // between the system bars
+        assertEquals(true, GoneFilter.isDialogLike(Box(0, 0, 971, 2159), screen)) // just under 0.9 both ways
+        assertEquals(false, GoneFilter.isDialogLike(Box(0, 0, 972, 2159), screen)) // 0.9 of the width
+        assertEquals(false, GoneFilter.isDialogLike(Box(0, 0, 971, 2160), screen)) // 0.9 of the height
+        assertEquals(true, GoneFilter.isDialogLike(Box(780, 343, 1620, 737), Box(0, 0, 2400, 1080))) // landscape dialog
+        assertEquals(false, GoneFilter.isDialogLike(Box(10, 10, 20, 20), Box(0, 0, 0, 0))) // unknown screen
+        assertEquals(0.9f, GoneFilter.DIALOG_MAX_FRACTION)
     }
 }
