@@ -28,9 +28,15 @@ struct SettingsView: View {
 
                 SectionHeader(text: "settings_section_free_time")
                 Card {
-                    IntSliderRow(label: "settings_free_time", value: s.freeTimeMin, range: HunterSettings.freeTimeRange,
-                                 step: 5, valueText: freeTimeText) { v in model.update { $0.freeTimeMin = v } }
+                    // Lead decision Q3: the slider shows the value from tomorrow on; it applies at the day roll.
+                    IntSliderRow(label: "settings_free_time", value: s.nextFreeTimeMin,
+                                 range: HunterSettings.freeTimeRange, step: 5,
+                                 valueText: freeTimeText) { v in model.requestFreeTime(v) }
+                    if s.pendingFreeTimeMin != nil {
+                        Caption(text: "settings_free_time_pending \(s.freeTimeMin)")
+                    }
                     Caption(text: "settings_free_time_caption")
+                    Caption(text: "settings_free_time_next_day")
                 }
 
                 SectionHeader(text: "settings_section_unlock")

@@ -25,14 +25,20 @@ final class LockEngine {
 
     @discardableResult
     func send(_ event: LockEvent, now: Date = Date()) -> LockSnapshot {
-        let settings = store.loadSettings()
-        let env = LockEnv.make(now: now, timeZone: .current, settings: settings, emergencyLog: store.loadEmergencyLog())
-        let (next, effects) = LockStateMachine.reduce(store.loadSnapshot(), event, env: env, cfg: settings)
+        let stored = store.loadSettings()
+        let snapshot = store.loadSnapshot()
+        let env = LockEnv.make(now: now, timeZone: .current, settings: stored, emergencyLog: store.loadEmergencyLog())
+        // A pending free-time change takes effect when this event starts a new day (Lead decision Q3).
+        let settings = LockStateMachine.settings(for: snapshot, env: env, cfg: stored)
+        if settings != stored {
+            store.saveSettings(settings)
+        }
+        let (next, effects) = LockStateMachine.reduce(snapshot, event, env: env, cfg: settings)
         store.saveSnapshot(next)
         for effect in effects {
             perform(effect, next: next, settings: settings, env: env)
         }
-        if event == .resync {
+        if event == .resync || event == .settingsChanged {
             ActivityScheduler.armBedtime(settings)
         }
         return next

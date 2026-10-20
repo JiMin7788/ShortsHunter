@@ -29,6 +29,24 @@ final class SettingsTests: XCTestCase {
         let json = Data(#"{"freeTimeMin": 15, "onboardingDone": true}"#.utf8)
         let s = try JSONDecoder().decode(HunterSettings.self, from: json)
         XCTAssertEqual(s, HunterSettings(freeTimeMin: 15, onboardingDone: true))
+        XCTAssertNil(s.pendingFreeTimeMin)
+    }
+
+    func testFreeTimeRequestWaitsForDayRoll() {
+        var s = HunterSettings(freeTimeMin: 10)
+        s.requestFreeTime(500)
+        XCTAssertEqual(s.freeTimeMin, 10)
+        XCTAssertEqual(s.pendingFreeTimeMin, 120, "clamped")
+        XCTAssertEqual(s.nextFreeTimeMin, 120)
+        XCTAssertEqual(s.rolledOver(), HunterSettings(freeTimeMin: 120))
+        s.requestFreeTime(10)
+        XCTAssertNil(s.pendingFreeTimeMin, "picking today's value cancels the request")
+        XCTAssertEqual(HunterSettings(pendingFreeTimeMin: -3).normalized().pendingFreeTimeMin, 0)
+    }
+
+    func testPendingFreeTimeSurvivesEncoding() throws {
+        let s = HunterSettings(freeTimeMin: 5, pendingFreeTimeMin: 25)
+        XCTAssertEqual(try JSONDecoder().decode(HunterSettings.self, from: JSONEncoder().encode(s)), s)
     }
 
     func testReducerUsesNormalizedSettings() {

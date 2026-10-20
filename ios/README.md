@@ -55,7 +55,12 @@ Connect account holder), then regenerate the provisioning profiles.
 
 - Custom notification sounds play at ringer volume (no critical-alert entitlement). The siren in the walking
   screen uses `AVAudioSession .playback`, so it sounds with the silent switch on; it stops on any audio
-  interruption, on a call (`CXCallObserver`) and when the screen is left or the app goes to the background.
+  interruption (incoming call, Siri, alarm) and when the screen is left or the app goes to the background.
+  CallKit is not linked (China App Store; the interruption already covers calls).
+- Free-time changes apply from the next day roll (Screen Time can't report partial usage); steps, unlock minutes
+  and bedtime apply immediately without restarting a running threshold (`LockEvent.settingsChanged`).
+- Motion & Fitness denied: the shield stays (lifted by emergency unlock or at midnight); Home and the walking
+  screen explain why and open Settings.
 - Shields never cover Phone or emergency calls (system apps can't be shielded).
 - Thresholds are restarted from "now" (`includesPastActivity: false` on iOS 17.4+), so a grant is N more
   minutes of use.

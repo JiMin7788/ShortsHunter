@@ -55,21 +55,18 @@ struct WalkView: View {
             Text("walk_progress \(done) \(total)")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(Theme.onSurfaceVariant)
-            if model.walkUnavailable {
-                Card {
-                    Text("walk_unavailable").font(Theme.Typography.body)
-                    Button("onb_open_settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
+            if model.motionUnavailable {
+                MotionDeniedCard(emergencyLeft: model.emergencyLeft) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
             } else {
                 Caption(text: "walk_siren_hint")
-            }
-            Card {
-                if model.emergencyLeft > 0 {
-                    Text("walk_emergency_hint \(model.emergencyLeft)").font(Theme.Typography.body)
-                } else {
-                    Text("overlay_emergency_none").font(Theme.Typography.body)
+                Card {
+                    if model.emergencyLeft > 0 {
+                        Text("walk_emergency_hint \(model.emergencyLeft)").font(Theme.Typography.body)
+                    } else {
+                        Text("overlay_emergency_none").font(Theme.Typography.body)
+                    }
                 }
             }
         }

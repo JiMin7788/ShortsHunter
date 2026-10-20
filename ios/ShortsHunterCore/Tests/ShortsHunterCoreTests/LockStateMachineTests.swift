@@ -282,6 +282,81 @@ final class LockStateMachineTests: XCTestCase {
         XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 10)])
     }
 
+    func testResyncSameDayIgnoresPendingFreeTime() {
+        var c = cfg(freeTime: 30)
+        c.requestFreeTime(90)
+        let (s, fx) = reduce(snap(.monitoring, on: noon, usage: 0, armed: 30), .resync, c)
+        XCTAssertEqual(s.armedThresholdMin, 30)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 30)])
+    }
+
+    // MARK: free-time change (Lead decision Q3) + settingsChanged
+
+    func testDayRollAppliesPendingFreeTime() {
+        var c = cfg(freeTime: 0)
+        c.requestFreeTime(45)
+        let yesterday = at(20, dayOffset: -1)
+        let (s, fx) = reduce(snap(.shielded(stepsRemaining: 100), on: yesterday), .dayRolled, c)
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(fx, [.stopSiren, .removeShield, .startMonitoring(thresholdMin: 45)])
+    }
+
+    func testSettingsForEventRollsPendingOnlyOnNewDay() {
+        var c = cfg(freeTime: 10)
+        c.requestFreeTime(20)
+        let e = env(noon, settings: c)
+        let sameDay = LockStateMachine.settings(for: snap(.monitoring, on: noon), env: e, cfg: c)
+        XCTAssertEqual(sameDay.freeTimeMin, 10)
+        XCTAssertEqual(sameDay.pendingFreeTimeMin, 20)
+        let newDay = LockStateMachine.settings(for: snap(.monitoring, on: at(12, dayOffset: -1)), env: e, cfg: c)
+        XCTAssertEqual(newDay.freeTimeMin, 20)
+        XCTAssertNil(newDay.pendingFreeTimeMin)
+        XCTAssertEqual(LockStateMachine.settings(for: LockSnapshot(), env: e, cfg: c).freeTimeMin, 20,
+                       "first start counts as a day start")
+    }
+
+    func testSettingsChangedClampsShieldWithoutEffects() {
+        let start = snap(.shielded(stepsRemaining: 300), on: noon, counted: true)
+        let (s, fx) = reduce(start, .settingsChanged, cfg(steps: 50))
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 50))
+        XCTAssertTrue(fx.isEmpty)
+        XCTAssertEqual(reduce(snap(.shielded(stepsRemaining: 20), on: noon), .settingsChanged, cfg(steps: 500)).0.state,
+                       .shielded(stepsRemaining: 20), "raising steps never lengthens a running shield")
+    }
+
+    func testSettingsChangedNeverRestartsRunningThreshold() {
+        for state in [LockState.monitoring, .warned, .granted(untilUsageMin: 40)] {
+            let start = snap(state, on: noon, usage: 30, armed: 10)
+            let (s, fx) = reduce(start, .settingsChanged, cfg(freeTime: 30, steps: 200, grant: 5))
+            XCTAssertEqual(s, start)
+            XCTAssertTrue(fx.isEmpty, "\(state)")
+        }
+    }
+
+    func testSettingsChangedBedtimeOffShieldsUsedUpFreeTime() {
+        let late = at(23, 30)
+        let start = snap(.sleepNotified, on: late, usage: 30)
+        let (s, fx) = reduce(start, .settingsChanged, cfg(freeTime: 30, sleep: false), at: late)
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 100))
+        XCTAssertEqual(fx, [.applyShield, .startMonitoring(thresholdMin: 0)])
+    }
+
+    func testSettingsChangedIntoBedtimeLiftsStandingShield() {
+        let late = at(23, 30)
+        let standing = snap(.shielded(stepsRemaining: 100), on: late, counted: false)
+        let (s, fx) = reduce(standing, .settingsChanged, cfg(freeTime: 0, sleep: true), at: late)
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)])
+    }
+
+    func testSettingsChangedOnNewDayStartsTheDay() {
+        var c = cfg(freeTime: 0)
+        c.requestFreeTime(15)
+        let (s, fx) = reduce(snap(.granted(untilUsageMin: 10), on: at(21, dayOffset: -1)), .settingsChanged, c)
+        XCTAssertEqual(s.day, today)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 15)])
+    }
+
     func testFirstResyncStartsTheDay() {
         let (s, fx) = reduce(LockSnapshot(), .resync, cfg(freeTime: 15))
         XCTAssertEqual(s.day, today)

@@ -238,6 +238,37 @@ struct NavRow: View {
     }
 }
 
+/// Lead decision Q4: Motion & Fitness is denied, so steps can't be counted and the shield stays. Explains why,
+/// opens Settings and points to emergency unlock (status problem → `errorContainer`, 04 §2).
+struct MotionDeniedCard: View {
+    let emergencyLeft: Int
+    let onOpenSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
+                Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
+                Text("motion_denied_title").font(Theme.Typography.label)
+            }
+            Text("motion_denied_body")
+                .font(Theme.Typography.body)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("onb_open_settings", action: onOpenSettings)
+                .buttonStyle(.borderedProminent)
+                .frame(minHeight: Theme.minTouchTarget)
+            if emergencyLeft > 0 {
+                Text("walk_emergency_hint \(emergencyLeft)").font(Theme.Typography.caption)
+            } else {
+                Text("overlay_emergency_none").font(Theme.Typography.caption)
+            }
+        }
+        .foregroundStyle(Theme.onErrorContainer)
+        .padding(Theme.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.errorContainer, in: RoundedRectangle(cornerRadius: Theme.Radius.medium))
+    }
+}
+
 /// 7-day bars (`primary`); today's bar is `secondary` on a siren-free day (04 §2 usage rules).
 struct WeeklyBarChart: View {
     let values: [Int]

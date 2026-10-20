@@ -1,19 +1,19 @@
 import AVFoundation
-import CallKit
 import Foundation
 import ShortsHunterCore
 
 /// The walking screen's siren loop (`AVAudioSession` `.playback`, so it sounds even with the silent switch on).
-/// P4 (calls always win): never starts during a call, stops on any audio-session interruption (incoming call,
-/// Siri, alarm) and as soon as a call starts (`CXCallObserver`). The screen also stops it when it is left or the
-/// app goes to the background (E1).
-final class SirenAudio: NSObject, SirenPlayer, CXCallObserverDelegate {
+///
+/// P4 (calls always win): an incoming call, Siri or an alarm interrupts the audio session, and any interruption
+/// stops the siren. While a call is active the non-mixable `.playback` session is expected to fail to activate,
+/// so `play()` stays silent. CallKit (`CXCallObserver`) is deliberately not used — Lead decision Q5: apps linking
+/// CallKit are rejected on the China App Store, and the interruption already covers calls. The screen also stops
+/// the siren when it is left or the app goes to the background (E1).
+final class SirenAudio: NSObject, SirenPlayer {
     private var player: AVAudioPlayer?
-    private let callObserver = CXCallObserver()
 
     override init() {
         super.init()
-        callObserver.setDelegate(self, queue: nil)
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(interrupted(_:)),
@@ -22,11 +22,8 @@ final class SirenAudio: NSObject, SirenPlayer, CXCallObserverDelegate {
         )
     }
 
-    private var inCall: Bool { callObserver.calls.contains { !$0.hasEnded } }
-
     func play() {
-        guard player == nil, !inCall,
-              let url = Bundle.main.url(forResource: "siren", withExtension: "wav") else { return }
+        guard player == nil, let url = Bundle.main.url(forResource: "siren", withExtension: "wav") else { return }
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playback, mode: .default, options: [])
@@ -48,12 +45,9 @@ final class SirenAudio: NSObject, SirenPlayer, CXCallObserverDelegate {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
+    /// Any interruption (began or ended) stops the siren; it restarts only when the walking screen is active again.
     @objc private func interrupted(_ note: Notification) {
         DispatchQueue.main.async { self.stop() }
-    }
-
-    func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
-        if !call.hasEnded { stop() }
     }
 }
 

@@ -32,8 +32,18 @@ public enum LockEvent: Equatable {
     case sleepStarted
     /// Bedtime activity ended.
     case sleepEnded
-    /// Settings or app selection changed, or monitoring was (re)started: re-apply the current state.
+    /// App selection changed or monitoring (re)started (onboarding done, apps picked again): re-applies the current
+    /// state with the current settings and tokens. Same day: a shield is re-applied (steps left clamped to
+    /// `unlockSteps`); a running free-time or grant threshold is restarted from the last known usage (the new
+    /// tokens must be in the event); after bedtime a used-up free time becomes a standing shield. New day or first
+    /// start: same as ``dayRolled``. Part of the API (Lead decision Q2).
     case resync
+    /// Steps, grant or bedtime changed (Lead decision Q3). Never restarts a running threshold (Screen Time can't
+    /// report partial usage, so a restart would hand out fresh minutes): steps left of a running shield are clamped
+    /// to the new `unlockSteps`, a new grant applies from the next walk, bedtime is applied now (bedtime turned off →
+    /// used-up free time shields; bedtime moved over now → a standing shield lifts). A free-time change stays
+    /// pending until the next day roll. New day or first start: same as ``dayRolled``.
+    case settingsChanged
 }
 
 /// User-visible notifications (copy keys live in `Localizable.xcstrings`).
@@ -146,15 +156,21 @@ public enum LockStateMachine {
     /// Threshold used in the strict window (and as the smallest threshold DeviceActivity supports).
     public static let strictThresholdMin = 1
 
+    /// Settings in force for an event on `s`: when the event starts a new local day (or the first start), a pending
+    /// free-time change is applied first (Lead decision Q3). Executors persist the result so the request clears.
+    public static func settings(for s: LockSnapshot, env: LockEnv, cfg: HunterSettings) -> HunterSettings {
+        s.day == env.today ? cfg.normalized() : cfg.rolledOver()
+    }
+
     /// Reduces `e` against `s`; returns the next snapshot and the ordered effects.
     public static func reduce(_ s: LockSnapshot, _ e: LockEvent, env: LockEnv, cfg: HunterSettings)
         -> (LockSnapshot, [LockEffect]) {
-        let cfg = cfg.normalized()
+        let cfg = settings(for: s, env: env, cfg: cfg)
         guard s.day == env.today else {
             // A new day (or the first start) always begins with the full free time.
             let (rolled, rollEffects) = startDay(s, env: env, cfg: cfg)
             switch e {
-            case .dayRolled, .resync:
+            case .dayRolled, .resync, .settingsChanged:
                 return (rolled, rollEffects)
             default:
                 let (next, effects) = reduceToday(rolled, e, env: env, cfg: cfg)
@@ -173,6 +189,8 @@ public enum LockStateMachine {
             return (s, [])
         case .resync:
             return resync(s, env: env, cfg: cfg)
+        case .settingsChanged:
+            return settingsChanged(s, env: env, cfg: cfg)
         case .thresholdWarning:
             guard !env.inSleepWindow else { return (s, []) }
             switch s.state {
@@ -198,12 +216,8 @@ public enum LockStateMachine {
         case .emergencyUnlock:
             return emergency(s, env: env)
         case .sleepStarted:
-            guard cfg.sleepEnabled, s.stepsRemaining != nil, !s.shieldCounted else { return (s, []) }
-            // A standing shield is a block, not a siren: bedtime lifts it. A shield raised by usage stays until
-            // walked off (Android parity: a running siren is not stopped by the sleep window).
-            var asleep = env
-            asleep.inSleepWindow = true
-            return armLimit(s, env: asleep, cfg: cfg)
+            guard cfg.sleepEnabled else { return (s, []) }
+            return bedtimeStarted(s, env: env, cfg: cfg)
         case .sleepEnded:
             var awake = env
             awake.inSleepWindow = false
@@ -215,6 +229,31 @@ public enum LockStateMachine {
             default:
                 return (s, [])
             }
+        }
+    }
+
+    /// A standing shield is a block, not a siren: bedtime lifts it. A shield raised by usage stays until walked off
+    /// (Android parity: a running siren is not stopped by the sleep window).
+    private static func bedtimeStarted(_ s: LockSnapshot, env: LockEnv, cfg: HunterSettings)
+        -> (LockSnapshot, [LockEffect]) {
+        guard s.stepsRemaining != nil, !s.shieldCounted else { return (s, []) }
+        var asleep = env
+        asleep.inSleepWindow = true
+        return armLimit(s, env: asleep, cfg: cfg)
+    }
+
+    /// Steps / grant / bedtime changed: never restarts a running threshold.
+    private static func settingsChanged(_ s: LockSnapshot, env: LockEnv, cfg: HunterSettings)
+        -> (LockSnapshot, [LockEffect]) {
+        switch s.state {
+        case .shielded(let remaining):
+            var n = s
+            n.state = .shielded(stepsRemaining: min(remaining, cfg.unlockSteps))
+            return env.inSleepWindow ? bedtimeStarted(n, env: env, cfg: cfg) : (n, [])
+        case .sleepNotified where !env.inSleepWindow:
+            return armLimit(s, env: env, cfg: cfg)
+        default:
+            return (s, [])
         }
     }
 

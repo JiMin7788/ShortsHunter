@@ -538,6 +538,76 @@
         }
       }
     },
+    "motion_denied_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motion & Fitness is off for ShortsHunter, so a shield can't be walked off and stays until midnight. Turn it on in Settings."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ShortsHunter의 동작 및 피트니스 권한이 꺼져 있어서 걸어서 차단을 풀 수 없고, 차단은 자정까지 유지돼요. 설정에서 켜 주세요."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ShortsHunterの「モーションとフィットネス」がオフのため、歩いてブロックを解除できず、ブロックは日付が変わるまで続きます。設定でオンにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ShortsHunter 的“运动与健身”权限已关闭，无法走路解除屏蔽，屏蔽会持续到午夜。请在设置中开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ShortsHunter 的「動作與健身」權限已關閉，無法走路解除封鎖，封鎖會持續到午夜。請在設定中開啟。"
+          }
+        }
+      }
+    },
+    "motion_denied_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps can't be counted"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "걸음을 셀 수 없어요"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歩数を数えられません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法计步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法計步"
+          }
+        }
+      }
+    },
     "notif_siren_body %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2253,6 +2323,41 @@
         }
       }
     },
+    "settings_free_time_next_day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes start the next day: Screen Time can't tell how much of today's free time is already used."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바꾼 값은 다음 날부터 적용돼요. 스크린 타임은 오늘 자유 시간을 얼마나 썼는지 알려 주지 않거든요."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更は翌日から適用されます。スクリーンタイムでは、今日のフリータイムをどれだけ使ったか分からないためです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改从第二天起生效：屏幕使用时间无法告知今天的自由时间已用了多少。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更從隔天起生效：螢幕使用時間無法得知今天的自由時間已用了多少。"
+          }
+        }
+      }
+    },
     "settings_free_time_off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2284,6 +2389,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無"
+          }
+        }
+      }
+    },
+    "settings_free_time_pending %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today: %lld min. The new value starts tomorrow."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘은 %lld분이에요. 새 값은 내일부터 적용돼요."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は%lld分です。新しい値は明日から適用されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天为 %lld 分钟，新值明天起生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天為 %lld 分鐘，新值明天起生效。"
           }
         }
       }
@@ -3848,41 +3988,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剩餘步數"
-          }
-        }
-      }
-    },
-    "walk_unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steps can't be counted. Allow Motion & Fitness for ShortsHunter in Settings."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "걸음을 셀 수 없어요. 설정에서 ShortsHunter의 동작 및 피트니스를 허용해 주세요."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歩数を数えられません。設定でShortsHunterの「モーションとフィットネス」を許可してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法计步。请在设置中允许 ShortsHunter 使用“运动与健身”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法計步。請在設定中允許 ShortsHunter 使用「動作與健身」。"
           }
         }
       }

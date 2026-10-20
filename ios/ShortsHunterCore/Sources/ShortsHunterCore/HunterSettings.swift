@@ -19,6 +19,9 @@ public struct HunterSettings: Codable, Equatable {
     public var sleepEndMinute: Int
     /// Onboarding finished.
     public var onboardingDone: Bool
+    /// Lead decision Q3 (D11): a free-time change waiting for the next day roll; nil = none. Screen Time can't
+    /// report partial usage, so changing free time mid-day would hand out fresh minutes.
+    public var pendingFreeTimeMin: Int?
 
     public static let freeTimeRange = 0...120
     public static let unlockStepsRange = 10...1000
@@ -32,7 +35,8 @@ public struct HunterSettings: Codable, Equatable {
         sleepEnabled: Bool = true,
         sleepStartMinute: Int = 1380,
         sleepEndMinute: Int = 420,
-        onboardingDone: Bool = false
+        onboardingDone: Bool = false,
+        pendingFreeTimeMin: Int? = nil
     ) {
         self.freeTimeMin = freeTimeMin
         self.unlockSteps = unlockSteps
@@ -41,6 +45,27 @@ public struct HunterSettings: Codable, Equatable {
         self.sleepStartMinute = sleepStartMinute
         self.sleepEndMinute = sleepEndMinute
         self.onboardingDone = onboardingDone
+        self.pendingFreeTimeMin = pendingFreeTimeMin
+    }
+
+    /// Free time from the next day on: the pending value, else today's.
+    public var nextFreeTimeMin: Int { pendingFreeTimeMin ?? freeTimeMin }
+
+    /// Requests a new daily free time; it takes effect at the next day roll (``rolledOver()``). Picking today's
+    /// value again cancels the request.
+    public mutating func requestFreeTime(_ minutes: Int) {
+        let m = Self.clamp(minutes, Self.freeTimeRange)
+        pendingFreeTimeMin = m == freeTimeMin ? nil : m
+    }
+
+    /// Settings for a new local day: a pending free-time change becomes the free time.
+    public func rolledOver() -> HunterSettings {
+        var s = normalized()
+        if let pending = s.pendingFreeTimeMin {
+            s.freeTimeMin = pending
+            s.pendingFreeTimeMin = nil
+        }
+        return s
     }
 
     /// Returns a copy with every numeric field clamped into its valid range.
@@ -51,6 +76,7 @@ public struct HunterSettings: Codable, Equatable {
         s.unlockGrantMin = Self.clamp(unlockGrantMin, Self.unlockGrantRange)
         s.sleepStartMinute = Self.clamp(sleepStartMinute, Self.minuteRange)
         s.sleepEndMinute = Self.clamp(sleepEndMinute, Self.minuteRange)
+        s.pendingFreeTimeMin = pendingFreeTimeMin.map { Self.clamp($0, Self.freeTimeRange) }
         return s
     }
 
@@ -58,6 +84,7 @@ public struct HunterSettings: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case freeTimeMin, unlockSteps, unlockGrantMin, sleepEnabled, sleepStartMinute, sleepEndMinute, onboardingDone
+        case pendingFreeTimeMin
     }
 
     public init(from decoder: Decoder) throws {
@@ -70,5 +97,6 @@ public struct HunterSettings: Codable, Equatable {
         sleepStartMinute = try c.decodeIfPresent(Int.self, forKey: .sleepStartMinute) ?? d.sleepStartMinute
         sleepEndMinute = try c.decodeIfPresent(Int.self, forKey: .sleepEndMinute) ?? d.sleepEndMinute
         onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? d.onboardingDone
+        pendingFreeTimeMin = try c.decodeIfPresent(Int.self, forKey: .pendingFreeTimeMin)
     }
 }

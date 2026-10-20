@@ -1,10 +1,12 @@
 import ShortsHunterCore
 import SwiftUI
+import UIKit
 
 /// Home: status first (04 §1.4) — hero "protection on/off", current lock state with "Walk to unlock" when
 /// shielded, today card, streak, then Stats and Settings.
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ScrollView {
@@ -18,6 +20,11 @@ struct HomeView: View {
                     onClick: model.monitoringActive ? nil : { model.rerunOnboarding() }
                 )
                 if model.monitoringActive {
+                    if model.motionUnavailable {
+                        MotionDeniedCard(emergencyLeft: model.emergencyLeft) {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                    }
                     stateCard
                 }
                 todayCard

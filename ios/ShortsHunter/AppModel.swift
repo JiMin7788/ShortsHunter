@@ -21,8 +21,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var screenTimeStatus: AuthorizationStatus
     @Published private(set) var motionStatus: CMAuthorizationStatus
     @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
-    /// Steps can't be counted on the walking screen (no sensor or Motion & Fitness denied).
-    @Published private(set) var walkUnavailable = false
     /// Grant minutes of the walk just completed (walking screen "Unlocked!").
     @Published private(set) var lastGrantMin: Int?
     @Published var path: [Route] = []
@@ -70,6 +68,12 @@ final class AppModel: ObservableObject {
     var strictUntil: Date? { snapshot.strictUntil.flatMap { $0 > Date() ? $0 : nil } }
 
     var motionAllowed: Bool { motionStatus == .authorized }
+
+    /// Steps can't be counted (no sensor, or Motion & Fitness denied/restricted). Lead decision Q4: the shield
+    /// stays; Home and Walk explain why, link to Settings and point to emergency unlock.
+    var motionUnavailable: Bool {
+        !PedometerSession.isAvailable || motionStatus == .denied || motionStatus == .restricted
+    }
 
     var notificationsAllowed: Bool {
         notificationStatus == .authorized || notificationStatus == .provisional || notificationStatus == .ephemeral
@@ -124,7 +128,8 @@ final class AppModel: ObservableObject {
 
     // MARK: Settings and selection
 
-    /// Saves a settings change (normalized) and re-applies the lock state with it.
+    /// Saves a settings change (normalized). Steps / grant / bedtime apply now without restarting a running
+    /// threshold (`LockEvent.settingsChanged`); free time goes through ``requestFreeTime(_:)``.
     func update(_ change: (inout HunterSettings) -> Void) {
         var next = settings
         change(&next)
@@ -132,7 +137,13 @@ final class AppModel: ObservableObject {
         guard next != settings else { return }
         store.saveSettings(next)
         settings = next
-        applyMonitoring()
+        if monitoringActive { engine.send(.settingsChanged) }
+        reload()
+    }
+
+    /// Lead decision Q3: a new daily free time takes effect at the next day roll.
+    func requestFreeTime(_ minutes: Int) {
+        update { $0.requestFreeTime(minutes) }
     }
 
     func setSelection(_ newSelection: FamilyActivitySelection) {
@@ -186,9 +197,8 @@ final class AppModel: ObservableObject {
             ?? WalkProgress(shieldedAt: shieldedAt, startedAt: Date())
         walk = progress
         store.saveWalk(progress)
-        // E6 parity: no siren that cannot be walked off.
-        walkUnavailable = !PedometerSession.isAvailable || motionStatus == .denied || motionStatus == .restricted
-        guard !walkUnavailable else { return }
+        // No siren that cannot be walked off (E6); the shield itself stays (Lead decision Q4).
+        guard !motionUnavailable else { return }
         siren.play()
         pedometer.start(from: progress.startedAt) { [weak self] cumulative in
             self?.counted(cumulative)
