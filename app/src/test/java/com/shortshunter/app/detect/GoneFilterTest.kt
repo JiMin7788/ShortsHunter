@@ -142,4 +142,69 @@ class GoneFilterTest {
         assertEquals(ForeignWindowDecision.RECHECK, foreign(launcher, "com.android.launcher3.Launcher"))
         assertEquals(RootDecision.Gone, root(launcher, pending = true))
     }
+
+    // ---- pendingAfter (Lead decision Q1: immediate re-check + throttled follow-up) ----
+
+    @Test
+    fun pendingAfterForeign_recheckSets_goneNowClears_ignoreKeeps() {
+        for (pending in listOf(true, false)) {
+            assertEquals(true, GoneFilter.pendingAfter(ForeignWindowDecision.RECHECK, pending))
+            assertEquals(false, GoneFilter.pendingAfter(ForeignWindowDecision.GONE_NOW, pending))
+            assertEquals(pending, GoneFilter.pendingAfter(ForeignWindowDecision.IGNORE, pending))
+        }
+    }
+
+    @Test
+    fun pendingAfterRoot_onlyKeepLeavesItPending() {
+        for (pending in listOf(true, false)) {
+            assertEquals(pending, GoneFilter.pendingAfter(RootDecision.Keep, pending))
+            assertEquals(false, GoneFilter.pendingAfter(RootDecision.Gone, pending))
+            assertEquals(false, GoneFilter.pendingAfter(RootDecision.Classify(youtube), pending))
+        }
+    }
+
+    /**
+     * The service's sequence for one RECHECK: flag set, immediate classification, then the throttled follow-up.
+     * Returns both decisions and the flag left afterwards.
+     */
+    private fun recheckSequence(immediateRoot: String?, followUpRoot: String?): Pair<List<RootDecision>, Boolean> {
+        var pending = GoneFilter.pendingAfter(ForeignWindowDecision.RECHECK, false)
+        val out = ArrayList<RootDecision>()
+        for (rootPkg in listOf(immediateRoot, followUpRoot)) {
+            val d = root(rootPkg, pending)
+            pending = GoneFilter.pendingAfter(d, pending)
+            out += d
+        }
+        return out to pending
+    }
+
+    @Test
+    fun recheck_leavingToAnotherApp_isGoneAtTheImmediateCheck() {
+        // Root already switched: Gone without waiting for the throttle (no siren from a late WarningElapsed).
+        assertEquals(listOf(RootDecision.Gone, RootDecision.Gone) to false, recheckSequence(launcher, launcher))
+    }
+
+    @Test
+    fun recheck_keepAtTheImmediateCheck_leavesItPendingForTheFollowUp() {
+        // System UI in front for a moment: Keep, still pending -> the follow-up's null root means Gone.
+        assertEquals(listOf(RootDecision.Keep, RootDecision.Gone) to false, recheckSequence(GoneFilter.SYSTEM_UI, null))
+        // Root not switched yet at the immediate check (still the target): classified; follow-up sees the launcher.
+        assertEquals(
+            listOf(RootDecision.Classify(youtube), RootDecision.Gone) to false,
+            recheckSequence(youtube, launcher),
+        )
+    }
+
+    @Test
+    fun recheck_chatHeadOverShorts_classifiedNow_laterNullRootIsNotGone() {
+        // Classify answers the re-check, so a null root in the follow-up no longer counts as "left Shorts".
+        assertEquals(listOf(RootDecision.Classify(youtube), RootDecision.Keep) to false, recheckSequence(youtube, null))
+    }
+
+    @Test
+    fun recheck_keepTwice_staysPendingUntilGoneOrClassify() {
+        val (decisions, pending) = recheckSequence(ime, GoneFilter.SYSTEM_UI)
+        assertEquals(listOf(RootDecision.Keep, RootDecision.Keep), decisions)
+        assertEquals(true, pending)
+    }
 }

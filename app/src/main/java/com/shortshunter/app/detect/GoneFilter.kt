@@ -8,11 +8,14 @@ enum class ForeignWindowDecision {
     /** Left Shorts for sure (our MainActivity opened): emit ShortsGone now. */
     GONE_NOW,
 
-    /** Maybe left Shorts (another app's window, possibly floating): re-check the active window, throttled. */
+    /**
+     * Maybe left Shorts (another app's window, possibly floating): re-check the active window now and once more after
+     * the throttle, in case the root had not switched yet.
+     */
     RECHECK,
 }
 
-/** Outcome of the throttled active-window classification. */
+/** Outcome of an active-window classification (immediate re-check or throttled). */
 sealed interface RootDecision {
     /** An enabled target is in front: run the classifier for [pkg]. */
     data class Classify(val pkg: String) : RootDecision
@@ -52,9 +55,9 @@ object GoneFilter {
     }
 
     /**
-     * Decision for the throttled active-window classification. [rootPkg] is the package of `rootInActiveWindow`
-     * (null if there is no root or it has no package); [goneCheckPending] is true when a foreign window change asked
-     * for this re-check.
+     * Decision for an active-window classification (the immediate re-check or the throttled one). [rootPkg] is the
+     * package of `rootInActiveWindow` (null if there is no root or it has no package); [goneCheckPending] is true while
+     * a foreign window change's re-check is unanswered.
      */
     fun onActiveRoot(
         rootPkg: String?,
@@ -68,4 +71,21 @@ object GoneFilter {
         rootPkg in enabledTargets -> RootDecision.Classify(rootPkg)
         else -> RootDecision.Gone
     }
+
+    /**
+     * `goneCheckPending` after a foreign window change decided [decision]: RECHECK sets it (the service then classifies
+     * at once and schedules the throttled follow-up), GONE_NOW clears it (pending work is cancelled), IGNORE keeps it.
+     */
+    fun pendingAfter(decision: ForeignWindowDecision, goneCheckPending: Boolean): Boolean = when (decision) {
+        ForeignWindowDecision.IGNORE -> goneCheckPending
+        ForeignWindowDecision.GONE_NOW -> false
+        ForeignWindowDecision.RECHECK -> true
+    }
+
+    /**
+     * `goneCheckPending` after a classification decided [decision]: Gone or Classify answer the re-check and clear
+     * it; Keep (system UI, own package or keyboard in front: no information) leaves it for the follow-up.
+     */
+    fun pendingAfter(decision: RootDecision, goneCheckPending: Boolean): Boolean =
+        goneCheckPending && decision == RootDecision.Keep
 }

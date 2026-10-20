@@ -165,16 +165,18 @@ class ShortsHunterService : AccessibilityService() {
             val decision = GoneFilter.onForeignWindowChange(
                 pkg, event.className?.toString(), packageName, MAIN_ACTIVITY, currentImePackage(),
             )
+            goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending)
             when (decision) {
                 ForeignWindowDecision.IGNORE -> Unit
                 ForeignWindowDecision.GONE_NOW -> { // opening ShortsHunter = leaving Shorts
                     main.removeCallbacks(classifyRunnable)
                     classifyPending = false
-                    goneCheckPending = false
                     emit(false)
                 }
-                ForeignWindowDecision.RECHECK -> { // maybe only a floating window over Shorts: check the active window
-                    goneCheckPending = true
+                // Maybe only a floating window over Shorts: check the active window now (leaving right before the
+                // warning deadline must not turn into a siren) and again after the throttle (root not switched yet).
+                ForeignWindowDecision.RECHECK -> {
+                    classifyActiveWindow()
                     scheduleClassify()
                 }
             }
@@ -185,7 +187,7 @@ class ShortsHunterService : AccessibilityService() {
         scheduleClassify()
     }
 
-    /** §6.2: trailing throttle, at most one classification per [THROTTLE_MS]. */
+    /** §6.2: trailing throttle for target events (and the RECHECK follow-up), at most one per [THROTTLE_MS]. */
     private fun scheduleClassify() {
         if (classifyPending) return
         classifyPending = true
@@ -202,7 +204,7 @@ class ShortsHunterService : AccessibilityService() {
             val decision = GoneFilter.onActiveRoot(
                 root?.packageName?.toString(), s.enabledPackages(), packageName, currentImePackage(), goneCheckPending,
             )
-            goneCheckPending = false
+            goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending) // only Keep leaves it pending
             when (decision) {
                 RootDecision.Keep -> Unit
                 RootDecision.Gone -> emit(false)
@@ -223,7 +225,7 @@ class ShortsHunterService : AccessibilityService() {
 
     /**
      * Package of the current default keyboard, read fresh on each call so a keyboard switch is picked up
-     * (only called for non-target window-state events and throttled classifications). Null if unset or unparsable.
+     * (only called for non-target window-state events and classifications). Null if unset or unparsable.
      */
     private fun currentImePackage(): String? {
         val id = try {
