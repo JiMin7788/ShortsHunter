@@ -28,6 +28,40 @@ sealed interface RootDecision {
 }
 
 /**
+ * One on-screen window from `AccessibilityService.getWindows()` (FIX2 L-R3). P2: only the window type, the package
+ * and the PiP flag of other apps' windows are looked at; content is read only through
+ * [GoneFilter.onWindows]'s `inspect` for enabled target windows.
+ */
+data class WindowSnapshot(
+    /** Package of an application window's root; null for other window types or when unknown. */
+    val pkg: String?,
+    /** `AccessibilityWindowInfo.TYPE_APPLICATION` (activities, their dialogs, toasts). */
+    val isApplication: Boolean,
+    /** `AccessibilityWindowInfo.isInPictureInPictureMode`. */
+    val inPictureInPicture: Boolean,
+)
+
+/** What reading one enabled target window's root found (FIX2 L-R2/L-R3). */
+data class TargetWindow(
+    /** The window's root classifies as short-form ([ShortFormClassifier]). */
+    val shortForm: Boolean,
+    /** The window is smaller than the screen in both directions ([GoneFilter.isDialogLike]): a dialog, not a screen. */
+    val dialogLike: Boolean,
+)
+
+/** Outcome of one classification of what is on screen (window list, or the active root as fallback). */
+sealed interface ScreenDecision {
+    /** No information: keep the last emitted result. */
+    data object Keep : ScreenDecision
+
+    /** Shorts is no longer in front (another app is): emit ShortsGone. */
+    data object Gone : ScreenDecision
+
+    /** An enabled target is in front and was classified: emit [shortsVisible]. */
+    data class Classified(val shortsVisible: Boolean) : ScreenDecision
+}
+
+/**
  * Decides when a window change means "left Shorts" (M16 §3, F1; pure tier). MVP emitted ShortsGone on any non-target
  * window-state change, so floating windows of other apps (chat heads, edge panels) cancelled a warning while Shorts
  * stayed in front. Now another app's window change only triggers a re-check of the active window; the §6.4
@@ -91,11 +125,77 @@ object GoneFilter {
     }
 
     /**
-     * `goneCheckPending` after a classification decided [decision] (Lead decision L1). The [immediate] RECHECK
-     * classification clears it only on Gone: a Classify may still see the old window, so the 300 ms follow-up must
-     * still be able to turn a null root into Gone. The throttled follow-up (any throttled classification) always
-     * answers the re-check and clears it.
+     * FIX2 L-R3 (+ L-R1, L-R2): what the on-screen [windows] (top first, non-empty; an empty list falls back to
+     * [onActiveRoot]) say about Shorts. [inspect] reads one window's root and is called only for candidates, i.e.
+     * application windows of an [enabledTargets] package that are not in picture-in-picture (P2), in list order until
+     * one classifies:
+     * 1. a candidate whose root classifies → `Classified(true)` (also with a same-app dialog or another app's floating
+     *    window on top, as long as the Shorts window is still reported);
+     * 2. a full-size candidate that does not classify (e.g. YouTube home) → `Classified(false)`;
+     * 3. an application window of another app (launcher, other app, toggled-off target, or a target in PiP: L-R1) →
+     *    [ScreenDecision.Gone];
+     * 4. only dialog-like candidates left → [ScreenDecision.Keep] (L-R2: a same-app modal dialog hides the Shorts
+     *    window behind it from the window list; that is not leaving);
+     * 5. nothing informative (system UI, keyboard, our own windows, unknown packages) → Gone if a re-check is pending,
+     *    else Keep (same as a null root in [onActiveRoot], Lead decision L1).
      */
-    fun pendingAfter(decision: RootDecision, goneCheckPending: Boolean, immediate: Boolean): Boolean =
-        immediate && goneCheckPending && decision != RootDecision.Gone
+    fun onWindows(
+        windows: List<WindowSnapshot>,
+        enabledTargets: Set<String>,
+        ownPackage: String,
+        imePackage: String?,
+        goneCheckPending: Boolean,
+        inspect: (index: Int) -> TargetWindow,
+    ): ScreenDecision {
+        var fullSizeTarget = false
+        var dialogTarget = false
+        var otherApp = false
+        windows.forEachIndexed { i, w ->
+            val pkg = w.pkg
+            if (!w.isApplication || pkg == null) return@forEachIndexed
+            if (pkg in enabledTargets && !w.inPictureInPicture) {
+                val t = inspect(i)
+                if (t.shortForm) return ScreenDecision.Classified(true)
+                if (t.dialogLike) dialogTarget = true else fullSizeTarget = true
+            } else if (pkg != SYSTEM_UI && pkg != ownPackage && pkg != imePackage) {
+                otherApp = true
+            }
+        }
+        return when {
+            fullSizeTarget -> ScreenDecision.Classified(false)
+            otherApp -> ScreenDecision.Gone
+            dialogTarget -> ScreenDecision.Keep
+            goneCheckPending -> ScreenDecision.Gone
+            else -> ScreenDecision.Keep
+        }
+    }
+
+    /** The fallback decision of [onActiveRoot] as a [ScreenDecision]; [isShortForm] classifies the active root. */
+    fun fromActiveRoot(decision: RootDecision, isShortForm: (pkg: String) -> Boolean): ScreenDecision =
+        when (decision) {
+            RootDecision.Keep -> ScreenDecision.Keep
+            RootDecision.Gone -> ScreenDecision.Gone
+            is RootDecision.Classify -> ScreenDecision.Classified(isShortForm(decision.pkg))
+        }
+
+    /**
+     * FIX2 L-R2: a [window] narrower and shorter than [DIALOG_MAX_FRACTION] of the [screen] is a dialog, not a
+     * screen. Split-screen halves span the full width (portrait) or height (landscape), so they are never dialog-like.
+     * An unknown screen size (<= 0) makes nothing dialog-like.
+     */
+    fun isDialogLike(window: Box, screen: Box): Boolean =
+        screen.width > 0 && screen.height > 0 &&
+            window.width < DIALOG_MAX_FRACTION * screen.width && window.height < DIALOG_MAX_FRACTION * screen.height
+
+    /** See [isDialogLike]. */
+    const val DIALOG_MAX_FRACTION = 0.9f
+
+    /**
+     * `goneCheckPending` after a classification decided [decision] (Lead decision L1). The [immediate] RECHECK
+     * classification clears it only on Gone: a classification may still see the old window, so the 300 ms follow-up
+     * must still be able to turn "nothing informative" (null root) into Gone. The throttled follow-up (any throttled
+     * classification) always answers the re-check and clears it.
+     */
+    fun pendingAfter(decision: ScreenDecision, goneCheckPending: Boolean, immediate: Boolean): Boolean =
+        immediate && goneCheckPending && decision != ScreenDecision.Gone
 }

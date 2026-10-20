@@ -21,9 +21,12 @@ object ShortFormRules {
     /** D9: shared rule for every TikTok-family package; the whole app counts, no marker IDs. */
     private val WHOLE_APP = ShortFormRule(emptySet(), wholeApp = true)
 
-    // PROVISIONAL: confirm via debug dumps (YouTube / Instagram marker IDs; TikTok needs none, D9)
     /** Default rules: YouTube Shorts and Instagram Reels by marker ID, plus every [TargetApps.TIKTOK] package whole. */
     val DEFAULT: Map<String, ShortFormRule> = mapOf(
+        // YouTube: confirmed on YouTube 20.10.41 (docs/reports/RUNTIME_EMULATOR_report.md §3): all three are
+        // present, visible and >= 0.6 of the root on Shorts (also mid-swipe), absent on home feed / watch page /
+        // search. Keep all three (the comments sheet shrinks reel_watch_player to 0.30); never add reel_time_bar
+        // (full screen on every YouTube page).
         YOUTUBE to ShortFormRule(
             setOf(
                 "$YOUTUBE:id/reel_recycler",
@@ -31,6 +34,7 @@ object ShortFormRules {
                 "$YOUTUBE:id/reel_watch_player",
             )
         ),
+        // PROVISIONAL: confirm via debug dumps of the real Instagram app (only a fake app was tested so far).
         INSTAGRAM to ShortFormRule(
             setOf(
                 "$INSTAGRAM:id/clips_viewer_view_pager",
