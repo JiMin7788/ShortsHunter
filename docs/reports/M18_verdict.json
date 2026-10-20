@@ -1,0 +1,131 @@
+{
+  "module": "M18",
+  "attempt": 1,
+  "verdict": "PASS",
+  "hard_rule_violations": [],
+  "criteria": {
+    "A": "pass: c8f7df5 + a2bd1ef change only string resources, String Catalog values and docs; no .kt/.swift/.gradle file touched; the only diff hit for INTERNET/performAction/dispatchGesture/performGlobalAction/HttpURLConnection/URLSession/Firebase is the Data-safety note in play_listing_draft.md telling the human to re-check. Nothing stores screen text; P4 copy (calls/screen-off stop the siren, touches pass outside the card) kept in every locale",
+    "B": "pass: agent files = res/values-ja, values-b+zh+Hans, values-b+zh+Hant (owned), docs/release/** (owned), docs/reports/M18_report.md, one appended CLAUDE_CODE_TODO.md line (allowed), en/ko onb_activity_body and the ja/zh-Hans/zh-Hant values of ios/Resources/*.xcstrings (re-assigned to M18 by the Lead). iOS en/ko are JSON-identical to main (0 changed units), key set/order unchanged, diff is 122 value lines only. AlertContracts.kt / UiNode.kt / TargetApps.kt sha256 match contract_hashes.txt",
+    "C": "pass: every AC has evidence (re-run here, see AC1-AC6); translation ACs are not unit-testable, device rendering is a runtime row (runtime_test_plan §v1.6 M18-1..5 + CLAUDE_CODE_TODO.md item)",
+    "D": "pass: no code or layout change; design_audit.sh -> clean; overlay copy within the CJK card limits (recomputed with worst-case numbers: wait 30 s, 1000 steps, 3 emergency, 120 min)",
+    "E": "pass: l10n_check.py --strict-identical -> 153 keys x 4 locales, 0 errors, 0 warnings; same key order and placeholders per file; ko/ja/zh plurals have exactly 'other'; glossary 05 §5 used exactly (check_release_docs.py counts + my own read of all 153 keys x 3 locales); script check with Windows LCMapStringEx (simplified/traditional maps) over Android strings, both catalogs and the zh policies/listings/declaration: zh-Hans 0 Traditional characters, zh-Hant only 台 (這台 iPhone, 平台), valid in Taiwan; ja kanji are all shinjitai; no 您 in zh, no keigo-heavy forms in ja; no half-width punctuation next to CJK; Android system terms right (ユーザー補助 / 无障碍 / 無障礙, 身体活動 / 身体活动 / 體能活動, 電池の最適化 / 电池优化 / 電池最佳化, 「最適化しない」「制限なし」 / “不优化”“无限制” / 「不要最佳化」「無限制」, タップ / 点按 / 輕觸); Taiwan vocabulary consistent (設定, 應用程式, 背景, 預設, 檔案, 資料夾, 偵測, 感應器, 網際網路, 紀錄, 長條圖)",
+    "F": "pass (n/a): no Kotlin/Swift code changed; the new resource dirs are packaged (lint and assembleDebug green)",
+    "G": "pass: local_verify.sh (Git Bash, worktree root) -> unit tests 286/286, lint 0 errors / 7 warnings (2 AndroidGradlePluginVersion + 5 GradleDependency, none in the new locale dirs), Kotlin warnings 0, BUILD SUCCESSFUL; check_release_docs.py -> 0 findings; design_audit.sh -> clean",
+    "H": "pass: G3 (ja / zh-Hans / zh-Hant complete on Android and iOS, glossary-consistent, lint 0), G7 (privacy policy v1 in 5 languages, Play + App Store listings in 5 locales, accessibility declaration v1 with the disclosure in 5 locales, Data safety rationale), G2 (in-app disclosure = declaration verbatim, iOS shared keys = Android wording, store copy matches behavior); minors below",
+    "AC1": "pass: python tools/verify/l10n_check.py --strict-identical -> '153 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings'",
+    "AC2": "pass: lintDebug 0 errors (lint-results-debug.xml lists only AndroidGradlePluginVersion x2 and GradleDependency x5; no MissingTranslation, ExtraTranslation, StringFormat*, MissingQuantity, UnusedQuantity or Typos)",
+    "AC3": "pass: check_release_docs.py counts every 05 §5 column in Android strings, iOS catalogs and each policy, 0 variant hits, 0 wrong-script characters; I confirmed by reading all keys and by an independent script check (see E). The report's count table is stale after 1b (minor, see issues)",
+    "AC4": "pass: recomputed independently: ja title max 14 (overlay_warning_title), body max 22 (overlay_steps_unavailable_body); zh-Hans/zh-Hant title max 15, body max 17 (siren steps with 1000 = 16, free time with 120 = 14); all <= 16 / <= 24",
+    "AC5": "pass with minor: all §2 docs exist. 12 claims spot-checked myself: (1) no INTERNET (manifest: VIBRATE, ACTIVITY_RECOGNITION only); (2) stats fields sessions/resisted/sirens/stepsWalked/emergencyUnlocks/watchMs, no package names (DailyStats.kt); (3) 90 days (StatsMath.KEEP_DAYS = 90; iOS keepDays = 90); (4) DataStore files settings / emergency_log / stats + keys days/first_day/last_unclean_day/best_streak; (5) steps stored only as steps walked during a siren (DailyStats.stepsWalked 'step events reduced while in Siren') so the new onb_activity_body is true in all 5 locales and no doc still says steps are never stored; (6) debug dump D7 (ShortsHunterService:232, SettingsScreen:221, OnboardingScreen:110 all BuildConfig.DEBUG); (7) free time = allowance - today's watch time (ShortsHunterService:133-136); (8) TikTok package-only (ShortFormClassifier returns on rule.wholeApp before visiting a node; 5 packages in TargetApps.kt); (9) iOS opaque tokens only (SelectionCodec / SharedStore selection.v1); (10) no account / no network; (11) deletion with the app (app-private DataStore, allowBackup=false, data_extraction_rules exclude every domain; iOS App Group container); (12) emergency log 30 days (iOS EmergencyLog.keepDays = 30). Store limits recounted with Python (all within: Play title max 27/30, short 80/80 en, full max 2456/4000; App Store name max 27, subtitle max 29, keywords max 100/100 bytes ja). Disclosure re-verified with my own script: 85/85 strings verbatim in 5 locales; screen order matches OnboardingScreen.kt. runtime_test_plan §v1 contains every runtime row of M12 (R1-R4), M13 (1-4), M14 (1-7), M15 (iOS-1..14), M16 (1-8), M17 (R1-R10) plus M18-1..5. Inaccuracy: iOS stats described as 'same counters as on Android' (iOS has no watch time; picker tokens can also be categories/websites) - minor, over-states rather than hides data",
+    "AC6": "pass: local_verify.sh green (286/286, lint 0 errors, 0 Kotlin warnings, BUILD SUCCESSFUL)",
+    "translation_quality_ja": "pass with minor: accurate and natural です/ます, playful where intended (ショート視聴、見つけました！ / ショートはここまで。もう寝ましょう。); disclosure complete and not softened (every en statement incl. TikTok sentence, no internet permission, no actions, non-consent consequence, come back any time, debug dump opt-in); ショート / リール / フリータイム / 我慢できた / 連続記録 / おやすみモード / 解除に必要な歩数 exact. Minors: redundant streak label (…日が続いた日数), double-の battery label, ambiguous iOS home_hero_on_body, 通知 for 'signal' in iOS onb_screentime_tokens",
+    "translation_quality_zh_hans": "pass with minor: concise 你 voice, no Traditional characters, TikTok（抖音） everywhere, 无障碍 / 身体活动 / 电池优化 / 点按 / 设置向导 exact; disclosure complete. Minors: store copy 试听：提前 3 秒 (reads '3 s in advance') and stacked parentheses, 你的进展 in onb_done_body, iOS onb_apps_body 屏蔽…合并计算, policy 对所选应用应用…, 请在其中开启",
+    "translation_quality_zh_hant": "pass with minor: Taiwan vocabulary and Android zh-TW system terms throughout (無障礙, 體能活動, 電池最佳化, 輕觸, 背景, 預設, 網際網路), no Simplified characters, disclosure complete; Apple words on iOS (App, 點一下, 打開, 取用, 權杖) accepted by the Lead. Minors: inconsistent spacing around 'App' in the App Store description, 你的進度 in onb_done_body",
+    "ios_alignment": "pass: both catalogs valid JSON, 114 + 2 keys, every key has en/ko/ja/zh-Hans/zh-Hant, every unit state translated, placeholder multisets equal to en (positional %1$lld/%2$lld kept), en plural variants intact (ja/zh plain units); en/ko JSON-identical to main (0 changed); 43 iOS/Android pairs with identical en have identical ja/zh except 2 context-different pairs (onb_prev vs components_back, stats tile vs section header) which match their own Android counterparts; shield = ブロック / 屏蔽 / 封鎖 used consistently in app, policies and App Store copy; home_state_granted 'あと%lld分' verified correct (value = remaining minutes, HomeView.swift:63)"
+  },
+  "verify": {
+    "pure_tests": "286/286",
+    "android_compile": "ok",
+    "unverified_files": []
+  },
+  "issues": [
+    {
+      "severity": "minor",
+      "file": "docs/release/privacy_policy_ko.md",
+      "line": 46,
+      "problem": "Korean particle error introduced by the 1b term replacement (쉴드를 -> 차단를) in the primary (Korean) policy text: '차단를 풀기 위한 걸음 수 계산'.",
+      "fix": "'차단을 풀기 위한 걸음 수 계산'."
+    },
+    {
+      "severity": "minor",
+      "file": "docs/release/privacy_policy_en.md",
+      "line": 49,
+      "problem": "iOS table says daily statistics are the 'same counters as on Android' (same in ko:47, ja:48, zh-Hans:45, zh-Hant:45). iOS StatsMath.DayStats stores sessions (= limits reached), sirens, stepsWalked, emergencyUnlocks, resisted: no watch time. Also the picker row says 'the apps you pick' while FamilyActivityPicker also stores category and website tokens (ScreenTimeAdapters.count). Over-states rather than hides data, but the policy should match the code.",
+      "fix": "All 5 policies: replace the parenthesis with the iOS list (limits reached, times resisted, sirens, steps walked, emergency unlocks; no watch time) and say 'the apps (or categories / websites) you pick'."
+    },
+    {
+      "severity": "minor",
+      "file": "docs/release/play_listing_draft.md",
+      "line": 363,
+      "problem": "The App Store descriptions (all 5: lines 328, 363, 398, 433, 468 'Good to know' blocks) do not warn that the walking-screen siren is loud even in silent mode, although the Play listing and the iOS onboarding (onb_intro_body_ios) do and closed_testing.md lists 'listing states it is loud' as the loud-siren mitigation.",
+      "fix": "Add one line per locale, e.g. en 'On the walking screen the siren is loud, even in silent mode. Be careful in quiet places.' / ko '걷기 화면의 사이렌은 무음 모드에서도 크게 울려요. 조용한 곳에서는 주의하세요.' / ja '歩行画面のサイレンはサイレントモードでも大きな音で鳴ります。静かな場所では注意してください。' / zh-Hans '在步行页面中，即使开启静音模式，警报也会很响。在安静的场合请注意。' / zh-Hant '在步行畫面中，即使開啟靜音模式，警報也會很大聲。在安靜的場合請小心。'"
+    },
+    {
+      "severity": "minor",
+      "file": "docs/release/play_listing_draft.md",
+      "line": 205,
+      "problem": "zh-Hans Play copy '试听：提前 3 秒体验警报和振动' literally reads 'experience the siren 3 seconds in advance' (提前 = ahead of time by). Line 201 '支持 TikTok（抖音）（TikTok、TikTok Lite：…）' stacks two parentheses.",
+      "fix": "205: '试听：先体验 3 秒的警报和振动' (as zh-Hant). 201: '支持 TikTok（抖音）：TikTok、TikTok Lite 整个应用都算作短视频'."
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/res/values-b+zh+Hans/strings_onboarding.xml",
+      "line": 50,
+      "problem": "onb_done_body ends '你的进展会显示在统计中'; 进展 (progress of a project) is unidiomatic for stats; zh-Hant line 50 uses 你的進度 (loading-style progress). ko intent is 기록 (records).",
+      "fix": "zh-Hans '你的记录会显示在统计中。' / zh-Hant '你的紀錄會顯示在統計中。'"
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/res/values-b+zh+Hans/strings_onboarding.xml",
+      "line": 22,
+      "problem": "onb_a11y_consent_hint '请在其中开启“ShortsHunter 检测”' - 在其中 is stiff/unclear for 'there (in that screen)'.",
+      "fix": "'请在该页面中开启“ShortsHunter 检测”。'"
+    },
+    {
+      "severity": "minor",
+      "file": "ios/Resources/Localizable.xcstrings",
+      "line": 786,
+      "problem": "zh-Hans onb_apps_body '自由时间和屏蔽对所选应用合并计算' - a shield is not 'calculated'; en 'apply to all of them together'.",
+      "fix": "'自由时间和屏蔽会统一作用于所选的全部应用。'"
+    },
+    {
+      "severity": "minor",
+      "file": "docs/release/privacy_policy_zh-Hans.md",
+      "line": 68,
+      "problem": "'对所选应用应用每日自由时间和屏蔽' - 应用应用 (app + apply) reads as a typo.",
+      "fix": "'为所选应用启用每日自由时间和屏蔽'."
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/res/values-ja/strings_home.xml",
+      "line": 35,
+      "problem": "home_streak_label 'サイレンも緊急解除もない日が続いた日数' is redundant (日 … 日数); 1b also replaced the natural iOS stats_streak_caption (Localizable.xcstrings:3563) 'サイレンも緊急解除もなかった連続日数' with the same wording.",
+      "fix": "Both: 'サイレンも緊急解除もなかった日の連続記録' (uses the glossary term), or allow 連続日数 as a plain phrase and keep '…なかった連続日数'."
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/res/values-ja/strings_onboarding.xml",
+      "line": 40,
+      "problem": "onb_battery_title / onb_battery_status (line 43) '電池の最適化の除外' - double の, awkward label.",
+      "fix": "'電池の最適化から除外' (or '電池の最適化の対象外')."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/Resources/Localizable.xcstrings",
+      "line": 144,
+      "problem": "ja home_hero_on_body 'スクリーンタイムが選んだ%lld件を見張っています' garden-paths as 'the N items that Screen Time chose'.",
+      "fix": "'選んだ%lld件をスクリーンタイムで見張っています'."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/Resources/Localizable.xcstrings",
+      "line": 1801,
+      "problem": "ja onb_screentime_tokens '…1日の時間に達したという通知だけです' - 通知 collides with the app's notifications and 1日の時間 is vague (en 'a signal when your daily time is up').",
+      "fix": "'…と、1日の利用時間が終わったという合図だけです。'"
+    },
+    {
+      "severity": "minor",
+      "file": "docs/release/play_listing_draft.md",
+      "line": 448,
+      "problem": "zh-Hant App Store description mixes '短影音App', '不允許App查看其他App', '本App', '選擇App' with '所選 App' (line 455) and the catalog style ('所選 App').",
+      "fix": "Use a half-width space around App throughout §2.5 ('短影音 App', '本 App', '選擇 App')."
+    },
+    {
+      "severity": "minor",
+      "file": "docs/reports/M18_report.md",
+      "line": 203,
+      "problem": "Numbers are stale after 1b: App Store description lengths ko 901 / ja 907 / zh-Hant 763 vs current 903 / 913 / 754 (check_release_docs.py), and the glossary count table (e.g. ja siren 24 -> 25, steps 22 -> 24, Stats 4 -> 5; zh siren 25 -> 26).",
+      "fix": "Regenerate both tables from the current check_release_docs.py output."
+    }
+  ]
+}
