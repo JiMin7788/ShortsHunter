@@ -465,6 +465,23 @@ class AlertStateMachineTest {
         }
     }
 
+    @Test
+    fun m14ac3_freeTimeBeatsZeroDelayAndStepsUnavailableOnEntry() {
+        val cases = listOf(
+            "zero delay" to (free to cfg.copy(warningDelayMs = 0L)),
+            "steps unavailable" to (free.copy(stepsAvailable = false) to cfg),
+        )
+        for ((name, envCfg) in cases) {
+            val t = r(AlertSnapshot(), ShortsVisible, envCfg.first, envCfg.second)
+            assertEquals(name, AlertSnapshot(AlertState.Allowed(now + 90_000L), shortsVisible = true), t.snapshot)
+            assertEquals(
+                name,
+                listOf(ShowOverlay(OverlayModel.AllowanceInfo(2)), ScheduleAllowanceEnd(90_000L)),
+                t.effects,
+            )
+        }
+    }
+
     // ---- M14 AC4 ----
     @Test
     fun m14ac4_shortsGoneFromAllowedTearsDown() {

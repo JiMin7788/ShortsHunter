@@ -51,14 +51,14 @@ Branch: `wave5/M14` · Goals served: G1 (F3 TikTok, F4 free time, F6 vibration o
 ## Unverified / runtime-only (also logged in CLAUDE_CODE_TODO.md)
 - SettingsRepository upgrade over a real MVP DataStore file (new keys read defaults, both persist).
 - EmergencyLogRepository: `loaded` flips after the cold-start read; emergency rejected only until then.
-- TikTok whole-app detection on a device (needs M16 to consume `enabledPackages()`).
+- TikTok whole-app detection on a device. It goes live (on by default) as soon as M14 merges, because the current `ShortsHunterService` already uses `enabledPackages()` and `ShortFormRules.DEFAULT`. The settings toggle only arrives with M17.
 
 ## Runtime plan rows (for docs/release/runtime_test_plan.md §v1)
 - M14-1 Free time (needs M13 + M16): daily free time 5 min → open Shorts → info card "5 min" ~3 s, no vibration; keep watching 5 min → vibration + warning → siren after the delay.
 - M14-2 Free time leave/return: leave Shorts while in free time → card gone, no alert later; come back → card with the remaining minutes.
 - M14-3 Free time vs sleep / strict: inside the sleep window with free time left → sleep alert (vibration + sleep card), not the free-time card; within 30 min after an emergency unlock → siren immediately despite free time left.
 - M14-4 Vibration 0: set vibration count 0 → warning card and siren with no vibration.
-- M14-5 TikTok: toggle on → any TikTok-family screen starts the flow; toggle off → nothing.
+- M14-5 TikTok (live from the M14 merge; toggle part needs M17): with the default on, any TikTok-family screen starts the flow. With the toggle off, nothing happens.
 - M14-6 Emergency fail-closed: cold start into a siren → emergency button works once the log has loaded (normally < 1 s) and the 3/day count is correct after a restart.
 - M14-7 Settings upgrade: MVP build → v1 build over it → previous values kept, TikTok on, free time off.
 
