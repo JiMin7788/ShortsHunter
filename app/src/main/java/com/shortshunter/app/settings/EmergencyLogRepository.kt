@@ -26,6 +26,7 @@ private val Context.emergencyLogStore: DataStore<Preferences> by preferencesData
 /**
  * Emergency-unlock log persisted in DataStore file `emergency_log` (single string key).
  * Reads are served synchronously from memory; writes update memory first, then persist asynchronously.
+ * Fail-closed (F1): until the initial read has finished ([loaded]), [usedToday] reports the limit as used up.
  * Main-thread use only (see architecture §2).
  */
 class EmergencyLogRepository private constructor(context: Context) : EmergencyLogPort {
@@ -33,9 +34,13 @@ class EmergencyLogRepository private constructor(context: Context) : EmergencyLo
     private val store: DataStore<Preferences> = context.emergencyLogStore
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _entries = MutableStateFlow<List<Long>>(emptyList())
+    private val _loaded = MutableStateFlow(false)
 
-    /** Emergency-unlock timestamps (epoch ms, ascending, pruned to 30 days) for UI. */
+    /** Emergency-unlock timestamps (epoch ms, ascending, pruned to 30 days). UI counts must come from here. */
     val entries: StateFlow<List<Long>> = _entries.asStateFlow()
+
+    /** True once the initial DataStore read has finished (also when that read failed); never goes back to false. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     init {
         scope.launch {
@@ -50,12 +55,19 @@ class EmergencyLogRepository private constructor(context: Context) : EmergencyLo
             _entries.update { current ->
                 EmergencyLog.prune((EmergencyLog.decode(stored) + current).distinct(), System.currentTimeMillis())
             }
+            // After the merge, so the first unlocked count already includes the stored history.
+            _loaded.value = true
         }
     }
 
-    /** Count of unlocks on the current local date (system zone), from memory. */
+    /**
+     * Count of unlocks on the current local date (system zone), from memory.
+     *
+     * Fail-closed: returns [Int.MAX_VALUE] while [loaded] is false, so no emergency unlock can be granted on
+     * unknown history. For enforcement only — UI must display counts from [entries], never from this value.
+     */
     override fun usedToday(nowMs: Long): Int =
-        EmergencyLog.countOnDay(_entries.value, nowMs, ZoneId.systemDefault())
+        EmergencyLog.usedTodayOrLocked(_entries.value, _loaded.value, nowMs, ZoneId.systemDefault())
 
     /** Adds [atMs] to memory immediately and persists the pruned list asynchronously. */
     override fun record(atMs: Long) {

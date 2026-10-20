@@ -1,10 +1,12 @@
 package com.shortshunter.app.alert
 
+import com.shortshunter.app.alert.AlertEffect.CancelAllowanceEnd
 import com.shortshunter.app.alert.AlertEffect.CancelVibration
 import com.shortshunter.app.alert.AlertEffect.CancelWarning
 import com.shortshunter.app.alert.AlertEffect.EmergencyRejected
 import com.shortshunter.app.alert.AlertEffect.HideOverlay
 import com.shortshunter.app.alert.AlertEffect.RecordEmergency
+import com.shortshunter.app.alert.AlertEffect.ScheduleAllowanceEnd
 import com.shortshunter.app.alert.AlertEffect.ScheduleWarning
 import com.shortshunter.app.alert.AlertEffect.ShowOverlay
 import com.shortshunter.app.alert.AlertEffect.StartSiren
@@ -12,6 +14,7 @@ import com.shortshunter.app.alert.AlertEffect.StartSteps
 import com.shortshunter.app.alert.AlertEffect.StopSiren
 import com.shortshunter.app.alert.AlertEffect.StopSteps
 import com.shortshunter.app.alert.AlertEffect.Vibrate
+import com.shortshunter.app.alert.AlertEvent.AllowanceElapsed
 import com.shortshunter.app.alert.AlertEvent.CallStarted
 import com.shortshunter.app.alert.AlertEvent.EmergencyUnlock
 import com.shortshunter.app.alert.AlertEvent.ScreenOff
@@ -417,6 +420,208 @@ class AlertStateMachineTest {
             val t = r(AlertSnapshot(), e)
             assertEquals(AlertSnapshot(), t.snapshot)
             assertEquals(emptyList<AlertEffect>(), t.effects)
+        }
+    }
+
+    // ==== M14 (v2): D8 daily free time ====
+    private val allowedStop = listOf(CancelAllowanceEnd, HideOverlay)
+    private val free = env.copy(allowanceLeftMs = 90_000L)
+    private val allowedSnap = AlertSnapshot(AlertState.Allowed(now + 90_000L), shortsVisible = true)
+
+    private fun freeTimeEntry(leftMs: Long, minutes: Int) =
+        listOf(ShowOverlay(OverlayModel.AllowanceInfo(minutes)), ScheduleAllowanceEnd(leftMs))
+
+    // ---- M14 AC3 ----
+    @Test
+    fun m14ac3_freeTimeEntersAllowedWithInfoCardAndTimerOnly() {
+        val t = r(AlertSnapshot(), ShortsVisible, free)
+        assertEquals(AlertSnapshot(AlertState.Allowed(now + 90_000L), shortsVisible = true), t.snapshot)
+        assertEquals(listOf(ShowOverlay(OverlayModel.AllowanceInfo(2)), ScheduleAllowanceEnd(90_000L)), t.effects)
+    }
+
+    @Test
+    fun m14ac3_minutesLeftRoundsUpAndSaturates() {
+        val cases = listOf(
+            1L to 1,
+            59_999L to 1,
+            60_000L to 1,
+            60_001L to 2,
+            120 * 60_000L to 120,
+            Long.MAX_VALUE - now to Int.MAX_VALUE,
+        )
+        for ((left, minutes) in cases) {
+            val t = r(AlertSnapshot(), ShortsVisible, env.copy(allowanceLeftMs = left))
+            assertEquals("left=$left", AlertState.Allowed(now + left), t.snapshot.state)
+            assertEquals("left=$left", freeTimeEntry(left, minutes), t.effects)
+        }
+    }
+
+    @Test
+    fun m14ac3_noFreeTimeLeftGivesNormalWarning() {
+        for (left in listOf(0L, -1L)) {
+            val t = r(AlertSnapshot(), ShortsVisible, env.copy(allowanceLeftMs = left))
+            assertEquals("left=$left", AlertState.Warning(now + 3_000L), t.snapshot.state)
+            assertEquals("left=$left", warningEffects(), t.effects)
+        }
+    }
+
+    @Test
+    fun m14ac3_freeTimeBeatsZeroDelayAndStepsUnavailableOnEntry() {
+        val cases = listOf(
+            "zero delay" to (free to cfg.copy(warningDelayMs = 0L)),
+            "steps unavailable" to (free.copy(stepsAvailable = false) to cfg),
+        )
+        for ((name, envCfg) in cases) {
+            val t = r(AlertSnapshot(), ShortsVisible, envCfg.first, envCfg.second)
+            assertEquals(name, AlertSnapshot(AlertState.Allowed(now + 90_000L), shortsVisible = true), t.snapshot)
+            assertEquals(
+                name,
+                listOf(ShowOverlay(OverlayModel.AllowanceInfo(2)), ScheduleAllowanceEnd(90_000L)),
+                t.effects,
+            )
+        }
+    }
+
+    // ---- M14 AC4 ----
+    @Test
+    fun m14ac4_shortsGoneFromAllowedTearsDown() {
+        val t = r(allowedSnap, ShortsGone, free)
+        assertEquals(AlertSnapshot(), t.snapshot)
+        assertFalse(t.snapshot.shortsVisible)
+        assertEquals(allowedStop, t.effects)
+    }
+
+    // ---- M14 AC5 ----
+    @Test
+    fun m14ac5_allowanceElapsedStartsNormalWarning() {
+        // A residual allowance reported by the env is ignored (forced to 0).
+        for (en in listOf(env, free)) {
+            val t = r(allowedSnap, AllowanceElapsed, en)
+            assertEquals(AlertSnapshot(AlertState.Warning(now + 3_000L), shortsVisible = true), t.snapshot)
+            assertEquals(warningEffects(), t.effects)
+        }
+    }
+
+    @Test
+    fun m14ac5_allowanceElapsedInSleepWindowGoesToSleepAlert() {
+        val t = r(allowedSnap, AllowanceElapsed, free.copy(inSleepWindow = true))
+        assertEquals(sleepSnap, t.snapshot)
+        assertEquals(listOf(Vibrate(3), ShowOverlay(OverlayModel.Sleep)), t.effects)
+    }
+
+    @Test
+    fun m14ac5_allowanceElapsedWithZeroDelayGoesToSirenOrHint() {
+        val c = cfg.copy(warningDelayMs = 0L)
+        val siren = r(allowedSnap, AllowanceElapsed, free, c)
+        assertEquals(AlertSnapshot(AlertState.Siren(3), shortsVisible = true), siren.snapshot)
+        assertEquals(listOf(Vibrate(3)) + sirenEntry(c), siren.effects)
+
+        val noStepsT = r(allowedSnap, AllowanceElapsed, free.copy(stepsAvailable = false), c)
+        assertEquals(AlertSnapshot(AlertState.Idle, shortsVisible = true, rearmRequired = true), noStepsT.snapshot)
+        assertEquals(listOf(Vibrate(3), hint), noStepsT.effects)
+    }
+
+    @Test
+    fun m14ac5_fullFlowFreeTimeThenWarningThenSiren() {
+        val allowed = r(AlertSnapshot(), ShortsVisible, free)
+        val warning = r(allowed.snapshot, AllowanceElapsed, env)
+        assertEquals(AlertState.Warning(now + 3_000L), warning.snapshot.state)
+        assertEquals(warningEffects(), warning.effects)
+        val siren = r(warning.snapshot, WarningElapsed, env)
+        assertEquals(AlertSnapshot(AlertState.Siren(3), shortsVisible = true), siren.snapshot)
+        assertEquals(sirenEntry(), siren.effects)
+    }
+
+    // ---- M14 AC6 ----
+    @Test
+    fun m14ac6_strictIgnoresFreeTimeUntilItExpires() {
+        val strict = AlertSnapshot(strictUntilMs = now + 1_000L)
+        val inWindow = r(strict, ShortsVisible, free.copy(emergencyUsedToday = 1))
+        assertEquals(
+            AlertSnapshot(AlertState.Siren(3), shortsVisible = true, strictUntilMs = now + 1_000L),
+            inWindow.snapshot,
+        )
+        assertEquals(listOf(Vibrate(3)) + sirenEntry(left = 2), inWindow.effects)
+
+        val expired = r(strict, ShortsVisible, free.copy(nowMs = now + 1_000L))
+        assertEquals(AlertState.Allowed(now + 1_000L + 90_000L), expired.snapshot.state)
+        assertEquals(freeTimeEntry(90_000L, 2), expired.effects)
+    }
+
+    @Test
+    fun m14ac6_sleepWindowBeatsFreeTime() {
+        val t = r(AlertSnapshot(), ShortsVisible, free.copy(inSleepWindow = true))
+        assertEquals(sleepSnap, t.snapshot)
+        assertEquals(listOf(Vibrate(3), ShowOverlay(OverlayModel.Sleep)), t.effects)
+    }
+
+    @Test
+    fun m14ac6_rearmBeatsEverything() {
+        val s = AlertSnapshot(rearmRequired = true, strictUntilMs = now + 1_000L)
+        for (en in listOf(free, free.copy(inSleepWindow = true))) {
+            val t = r(s, ShortsVisible, en)
+            assertEquals(s.copy(shortsVisible = true), t.snapshot)
+            assertEquals(emptyList<AlertEffect>(), t.effects)
+        }
+    }
+
+    // ---- M14 AC7 ----
+    @Test
+    fun m14ac7_screenOffCallStartedAndInCallFromAllowedTearDown() {
+        val off = r(allowedSnap, ScreenOff, free)
+        assertEquals(AlertSnapshot(), off.snapshot)
+        assertEquals(allowedStop, off.effects)
+
+        val call = r(allowedSnap, CallStarted, free)
+        assertEquals(idleVisible, call.snapshot)
+        assertEquals(allowedStop, call.effects)
+
+        val inCall = free.copy(inCall = true)
+        for (e in listOf(ShortsVisible, Step, WarningElapsed, EmergencyUnlock, StepsUnavailable, AllowanceElapsed)) {
+            val t = r(allowedSnap, e, inCall)
+            assertEquals("$e", idleVisible, t.snapshot)
+            assertEquals("$e", allowedStop, t.effects)
+        }
+        val gone = r(allowedSnap, ShortsGone, inCall)
+        assertEquals(AlertSnapshot(), gone.snapshot)
+        assertEquals(allowedStop, gone.effects)
+    }
+
+    // ---- M14 AC8 ----
+    @Test
+    fun m14ac8_staleAllowanceElapsedIsNoOp() {
+        for (s in listOf(AlertSnapshot(), idleVisible, warningSnap, sirenSnap, sleepSnap)) {
+            for (en in listOf(env, free, free.copy(inSleepWindow = true))) {
+                val t = r(s, AllowanceElapsed, en)
+                assertEquals("${s.state}", s, t.snapshot)
+                assertEquals("${s.state}", emptyList<AlertEffect>(), t.effects)
+            }
+        }
+    }
+
+    // ---- M14 AC9 ----
+    @Test
+    fun m14ac9_d3AfterStepUnlockHonorsFreeTimeLeft() {
+        val lastStep = AlertSnapshot(AlertState.Siren(1), shortsVisible = true)
+        val withFree = r(lastStep, Step, free)
+        assertEquals(allowedSnap, withFree.snapshot)
+        assertEquals(sirenStop + freeTimeEntry(90_000L, 2), withFree.effects)
+
+        val noFree = r(lastStep, Step, env)
+        assertEquals(AlertSnapshot(AlertState.Warning(now + 3_000L), shortsVisible = true), noFree.snapshot)
+        assertEquals(sirenStop + warningEffects(), noFree.effects)
+    }
+
+    // ---- M14 §2 Allowed rows: everything else is a no-op ----
+    @Test
+    fun m14_allowedIgnoresOtherEvents() {
+        val envs = listOf(env, free, free.copy(inSleepWindow = true), env.copy(stepsAvailable = false))
+        for (e in listOf(ShortsVisible, Step, EmergencyUnlock, StepsUnavailable, WarningElapsed)) {
+            for (en in envs) {
+                val t = r(allowedSnap, e, en)
+                assertEquals("$e", allowedSnap, t.snapshot)
+                assertEquals("$e", emptyList<AlertEffect>(), t.effects)
+            }
         }
     }
 }

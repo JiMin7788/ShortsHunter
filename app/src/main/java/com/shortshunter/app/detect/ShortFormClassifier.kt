@@ -2,7 +2,8 @@ package com.shortshunter.app.detect
 
 /**
  * Pure classifier deciding whether a [UiNode] tree shows a full-screen short-form player
- * (YouTube Shorts / Instagram Reels). Reads view structure only; never retains nodes.
+ * (YouTube Shorts / Instagram Reels, or any screen of a whole-app target such as TikTok, D9).
+ * Reads view structure only; never retains nodes.
  */
 object ShortFormClassifier {
     /** Maximum number of nodes examined per call (root included). */
@@ -12,7 +13,8 @@ object ShortFormClassifier {
     const val MAX_DEPTH = 80
 
     /**
-     * Returns true if a visible node whose `viewId` exactly equals one of the package's marker IDs
+     * Returns true if the package's rule is [ShortFormRule.wholeApp] (D9: decided without visiting any node),
+     * or if a visible node whose `viewId` exactly equals one of the package's marker IDs
      * covers at least `minHeightFraction` of the root height (height test skipped when root height <= 0).
      * Returns false for packages without a rule, or if no match is found within [MAX_NODES] / [MAX_DEPTH].
      */
@@ -22,6 +24,7 @@ object ShortFormClassifier {
         rules: Map<String, ShortFormRule> = ShortFormRules.DEFAULT,
     ): Boolean {
         val rule = rules[packageName] ?: return false
+        if (rule.wholeApp) return true
         val rootHeight = root.bounds.height
         val minHeight = rule.minHeightFraction * rootHeight
 

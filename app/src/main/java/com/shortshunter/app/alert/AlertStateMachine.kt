@@ -3,8 +3,8 @@ package com.shortshunter.app.alert
 import kotlin.math.ceil
 
 /**
- * Pure reducer for the alert flow (M03). Implements the core flow plus exceptions E1-E6 and decisions D1/D3
- * from `00_PROJECT_OVERVIEW.md`.
+ * Pure reducer for the alert flow (M03, v2 M14). Implements the core flow plus exceptions E1-E6 and decisions
+ * D1/D3/D8 (daily free time, [AlertState.Allowed]) from `00_PROJECT_OVERVIEW.md`.
  *
  * Pure: no clocks, no randomness, no I/O. Never throws. All time comes from [AlertEnv.nowMs].
  */
@@ -67,8 +67,14 @@ object AlertStateMachine {
                 else -> noOp(base)
             }
 
-            // Lead seam (wave 4): D8 not implemented yet; M24 replaces this row. Unreachable while allowance is 0.
-            is AlertState.Allowed -> noOp(base)
+            is AlertState.Allowed -> when (e) {
+                AlertEvent.ShortsGone -> Transition(base.copy(state = AlertState.Idle), stop(state))
+                // D8: free time used up while watching -> normal detection with no free time left. Strict cannot
+                // apply here (strict skips free time, so Allowed is never entered inside a strict window).
+                AlertEvent.AllowanceElapsed ->
+                    detect(base.copy(state = AlertState.Idle), env.copy(allowanceLeftMs = 0L), cfg)
+                else -> noOp(base) // ShortsVisible, Step, EmergencyUnlock, StepsUnavailable, WarningElapsed.
+            }
         }
     }
 
@@ -129,7 +135,10 @@ object AlertStateMachine {
         else -> noOp(s) // WarningElapsed (stale timer) and anything else.
     }
 
-    /** What happens when Shorts is seen while Idle. [s] must already have `shortsVisible = true`. */
+    /**
+     * What happens when Shorts is seen while Idle. [s] must already have `shortsVisible = true`.
+     * Order (D8): re-arm -> sleep window -> strict -> free time -> zero delay -> warning.
+     */
     private fun detect(s: AlertSnapshot, env: AlertEnv, cfg: AlertConfig): Transition {
         val vibrate = AlertEffect.Vibrate(cfg.vibrationCount)
         return when {
@@ -139,6 +148,14 @@ object AlertStateMachine {
                 listOf(vibrate, AlertEffect.ShowOverlay(OverlayModel.Sleep)),
             )
             env.nowMs < s.strictUntilMs -> enterSiren(s, env, cfg, listOf(vibrate))
+            // D8: free time is not shamed -> info card + end timer only, no vibration, no warning.
+            env.allowanceLeftMs > 0L -> Transition(
+                s.copy(state = AlertState.Allowed(env.nowMs + env.allowanceLeftMs)),
+                listOf(
+                    AlertEffect.ShowOverlay(OverlayModel.AllowanceInfo(minutesLeft(env.allowanceLeftMs))),
+                    AlertEffect.ScheduleAllowanceEnd(env.allowanceLeftMs),
+                ),
+            )
             cfg.warningDelayMs <= 0L -> enterSiren(s, env, cfg, listOf(vibrate))
             else -> Transition(
                 s.copy(state = AlertState.Warning(env.nowMs + cfg.warningDelayMs)),
@@ -185,7 +202,7 @@ object AlertStateMachine {
         is AlertState.Siren ->
             listOf(AlertEffect.StopSiren, AlertEffect.StopSteps, AlertEffect.CancelVibration, AlertEffect.HideOverlay)
         AlertState.SleepAlert -> listOf(AlertEffect.CancelVibration, AlertEffect.HideOverlay)
-        is AlertState.Allowed -> listOf(AlertEffect.CancelAllowanceEnd)
+        is AlertState.Allowed -> listOf(AlertEffect.CancelAllowanceEnd, AlertEffect.HideOverlay)
     }
 
     private fun noOp(s: AlertSnapshot) = Transition(s, emptyList())
@@ -195,4 +212,7 @@ object AlertStateMachine {
 
     /** `ceil(warningDelayMs / 1000)`; Double->Int conversion saturates, so this never throws. */
     private fun secs(cfg: AlertConfig): Int = ceil(cfg.warningDelayMs / 1000.0).toInt()
+
+    /** D8: `ceil(leftMs / 60 000)`, >= 1 for any `leftMs > 0`; Double->Int conversion saturates, never throws. */
+    private fun minutesLeft(leftMs: Long): Int = ceil(leftMs / 60_000.0).toInt()
 }
