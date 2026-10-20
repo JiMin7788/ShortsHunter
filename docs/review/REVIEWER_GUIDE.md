@@ -13,9 +13,11 @@ Checklist (every item → a `criteria` key in the verdict):
   `docs/reports/contract_hashes.txt`?
 - **C. Acceptance criteria**: find the code + the test for every AC. Missing test for a pure-tier AC = fail for that
   AC. Write at least one extra edge-case test mentally per AC and check the code handles it.
-- **D. Design ⇄ function** (UI/overlay/iOS modules): 04 §8 audit items that apply; every control has behavior,
+- **D. Design ⇄ function** (UI/overlay/iOS modules): `bash tools/verify/design_audit.sh` (findings in the module's
+  files = major) + the manual 04 §8 audit items that apply; every control has behavior,
   every feature has UI; tokens/components used; dark mode readable.
-- **E. Localization** (modules with strings): en + ko present for every new key; placeholders match; plurals for
+- **E. Localization** (modules with strings): `python tools/verify/l10n_check.py --locales ko` (all locales from
+  wave 7) must report 0 errors for the module's keys; en + ko present for every new key; placeholders match; plurals for
   counts; glossary; no hard-coded user-facing text; overlay length limits.
 - **F. Android correctness** for code you cannot run: API guards (minSdk 26, target 36), main-thread use, leaks
   (listeners unregistered, MediaPlayer released, overlay removed, coroutines cancelled), null safety, process death,
