@@ -51,6 +51,9 @@ Alert palette (overlay, identical in light and dark because it is drawn over oth
 | `alertHint` | `#424242` | Steps-unavailable hint card |
 
 Every Material 3 color role is set in both schemes (none may fall back to the baseline purple).
+Because `secondary` means *success* (green), M3 components whose defaults use `secondary`/`secondaryContainer` for
+neutral parts get explicit colors: sliders = filled track + thumb `primary`, empty track `surfaceVariant`, ticks
+`onPrimary` / `onSurfaceVariant`; progress indicators = indicator `primary`, track `surfaceVariant` (FIX2 U1/U6).
 
 Usage rules: status OK → `surfaceContainer` card + `secondary` check icon; status problem → `errorContainer`;
 protection active hero → `primaryContainer`; protection off hero → `errorContainer`; stats "good" numbers →
@@ -63,6 +66,8 @@ Material 3 default type scale on the system font (no bundled or downloaded fonts
 - Hero numbers (stats tiles): `headlineSmall` SemiBold. Labels: `labelLarge`. Body: `bodyLarge` / captions `bodySmall` in `onSurfaceVariant`.
 - Overlay: title 20 sp bold, body 16 sp, button 15 sp; all white.
 - Never hard-code `sp` in Compose screens; use `MaterialTheme.typography`.
+- Line breaking: body/label roles use `LineBreak.Paragraph` + `WordBreak.Phrase`, display/headline/title use
+  `LineBreak.Heading`, so Korean/Japanese do not break inside words on API 33+ (FIX2 U3).
 
 ## 4. Spacing, shape, elevation
 
@@ -80,7 +85,7 @@ Material 3 default type scale on the system font (no bundled or downloaded fonts
 | `SectionHeader(text)` | Settings/Stats section title (divider + `titleMedium` primary) |
 | `SwitchRow(label, checked, onCheckedChange, caption?)` | Boolean setting |
 | `IntSliderRow(label, value, range, step, valueText, onCommit, withStepper?)` | Numeric setting; commits on release |
-| `TimeRow(label, minuteOfDay, onPicked)` | 24 h time picker row |
+| `TimeRow(label, minuteOfDay, onPicked)` | 24 h time row; opens a Material 3 time picker dialog (`large` shape, `surfaceContainerHigh`, title = row label, Cancel / OK) |
 | `NavRow(label, value?, onClick)` | Row that opens another screen or system setting (chevron) |
 | `HeroStatusCard(active, title, body, onClick?)` | Home "protection" status |
 | `StatusCard(label, value, ok, onClick?)` | Permission / setup item with check or warning icon |

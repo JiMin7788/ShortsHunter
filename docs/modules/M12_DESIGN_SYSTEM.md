@@ -33,7 +33,7 @@ behavior into `ui/components`, but do NOT edit SettingsScreen.kt; M17 switches i
 ## 2. Components (`ui/components/`)
 Exactly the 04 §5 list with those signatures (you may add `modifier: Modifier = Modifier` last-but-content).
 - `IntSliderRow` / `TimeRow` / `SwitchRow` / `SectionHeader` keep the current SettingsScreen behavior
-  (commit on release, stepper option, 24 h TimePickerDialog) — copy, then restyle per tokens.
+  (commit on release, stepper option, 24 h time picker — Material 3 dialog since FIX2 U5) — copy, then restyle per tokens.
 - `StatusCard`: leading icon (`Icons.Filled.CheckCircle` OK / `Icons.Filled.Warning` problem — both in icons-core;
   verify, else use `Check`/`Warning`), clickable only when `onClick != null`, problem = errorContainer.
 - `HeroStatusCard(active, title, body, onClick?)`: large shape, primaryContainer when active, errorContainer when not.
