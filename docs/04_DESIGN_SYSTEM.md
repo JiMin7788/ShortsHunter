@@ -85,7 +85,7 @@ Material 3 default type scale on the system font (no bundled or downloaded fonts
 | `HeroStatusCard(active, title, body, onClick?)` | Home "protection" status |
 | `StatusCard(label, value, ok, onClick?)` | Permission / setup item with check or warning icon |
 | `StatTile(value, label, positive?)` | One number + label (stats grid) |
-| `WeeklyBarChart(values, labels, highlightLast, contentDescription)` | 7-day bars, Canvas, accessible description |
+| `WeeklyBarChart(values, labels, highlightLast, contentDescription, valueLabels = emptyList())` | 7-day bars, Canvas, per-day value above each bar (FIX1 B7), accessible description |
 
 `@Preview` functions follow the same rules as screens: sample text comes from string resources (no literals), so
 `design_audit.sh` has no exceptions.
