@@ -71,6 +71,18 @@ big remaining-steps counter + progress, siren playing, emergency hint. Stats: 7-
 Settings: apps, free time, steps to unlock, grant minutes, bedtime, emergency log, language (opens iOS Settings),
 about. All strings via the String Catalog in 5 languages (05).
 
+## Lead decisions (2026-10-21, after attempt 1)
+- Q1 Free time 0: a siren is counted when usage raises the shield or when the user walks off a start-of-day shield — accepted.
+- Q2 Extra `resync` reducer event (re-apply state after app selection / settings change) — accepted, part of the API.
+- Q3 Screen Time cannot report partial usage, so changing **free time** mid-period would hand out fresh minutes.
+  iOS applies free-time changes from the next day roll; the settings caption says so (platform difference, D11).
+  Steps / grant / bedtime changes apply immediately.
+- Q4 Motion & Fitness denied: the shield stays (no bypass on iOS); Home and Walk show why and how to fix it (open
+  Settings) and point to emergency unlock. Documented as a platform difference from Android E6.
+- Q5 CallKit is removed (China App Store risk); `AVAudioSession` interruption alone stops the siren on calls (P4).
+- Q6 iOS-only keys are aligned with Android keys by M17/M18 (M18 owns the final ja/zh wording on both platforms).
+- Q7 AppIcon is re-rendered from the M12 vector (`app/src/main/res/drawable/ic_launcher_*.xml`) after M12 merges.
+
 ## Acceptance criteria
 - AC1 `ios/project.yml` defines the 4 targets + package dependency, deployment iOS 16.0, app group + Family Controls
   entitlements files, Info.plist keys (`NSMotionUsageDescription`, localized). README lists exact Mac build steps.
