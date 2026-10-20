@@ -53,11 +53,13 @@
   },
   "M12": {
    "status": "in_progress",
-   "attempt": 1
+   "attempt": 2,
+   "note": "attempt 1 FAIL: design_audit preview literals (major) + 4 minors"
   },
   "M13": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "review",
+   "attempt": 1,
+   "note": "attempt 1 PASS with 4 minors; fixing before merge"
   },
   "M14": {
    "status": "pass",
@@ -85,5 +87,5 @@
    "attempt": 0
   }
  },
- "updated": "2026-10-21T06:30:00+09:00"
+ "updated": "2026-10-21T07:30:00+09:00"
 }
