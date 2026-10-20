@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared UI components (ui/components, M12). -->
+    <string name="components_back">Back</string>
+    <string name="components_decrease" translatable="false">−</string>
+    <string name="components_increase" translatable="false">+</string>
+    <string name="components_decrease_description">Decrease</string>
+    <string name="components_increase_description">Increase</string>
+    <string name="components_time_format" translatable="false">%1$02d:%2$02d</string>
+
+    <!-- formatDuration(ms): hours + minutes, or minutes only below one hour. -->
+    <string name="duration_hm">%1$dh %2$dm</string>
+    <plurals name="duration_m">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+
+    <!-- Sample text for the component @Preview functions only (04 §5: previews use resources, no literals). -->
+    <string name="components_preview_title">Screen title</string>
+    <string name="components_preview_label">Setting name</string>
+    <string name="components_preview_caption">Short explanation of the setting</string>
+    <string name="components_preview_value">Value</string>
+    <string name="components_preview_chart">Bars for the last 7 days</string>
+</resources>

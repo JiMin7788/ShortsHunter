@@ -55,9 +55,11 @@ object GoneFilter {
     //  else → Gone
 }
 ```
-Service: RECHECK sets `goneCheckPending = true` and schedules the throttled classification (same 300 ms trailing
-runnable); GONE_NOW cancels pending work and emits false; the classification clears `goneCheckPending` after
-deciding. ScreenOff resets it.
+Service: RECHECK sets `goneCheckPending = true`, runs one classification **immediately** (so leaving Shorts right
+before the warning deadline is not delayed into a siren — Lead decision after attempt 1) and also schedules the
+throttled follow-up classification (same 300 ms trailing runnable) in case the active-window root had not switched
+yet; GONE_NOW cancels pending work and emits false; a classification clears `goneCheckPending` only once it decided
+Gone or Classify (a `Keep` from the immediate check leaves it pending for the follow-up). ScreenOff resets it.
 
 ## 4. ServiceStatus (for M17)
 ```kotlin

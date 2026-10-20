@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- CJK limits (05 §3): title ≤ 16 chars, body ≤ 24 chars. -->
     <string name="overlay_warning_title">쇼츠 시청 감지!!</string>
-    <string name="overlay_warning_body">%1$d초 안에 나가세요</string>
+    <plurals name="overlay_warning_body">
+        <item quantity="other">%1$d초 안에 나가세요</item>
+    </plurals>
     <string name="overlay_siren_title">🚨 쇼츠 시청 경보 🚨</string>
-    <string name="overlay_siren_steps">%1$d걸음 걸으면 꺼져요</string>
-    <string name="overlay_emergency">긴급 해제 (%1$d회 남음)</string>
+    <plurals name="overlay_siren_steps">
+        <item quantity="other">%1$d걸음 걸으면 꺼져요</item>
+    </plurals>
+    <plurals name="overlay_emergency">
+        <item quantity="other">긴급 해제 (%1$d회 남음)</item>
+    </plurals>
     <string name="overlay_emergency_none">오늘 긴급 해제 모두 사용</string>
     <string name="overlay_steps_unavailable_title">걸음 센서를 쓸 수 없어요</string>
-    <string name="overlay_steps_unavailable_body">신체 활동 권한을 허용해야 사이렌을 걸어서 끌 수 있어요</string>
+    <string name="overlay_steps_unavailable_body">걸음을 세려면 신체 활동 권한을 허용하세요</string>
     <string name="overlay_allowance_title">자유 시간 사용 중</string>
-    <string name="overlay_allowance_body">오늘 남은 자유 시간 %1$d분</string>
+    <plurals name="overlay_allowance_body">
+        <item quantity="other">오늘 남은 자유 시간 %1$d분</item>
+    </plurals>
     <string name="overlay_sleep_title">취침 시간이에요</string>
     <string name="overlay_sleep_body">쇼츠 그만 보고 자요</string>
 </resources>
