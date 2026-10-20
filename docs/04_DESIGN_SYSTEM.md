@@ -102,6 +102,8 @@ foreground (themed icons, Android 13+). App theme `Theme.ShortsHunter` (light/da
 
 ## 8. Consistency audit (Reviewer / FINAL_V1)
 
+Automated part: `bash tools/verify/design_audit.sh` (items 1-3, overlay palette, P1/P3 grep). The rest is manual.
+
 1. No color literal (`Color(0x…)`, `Color.rgb`, `#…`) outside `ui/theme/**` and `BrandPalette.kt` (grep).
 2. Every screen is wrapped by `ShortsHunterTheme`; secondary screens use `AppTopBar`; settings rows use §5 components.
 3. Every string the user sees comes from resources (no literals in `Text(...)`), in all 5 locales.
