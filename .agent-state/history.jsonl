@@ -45,3 +45,5 @@
 {"ts": "2026-10-21T06:45:41+09:00", "event": "lead_fix", "module": "FIX1", "note": "FX1-FX5 merged (Lead-reviewed diffs + gates): main 361/361 tests, lint 0 errors / 7 version notices, l10n 160 keys strict 0, design clean, iOS core 86; iOS settings_emergency_caption renamed _ios"}
 {"ts": "2026-10-21T06:45:41+09:00", "event": "report", "module": "RUNTIME", "note": "emulator pass 1: 31 PASS / 4 FAIL / 5 BLOCKED, 0 crash/ANR; YouTube markers confirmed on real YouTube 20.10.41; B1 PiP, B3 dialogs, B4 reconnect, U1-U7 -> FIX2"}
 {"ts": "2026-10-21T06:45:41+09:00", "event": "assign", "module": "FY1,FY2,FY3", "note": "docs/modules/FIX2_RUNTIME.md"}
+{"ts": "2026-10-21T07:23:49+09:00", "event": "lead_fix", "module": "FIX2", "note": "FY1 (delta review PASS) + FY2-FY5 merged; main 397/397, lint 0/7, l10n 162 strict 0, design clean, docs 0, iOS core 86"}
+{"ts": "2026-10-21T07:23:49+09:00", "event": "assign", "module": "FINAL_V1", "note": "attempt 2: reviewers A/B/C + emulator runtime pass 2 on main 0ac7cfa"}

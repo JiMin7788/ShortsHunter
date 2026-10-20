@@ -1,5 +1,5 @@
 {
- "phase": "v1_fix2",
+ "phase": "v1_final2",
  "current_wave": 8,
  "modules": {
   "M01": {
@@ -87,9 +87,8 @@
    "note": "merged 252ed88; 14 minors fixed"
   },
   "FINAL_V1": {
-   "status": "fail",
-   "attempt": 1,
-   "note": "A FAIL (2 major), B FAIL (3 major), C FAIL (2 major) -> FIX1"
+   "status": "in_progress",
+   "attempt": 2
   },
   "FX1": {
    "status": "pass",
@@ -117,21 +116,30 @@
    "note": "merged"
   },
   "FY1": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged"
   },
   "FY2": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged"
   },
   "FY3": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged"
   },
   "FY4": {
-   "status": "pending",
-   "attempt": 0
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged"
+  },
+  "FY5": {
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged"
   }
  },
- "updated": "2026-10-21T06:45:41+09:00"
+ "updated": "2026-10-21T07:23:49+09:00"
 }
