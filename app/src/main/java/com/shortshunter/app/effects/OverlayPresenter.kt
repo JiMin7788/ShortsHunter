@@ -9,6 +9,8 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +24,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.annotation.StringRes
 import com.shortshunter.app.R
 import com.shortshunter.app.alert.OverlayModel
 import com.shortshunter.app.alert.OverlayPort
@@ -36,8 +39,9 @@ import com.shortshunter.app.ui.theme.BrandPalette
  * app below. The 8 dp shadow is drawn in the window's surface insets, which never receive input.
  *
  * Main thread only. [show] updates in place (no remove/add); [hide] is idempotent; both clear every pending
- * callback and the emergency-tap handler. While attached, a configuration or window-inset change (rotation,
- * navigation mode) re-places the card with `updateViewLayout`, also without remove/add.
+ * callback and the emergency-tap handler — except that a Siren → Siren update (one per step) keeps the running
+ * 500 ms flash, so the card keeps flashing while the user walks. While attached, a configuration or window-inset
+ * change (rotation, navigation mode) re-places the card with `updateViewLayout`, also without remove/add.
  */
 class OverlayPresenter(private val service: AccessibilityService) : OverlayPort {
 
@@ -52,6 +56,8 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
     private lateinit var emergency: Button
     private var attached = false
     private var placement: CardPlacement? = null
+    /** Model currently rendered on the attached card; null when hidden. */
+    private var shown: OverlayModel? = null
 
     private var countdownLeft = 0
     private var flashOn = false
@@ -86,7 +92,14 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
 
     /** Attaches the card if needed and renders [model] in place (no remove/add). */
     override fun show(model: OverlayModel, onEmergencyTap: () -> Unit) {
-        handler.removeCallbacksAndMessages(null)
+        val keepFlash = keepsSirenFlash(shown, model)
+        if (keepFlash) {
+            handler.removeCallbacks(countdownTick)
+            handler.removeCallbacks(autoHide)
+            handler.removeCallbacks(replacePlacement)
+        } else {
+            handler.removeCallbacksAndMessages(null)
+        }
         onEmergency = {}
         val view = card ?: buildCard().also { card = it }
         val target = currentPlacement()
@@ -102,6 +115,7 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
         } else {
             place(view, target)
         }
+        shown = model
         if (model !is OverlayModel.Siren) sirenProgress.reset()
         when (model) {
             is OverlayModel.Warning -> {
@@ -111,7 +125,11 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
                 if (countdownLeft > 0) handler.postDelayed(countdownTick, TICK_MS)
             }
             is OverlayModel.Siren -> {
-                render(BrandPalette.ALERT_SIREN, R.string.overlay_siren_title)
+                if (!keepFlash) {
+                    render(BrandPalette.ALERT_SIREN, R.string.overlay_siren_title)
+                    flashOn = true
+                    handler.postDelayed(flashTick, FLASH_MS)
+                }
                 val remaining = model.stepsRemaining.coerceAtLeast(0)
                 body.text = quantity(R.plurals.overlay_siren_steps, remaining)
                 val walked = sirenProgress.update(remaining)
@@ -129,8 +147,6 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
                     emergency.alpha = DISABLED_ALPHA
                     emergency.text = service.getString(R.string.overlay_emergency_none)
                 }
-                flashOn = true
-                handler.postDelayed(flashTick, FLASH_MS)
             }
             OverlayModel.Sleep -> {
                 render(BrandPalette.ALERT_SLEEP, R.string.overlay_sleep_title)
@@ -138,7 +154,7 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
             }
             OverlayModel.StepsUnavailableHint -> {
                 render(BrandPalette.ALERT_HINT, R.string.overlay_steps_unavailable_title)
-                body.text = service.getString(R.string.overlay_steps_unavailable_body)
+                body.text = service.getString(stepsHintBody(hasStepDetector()))
                 handler.postDelayed(autoHide, AUTO_HIDE_MS)
             }
             is OverlayModel.AllowanceInfo -> {
@@ -154,6 +170,7 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
         handler.removeCallbacksAndMessages(null)
         onEmergency = {}
         sirenProgress.reset()
+        shown = null
         val view = card
         if (attached && view != null) {
             try {
@@ -181,6 +198,11 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
     private fun onGeometryChanged() {
         handler.post(replacePlacement)
     }
+
+    /** L-B1: whether this phone has a step detector at all (the hint body then names the missing permission). */
+    private fun hasStepDetector(): Boolean =
+        (service.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)
+            ?.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) != null
 
     /** Common part of every model: card color + title; siren-only views hidden (the Siren branch re-shows them). */
     private fun render(color: Int, titleRes: Int) {
@@ -352,6 +374,21 @@ class OverlayPresenter(private val service: AccessibilityService) : OverlayPort 
         const val RIPPLE_ALPHA = 0x40
     }
 }
+
+/**
+ * A5: true when [next] only updates a Siren already on the card ([previous]); the running flash is then kept (no
+ * color reset, no re-post), otherwise every pending callback is cleared and the model is rendered from scratch.
+ */
+internal fun keepsSirenFlash(previous: OverlayModel?, next: OverlayModel): Boolean =
+    previous is OverlayModel.Siren && next is OverlayModel.Siren
+
+/**
+ * B1 / L-B1: body of the StepsUnavailableHint card by cause — no step detector on this phone, else the missing
+ * Physical activity permission (StepSensor.isAvailable() checks exactly these two).
+ */
+@StringRes
+internal fun stepsHintBody(hasStepDetector: Boolean): Int =
+    if (hasStepDetector) R.string.overlay_steps_unavailable_body else R.string.overlay_steps_no_sensor_body
 
 /**
  * True when an attached card ([applied] non-null) must move to [target]; false when not attached (show() attaches

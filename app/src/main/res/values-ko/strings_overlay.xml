@@ -15,6 +15,7 @@
     <string name="overlay_emergency_none">오늘 긴급 해제 모두 사용</string>
     <string name="overlay_steps_unavailable_title">걸음 센서를 쓸 수 없어요</string>
     <string name="overlay_steps_unavailable_body">걸음을 세려면 신체 활동 권한을 허용하세요</string>
+    <string name="overlay_steps_no_sensor_body">이 휴대폰은 걸음을 못 세서 경고만 해요</string>
     <string name="overlay_allowance_title">자유 시간 사용 중</string>
     <plurals name="overlay_allowance_body">
         <item quantity="other">오늘 남은 자유 시간 %1$d분</item>

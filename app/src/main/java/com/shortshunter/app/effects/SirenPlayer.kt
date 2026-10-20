@@ -12,16 +12,18 @@ import kotlin.math.roundToInt
 
 /**
  * [SirenPort] adapter: loops `R.raw.siren` on the alarm stream.
- * D6: while playing, STREAM_ALARM is set to `max(1, round(maxAlarm * volume))`; the previous volume is
- * restored exactly once on [stop] or on start failure. Main thread only; start/stop are idempotent.
+ * D6: while playing, STREAM_ALARM is set to [sirenAlarmVolume]. The user's baseline is held through the process-wide
+ * [AlarmVolumeGuard] (acquired before the first volume change, released exactly once on [stop] or on start failure),
+ * so the service siren and the settings preview share one baseline and a process death is repaired on the next
+ * start. Main thread only; start/stop are idempotent.
  */
 class SirenPlayer(private val context: Context) : SirenPort {
 
     private val audio: AudioManager? =
         context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var player: MediaPlayer? = null
-    /** Alarm volume before we changed it; null = nothing to restore. */
-    private var savedAlarmVolume: Int? = null
+    /** True between [AlarmVolumeGuard.acquire] and its single matching release. */
+    private var holdsBaseline = false
 
     /** Starts the looping siren at [volume] (0..1). If already playing, only re-applies the volume. */
     override fun start(volume: Float) {
@@ -29,6 +31,7 @@ class SirenPlayer(private val context: Context) : SirenPort {
             applyVolume(volume)
             return
         }
+        holdBaseline()
         applyVolume(volume)
         var mp: MediaPlayer? = null
         try {
@@ -50,39 +53,41 @@ class SirenPlayer(private val context: Context) : SirenPort {
             Log.e(TAG, "siren start failed", e)
             try { mp?.release() } catch (_: Exception) {}
             player = null
-            restoreVolume()
+            releaseBaseline()
         }
     }
 
-    /** Stops and releases the player and restores the remembered alarm volume. No-op when idle. */
+    /** Stops and releases the player and releases the alarm baseline (the last holder restores it). Idempotent. */
     override fun stop() {
         player?.let { mp ->
             player = null
             try { mp.stop() } catch (e: IllegalStateException) { Log.w(TAG, "stop", e) }
             mp.release()
         }
-        restoreVolume()
+        releaseBaseline()
+    }
+
+    private fun holdBaseline() {
+        val am = audio ?: return
+        if (holdsBaseline) return
+        AlarmVolumeGuard.acquire(context, am)
+        holdsBaseline = true
+    }
+
+    private fun releaseBaseline() {
+        val am = audio ?: return
+        if (!holdsBaseline) return
+        holdsBaseline = false
+        AlarmVolumeGuard.release(context, am)
     }
 
     private fun applyVolume(volume: Float) {
         val am = audio ?: return
         try {
-            if (savedAlarmVolume == null) savedAlarmVolume = am.getStreamVolume(AudioManager.STREAM_ALARM)
-            val maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-            val target = max(1, (maxAlarm * volume.coerceIn(0f, 1f)).roundToInt())
+            val target = sirenAlarmVolume(am.getStreamMaxVolume(AudioManager.STREAM_ALARM), volume)
             am.setStreamVolume(AudioManager.STREAM_ALARM, target, 0)
         } catch (e: SecurityException) {
             Log.w(TAG, "cannot set alarm volume", e)
-        }
-    }
-
-    private fun restoreVolume() {
-        val saved = savedAlarmVolume ?: return
-        savedAlarmVolume = null
-        try {
-            audio?.setStreamVolume(AudioManager.STREAM_ALARM, saved, 0)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "cannot restore alarm volume", e)
         }
     }
 
@@ -90,3 +95,7 @@ class SirenPlayer(private val context: Context) : SirenPort {
         const val TAG = "SirenPlayer"
     }
 }
+
+/** D6: the STREAM_ALARM index while the siren plays, `max(1, round(maxAlarm * volume))` with [volume] in 0..1. */
+internal fun sirenAlarmVolume(maxAlarm: Int, volume: Float): Int =
+    max(1, (maxAlarm * volume.coerceIn(0f, 1f)).roundToInt())
