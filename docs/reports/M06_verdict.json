@@ -1,0 +1,8 @@
+{"module":"M06","attempt":1,"verdict":"PASS",
+ "hard_rule_violations":[],
+ "criteria":{"AC1":"pass","AC2":"pass","AC3":"pass","AC4":"pass","AC5":"pass"},
+ "verify":{"pure_tests":"69/69 (SleepWindowTest 6/6)","android_compile":"ok","unverified_files":[]},
+ "issues":[
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/env/CallStateMonitor.kt","line":40,"problem":"start() seeds the baseline from the current audio mode without calling onChange, so a call already in progress when the monitor starts is never reported through the callback. This matches the spec's edge-only wording and is disclosed in the report.","fix":"M07 should read isInCall() right after start() and seed AlertEnv from it. Alternatively, Lead could have the spec require an initial onChange(true) when the monitor starts during a call."},
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/env/CallStateMonitor.kt","line":41,"problem":"A manual review found the API guards for minSdk 26 correct: mainExecutor and OnModeChangedListener are guarded for API 31+, MODE_CALL_SCREENING for 30+, the redirect modes for 33+, RECEIVER_NOT_EXPORTED for 33+ and ACTIVITY_RECOGNITION for 29+. Lint NewApi has not been run (no Gradle in the sandbox); it is logged in CLAUDE_CODE_TODO.md.","fix":"Run ./gradlew lintDebug locally and confirm there are no NewApi findings in env/*."}
+ ]}

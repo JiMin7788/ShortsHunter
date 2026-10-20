@@ -1,0 +1,51 @@
+{
+ "phase": "mvp_done",
+ "current_wave": 3,
+ "modules": {
+  "M01": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M02": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M03": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M04": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M05": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M06": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M07": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "M08": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M09": {
+   "status": "pass",
+   "attempt": 1
+  },
+  "M10": {
+   "status": "pass",
+   "attempt": 2
+  },
+  "FINAL": {
+   "status": "pass",
+   "attempt": 2
+  }
+ },
+ "updated": "2026-10-21T03:20:00+09:00"
+}

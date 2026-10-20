@@ -1,0 +1,5 @@
+{"module":"M02","attempt":1,"verdict":"PASS",
+ "hard_rule_violations":[],
+ "criteria":{"AC1":"pass","AC2":"pass","AC3":"pass","AC4":"pass","AC5":"pass","AC6":"pass","AC7":"pass","AC8":"pass","fake_UiNode_in_test_file":"pass","no_node_references_retained":"pass (by inspection: traversal stacks are locals, object is stateless)"},
+ "verify":{"pure_tests":"18/18 (M02 test class: 18 @Test; whole pure tier 69/69, 0 failed)","android_compile":"ok","unverified_files":[]},
+ "issues":[{"severity":"minor","file":"app/src/main/java/com/shortshunter/app/detect/ShortFormClassifier.kt","line":98,"problem":"Children are fetched (child(i)) eagerly when a node is visited, so the number of child() calls can exceed MAX_NODES (e.g. the 3000th visited node still has all its children fetched and pushed). On Android each child() is a binder call allocating an AccessibilityNodeInfo, so work is bounded by MAX_NODES * fan-out rather than MAX_NODES.","fix":"Optional: stop pushing children once nodes.size + visited >= MAX_NODES, or skip child expansion when visited == MAX_NODES. Not required by spec."}]}

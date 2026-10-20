@@ -1,0 +1,23 @@
+{"ts":"2026-10-21T00:40:00+09:00","event":"lead_fix","module":"M01","note":"stage-1 skeleton + ScreenDumpService delivered"}
+{"ts":"2026-10-21T01:00:00+09:00","event":"decision","note":"D1-D6 recorded in 00_PROJECT_OVERVIEW; contracts frozen for wave 1"}
+{"ts":"2026-10-21T01:00:00+09:00","event":"assign","wave":1,"modules":["M02","M03","M04","M05","M06","M10"]}
+{"ts":"2026-10-21T01:15:00+09:00","event":"decision","note":"D7 debug dump debug-builds only; buildConfig enabled; a11y description updated (M10 finding)"}
+{"ts": "2026-10-21T01:20:00+09:00", "event": "verdict", "module": "M02", "verdict": "PASS", "attempt": 1}
+{"ts": "2026-10-21T01:20:00+09:00", "event": "verdict", "module": "M03", "verdict": "PASS", "attempt": 1}
+{"ts": "2026-10-21T01:20:00+09:00", "event": "verdict", "module": "M04", "verdict": "PASS", "attempt": 1}
+{"ts": "2026-10-21T01:20:00+09:00", "event": "verdict", "module": "M05", "verdict": "PASS", "attempt": 1}
+{"ts": "2026-10-21T01:20:00+09:00", "event": "verdict", "module": "M06", "verdict": "PASS", "attempt": 1}
+{"ts": "2026-10-21T01:20:00+09:00", "event": "assign", "wave": 2, "modules": ["M07", "M08", "M09"]}
+{"ts": "2026-10-21T01:35:00+09:00", "event": "verdict", "module": "M10", "verdict": "FAIL", "attempt": 1, "note": "D7 decided after drafting"}
+{"ts": "2026-10-21T01:40:00+09:00", "event": "verdict", "module": "M10", "verdict": "PASS", "attempt": 2}
+{"ts": "2026-10-21T01:40:00+09:00", "event": "lead_fix", "module": "M10", "note": "KO privacy step-detector wording (reviewer minor)"}
+{"ts": "2026-10-21T02:10:00+09:00", "event": "verdict", "module": "M07", "verdict": "PASS", "attempt": 1, "note": "minors applied as follow-up"}
+{"ts": "2026-10-21T02:10:00+09:00", "event": "verdict", "module": "M08", "verdict": "PASS", "attempt": 1, "note": "minors applied as follow-up"}
+{"ts": "2026-10-21T02:10:00+09:00", "event": "verdict", "module": "M09", "verdict": "PASS", "attempt": 1, "note": "minors applied as follow-up"}
+{"ts": "2026-10-21T02:10:00+09:00", "event": "decision", "note": "\u00a76.4-5: IME + own-overlay exemptions, per-effect error isolation"}
+{"ts": "2026-10-21T02:10:00+09:00", "event": "assign", "wave": 3, "modules": ["FINAL"], "note": "full verify green 91/91; hard-rule grep clean"}
+{"ts": "2026-10-21T02:45:00+09:00", "event": "verdict", "module": "FINAL", "verdict": "FAIL", "attempt": 1, "note": "blocker: no gradle wrapper; major: E6 hint missing"}
+{"ts": "2026-10-21T02:45:00+09:00", "event": "lead_fix", "note": "gradle wrapper 8.11.1 added; kotlin compilerOptions; explicit material-icons-core; verify.sh uses real JUnit 4.13.2 when present"}
+{"ts": "2026-10-21T02:45:00+09:00", "event": "decision", "note": "contract change: AlertEnv.stepsAvailable, OverlayModel.StepsUnavailableHint, StepPort.isAvailable() default true; re-assign M03/M05/M06/M07 attempt 2"}
+{"ts": "2026-10-21T03:20:00+09:00", "event": "verdict", "module": "FINAL", "verdict": "PASS", "attempt": 2, "note": "100/100 tests; MVP sandbox checklist complete; local build + device checks in CLAUDE_CODE_TODO.md"}
+{"ts": "2026-10-21T03:25:00+09:00", "event": "local_build", "module": "ALL", "note": "Local Gradle: assembleDebug OK, 100/100 tests, lint 0 errors/16 warnings, no NewApi; ScreenDumpService.kt deleted; JDK21+SDK installed"}

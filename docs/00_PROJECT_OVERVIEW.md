@@ -1,0 +1,59 @@
+# 00 — Project Overview
+
+## Product
+
+ShortsHunter is an Android digital-wellbeing app. When the user watches YouTube Shorts or Instagram Reels, it
+publicly "shames" them with vibration, a warning overlay and then an alarm-grade siren that only stops after
+walking N steps. Differentiator vs AppBlock / BlockShorts / Pushscroll: siren alarm instead of blocking.
+Personal use first, Play Store release considered.
+
+## Core Flow (defaults; all configurable)
+
+1. Shorts/Reels screen detected.
+2. Vibrate 3 pulses + warning overlay ("쇼츠 시청 감지!!").
+3. Wait 3 s — leaving Shorts during this window cancels.
+4. Still watching → siren starts.
+5. Walk N steps (default 100) → siren stops.
+
+Configurable: vibration count, wait time, siren volume, unlock steps, sleep window, per-app enable, D1 toggle.
+
+## Exceptions
+
+| # | Rule |
+|---|---|
+| E1 | Screen off → stop everything immediately |
+| E2 | Ringing / in call / VoIP call (`AudioManager.mode` ≠ NORMAL) → stop everything; ignore detection while true |
+| E3 | Sleep window → no siren; vibration + overlay only, cleared on leaving Shorts |
+| E4 | Emergency unlock button on the siren overlay: 3/day, logged with timestamp; next 30 min = strict mode (detection → siren immediately, no warning) |
+| E5 | Only YouTube/Instagram Shorts/Reels screens trigger; other apps never trigger (they may still be on screen while a siren that is already running continues, see D1) |
+| E6 | Step sensor or permission missing → no siren is started (it could not be walked off); a hint overlay explains why; treated as an unlock (not counted as emergency, re-armed after leaving Shorts). Known bypass, tracked for stage 5 |
+
+## Decisions (Lead, 2026-10-21 — changeable by human)
+
+| ID | Decision | Rationale |
+|---|---|---|
+| D1 | Default: siren continues after leaving Shorts until steps are walked. Setting `stopSirenOnExit` (default false) flips it. | Otherwise "back button" defeats the whole mechanic. Kept as a setting because it was an open question. |
+| D2 | Sleep window default 23:00–07:00, enabled. | Common default; user edits in settings. |
+| D3 | After a step unlock while still on Shorts → warning restarts immediately (walking clears the siren, not the right to watch). After an emergency unlock → re-armed only after leaving Shorts. | Emergency exists to let the user get out of a real situation. |
+| D4 | Accessibility service receives events from all packages (no `packageNames` filter) and drops non-target packages on line 1. | Needed to observe "left Shorts" when switching to launcher/other apps. |
+| D5 | Overlays use plain Android Views (not Compose) via `TYPE_ACCESSIBILITY_OVERLAY`. | Compose in a service window needs a manual lifecycle owner; not worth it for 3 cards. |
+| D7 | Debug dump mode exists only in debug builds (`BuildConfig.DEBUG`); release builds never dump and hide the toggle. | Keeps the release Data-safety answer "no data collected" true (M10 finding). |
+| D6 | Siren sets `STREAM_ALARM` to `round(max * volume)` while playing and restores it on stop. | Alarm stream may be muted/low; restoring keeps it non-destructive. |
+
+## Principles (auto-FAIL)
+
+- **P1** On-device only: no INTERNET permission, no analytics, no network calls.
+- **P2** Screen content is read only to classify Shorts/Reels. Screen text is never persisted, except in debug dump mode (off by default, dev only, disclosed in onboarding).
+- **P3** Never act on other apps: no `performAction`, `dispatchGesture`, `performGlobalAction`.
+- **P4** Safety first: calls and screen-off always stop the alert; the siren never blocks touch input outside its own card.
+
+## Scope
+
+MVP = stages 1–4 of the plan + stage 5/6 prep docs (runtime testing is human-gated):
+detection, alert flow + exceptions, step & emergency unlock, settings, onboarding, release-prep docs.
+Out of MVP: late-night usage detection, walking-while-scrolling, unlock-loop detection, stats/streaks.
+
+## Detection rules status
+
+Shorts/Reels markers are **PROVISIONAL** until confirmed with real dumps from the user's phone
+(`ScreenDumpService`/debug dump mode). See M02 and `CLAUDE_CODE_TODO.md`.

@@ -1,0 +1,19 @@
+{"module":"M07","attempt":1,"verdict":"PASS",
+ "hard_rule_violations":[],
+ "criteria":{
+  "AC1":"pass: shortsVisible_vibratesShowsWarningAndSchedulesTimer_inOrder, warningElapsedViaTimer_startsSirenOverlayAndSteps_inOrder, stepsUnlock_* (ordered call log through fakes)",
+  "AC2":"pass: FIFO queue in AlertController.dispatch; stepsUnavailable_isQueuedAndProcessedAfterCurrentEffects asserts StepsUnavailable reduced after siren.start/overlay.show/steps.start; nested-reduce test included",
+  "AC3":"pass: emergencyTap_recordsOnceStopsSirenAndEntersStrictMode (stale second tap ignored), afterLimit rejected",
+  "AC4":"pass: onCallEnded_whileShortsStillVisible_retriggersDetection / _whenShortsNotVisible_doesNothing; service wires CallStateMonitor(false) -> controller.onCallEnded()",
+  "AC5":"pass: shutdown_fromSiren_stopsEverything, shutdown_fromWarning_cancelsTimer",
+  "AC6":"pass (code review; runtime-only): non-enabled pkg + TYPE_WINDOW_STATE_CHANGED + not systemui/own pkg -> ShortsGone; systemui never emits ShortsGone (event path and root path); per-app toggles via settings.enabledPackages(); 300 ms trailing Handler throttle; emit() forwards only changes; lastVisible reset + pending classify removed on screen off",
+  "AC7":"pass: ANDROID COMPILE OK; ShortsHunterService UNVERIFIED and logged in CLAUDE_CODE_TODO.md. Reviewer sanity compile of the service with kotlinc vs android.jar + bundled kotlinx-coroutines-core + BuildConfig/repository stubs + generated R: OK (all M04/M05/M06 call signatures match)",
+  "AC8":"pass: manifest <service android:name=\".detect.ShortsHunterService\">; ScreenDumpService.kt is a one-line comment stub; deletion logged in CLAUDE_CODE_TODO.md"
+ },
+ "verify":{"pure_tests":"90/90","android_compile":"ok","unverified_files":["app/src/main/java/com/shortshunter/app/detect/ShortsHunterService.kt"]},
+ "issues":[
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/detect/ShortsHunterService.kt","line":133,"problem":"Own package is exempted from ShortsGone (and from root classification at line 155) beyond §6.4, which only exempts system UI. Switching from Shorts to the ShortsHunter app's own activity during a warning will not cancel it, so the siren can start while the user is in ShortsHunter. Documented as an assumption in the report.","fix":"Lead to decide; e.g. exempt own package only for non-Activity windows (overlay), or accept and note in §6."},
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/detect/ShortsHunterService.kt","line":133,"problem":"Spec gap (follows §6 as written): a TYPE_WINDOW_STATE_CHANGED from the keyboard/IME package (e.g. typing a comment on Shorts) emits ShortsGone, cancelling the warning; the next target event re-detects and restarts it. This can repeatedly reset the warning.","fix":"Lead: consider exempting IME packages / windows of type TYPE_INPUT_METHOD in §6.4 (via event source window type or the enabled IME list)."},
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/alert/AlertController.kt","line":60,"problem":"snapshot is committed before effects are applied; if a port throws mid-effects, the exception propagates into the service callback and the remaining effects of that transition are skipped (queue cleared). Acceptable for MVP since ports are written not to throw.","fix":"Optional: catch/log per-effect exceptions so one failing port cannot skip e.g. StopSiren."},
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/detect/ShortsHunterService.kt","line":73,"problem":"onServiceConnected does not guard against a second call without an intervening tearDown (would leak monitors/receivers). Normally not invoked twice by the framework.","fix":"Optional: call tearDown() at the start of onServiceConnected when controller != null."}
+ ]}

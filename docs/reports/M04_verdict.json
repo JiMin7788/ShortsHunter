@@ -1,0 +1,8 @@
+{"module":"M04","attempt":1,"verdict":"PASS",
+ "hard_rule_violations":[],
+ "criteria":{"AC1":"pass","AC2":"pass","AC3":"pass","AC4":"pass","AC5":"pass","AC6":"pass (code review; androidx tier unverified, logged in CLAUDE_CODE_TODO.md)","AC7":"pass (code review; 12 distinct keys, ?: default per key)"},
+ "verify":{"pure_tests":"69/69 (M04 17/17)","android_compile":"ok","unverified_files":["app/src/main/java/com/shortshunter/app/settings/SettingsRepository.kt","app/src/main/java/com/shortshunter/app/settings/EmergencyLogRepository.kt"]},
+ "issues":[
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/settings/EmergencyLogRepository.kt","line":57,"problem":"usedToday() reads the in-memory list, which is empty until the async init load completes; an emergency tap in the first moments after a cold process start would see 0 used and could exceed the 3/day limit by up to the stored count.","fix":"Acceptable per spec (synchronous read from memory); optionally have M07 obtain the repository at service start so the load finishes long before any siren, or expose a loaded flag."},
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/settings/EmergencyLogRepository.kt","line":62,"problem":"record() appends to memory without distinct() while init load and persist use distinct(); two records with identical atMs count twice in memory but once on disk (and init merge could collapse genuine same-ms entries).","fix":"Use the same dedupe policy in both paths (or none); practically negligible."}
+ ]}

@@ -1,0 +1,36 @@
+# CLAUDE_CODE_TODO — sandbox-blocked handoff
+
+Items the cloud sandbox could not do. Format: `- [ ] <what> — <why> — <path / command>`. Remove only when confirmed done.
+
+## File deletions
+<!-- append -->
+
+## Build + test (local Gradle)
+Local toolchain (2026-10-21): JDK 21 at `%USERPROFILE%\.jdks\jdk-21.0.12.1+1` (Gradle 8.11.1 cannot run on the system JDK 24/25), SDK at `%LOCALAPPDATA%\Android\Sdk`, `local.properties` created.
+Run: `$env:JAVA_HOME="$env:USERPROFILE\.jdks\jdk-21.0.12.1+1"; .\gradlew.bat testDebugUnitTest assembleDebug lintDebug`
+Confirmed 2026-10-21: build OK, 100/100 unit tests, 0 Kotlin warnings, lint 0 errors / 16 warnings (dependency-version notices + DataExtractionRules), no NewApi.
+<!-- append -->
+
+## Data / assets
+- [ ] Confirm Shorts/Reels marker IDs from real dumps (M02 PROVISIONAL) — needs the user's phone — enable debug dump, `adb pull /sdcard/Android/data/com.shortshunter.app/files/dumps`
+<!-- append -->
+
+## Runtime checks (device, human-gated)
+- [ ] Final-review minor: false ShortsGone from floating windows of other apps (Samsung Edge panel, chat heads) or if `DEFAULT_INPUT_METHOD` is unreadable — needs device; if seen, exempt by window type (`AccessibilityWindowInfo.TYPE_INPUT_METHOD` / non-application windows) — `detect/ShortsHunterService.kt`
+- [ ] E6: deny ACTIVITY_RECOGNITION → Shorts gives warning then the gray "걸음 센서를 쓸 수 없어요" card, no siren; leaving Shorts re-arms — needs device
+- [ ] Execute `docs/release/runtime_test_plan.md` on the user's phone — needs device
+- [ ] M06 CallStateMonitor: real incoming/outgoing + VoIP call fires onChange(true/false) on API 31+ listener path (and <31 poll path if a device is available) — needs device + real call — `app/src/main/java/com/shortshunter/app/env/CallStateMonitor.kt`
+- [ ] M06 ScreenStateMonitor: screen off/on broadcasts received while service running; no leaked receiver after stop() — needs device — `app/src/main/java/com/shortshunter/app/env/ScreenStateMonitor.kt`
+- [ ] M06 StepSensor: step detector fires once per step on Samsung device; start() returns false with ACTIVITY_RECOGNITION denied — needs device sensor — `app/src/main/java/com/shortshunter/app/env/StepSensor.kt`
+- [ ] M05 SirenPlayer: siren audible in silent/vibrate mode via STREAM_ALARM; alarm volume restored after stop() and after a forced start failure; double start/stop safe — needs device audio — `app/src/main/java/com/shortshunter/app/effects/SirenPlayer.kt`
+- [ ] M05 OverlayPresenter: card drawn over YouTube Shorts/Instagram Reels; touches below the card reach the app (P4); Warning countdown ticks to 0, Siren flashes every 500 ms, update-in-place without flicker; no leaked window after hide() — needs device + accessibility service — `app/src/main/java/com/shortshunter/app/effects/OverlayPresenter.kt`
+- [ ] M05 VibrationController: 250/150 ms pulses felt on API 31+ (VibratorManager + USAGE_ALARM on 33+) and, if available, an API 26-30 device — needs device vibrator — `app/src/main/java/com/shortshunter/app/effects/VibrationController.kt`
+- [ ] M05 OverlayPresenter StepsUnavailableHint: gray card shown ~3 s then auto-hides; a Siren/Warning show() within 3 s is not hidden by the stale timer — needs device — `app/src/main/java/com/shortshunter/app/effects/OverlayPresenter.kt`
+- [ ] M04 SettingsRepository: change a setting, kill app, relaunch → value persisted; fresh install → defaults — needs device/DataStore runtime — `app/src/main/java/com/shortshunter/app/settings/SettingsRepository.kt`
+- [ ] M04 EmergencyLogRepository: record() → usedToday() increments immediately; survives process restart; resets after local midnight — needs device/DataStore runtime — `app/src/main/java/com/shortshunter/app/settings/EmergencyLogRepository.kt`
+- [ ] M07 ShortsHunterService pipeline: open Shorts → warning → siren after delay; swipe to home/other app → ShortsGone (warning cancels; siren continues per D1); pull notification shade over Shorts → no ShortsGone; open keyboard (comment box) on Shorts → no ShortsGone; open ShortsHunter MainActivity → ShortsGone while overlay windows do not; per-app toggle off → no trigger; classification ≤1 per 300 ms during scroll — needs device + accessibility service — `app/src/main/java/com/shortshunter/app/detect/ShortsHunterService.kt`
+- [ ] M07 ShortsHunterService teardown + exceptions: screen off / incoming call stop siren and restore alarm volume; call end while on Shorts re-triggers; disabling the service in Accessibility settings during a siren leaves no overlay, no sound, no sensor listener — needs device — same file
+- [ ] M07 debug dump: debug build + debugDump on → files in `files/dumps` identical in format to old ScreenDumpService; release build never dumps (D7) — needs device — `app/src/main/java/com/shortshunter/app/detect/ScreenDumper.kt`
+- [ ] M07 HandlerTimer + AccessibilityUiNode runtime behavior (warning delay fires once; classifier sees real node tree/bounds) — needs device — `app/src/main/java/com/shortshunter/app/alert/HandlerTimer.kt`, `app/src/main/java/com/shortshunter/app/detect/AccessibilityUiNode.kt`
+- [ ] M09 onboarding/home runtime: fresh install → onboarding; step 2 "다음" disabled until service enabled, status flips 켜짐 on return (resumeTick); ACTIVITY_RECOGNITION dialog on API 29+, deny → warning + "앱 설정에서 허용하기"; battery settings screen opens on Samsung; 시작하기 → Home and survives relaunch; Home cards refresh on resume; 온보딩 다시 보기 → onboarding; Home ⇄ Settings incl. system back — needs device — `app/src/main/java/com/shortshunter/app/{MainActivity.kt,ui/onboarding/OnboardingScreen.kt,ui/home/HomeScreen.kt}`
+<!-- append -->

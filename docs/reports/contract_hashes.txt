@@ -1,0 +1,2 @@
+4571e2470f9f8e8418b8e98588d57fe1ac439e46d6dca6131338f328f50fd3cd  app/src/main/java/com/shortshunter/app/alert/AlertContracts.kt
+31e37a91bdafafe1819222d4baf1be01f5c33ea32629fac6c1e6f579ca9d4867  app/src/main/java/com/shortshunter/app/detect/UiNode.kt

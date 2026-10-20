@@ -1,0 +1,10 @@
+{"module":"M05","attempt":1,"verdict":"PASS",
+ "hard_rule_violations":[],
+ "criteria":{"AC1":"pass","AC2":"pass","AC3":"pass","AC4":"pass","AC5":"pass","AC6":"pass","AC7":"pass"},
+ "verify":{"pure_tests":"69/69","android_compile":"ok","unverified_files":["app/src/main/java/com/shortshunter/app/MainActivity.kt","app/src/main/java/com/shortshunter/app/settings/EmergencyLogRepository.kt","app/src/main/java/com/shortshunter/app/settings/SettingsRepository.kt"]},
+ "issues":[
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/effects/VibrationController.kt","line":33,"problem":"On API 26-32 the waveform is played without alarm usage, so it may be suppressed by DND/silent policies, unlike the API 33+ path (spec only mandates attributes on 33+).","fix":"Optionally use vibrate(effect, AudioAttributes.Builder().setUsage(USAGE_ALARM).build()) (API 26) for the pre-33 branch."},
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/effects/OverlayPresenter.kt","line":93,"problem":"Every Siren re-show (one per step update) resets the flash phase to red and restarts the 500 ms timer; harmless but the flash rhythm restarts on each step.","fix":"Optionally keep the running flashTick when the previous model was also Siren."},
+  {"severity":"minor","file":"app/src/main/java/com/shortshunter/app/effects/OverlayPresenter.kt","line":107,"problem":"No explicit teardown hook beyond hide(); presenter holds the service reference. M07 must call hide() (and SirenPlayer.stop()) from onUnbind/onDestroy to avoid a leaked overlay window or altered alarm volume.","fix":"Note for M07 integration review; no M05 code change required."}
+ ],
+ "notes":"Contract hashes OK (AlertContracts.kt, UiNode.kt). Ownership respected: only effects/*.kt + strings_overlay.xml. No network/performAction/gesture APIs (P1/P3). Overlay window WRAP_CONTENT + FLAG_NOT_TOUCH_MODAL|FLAG_NOT_FOCUSABLE so outside touches pass through (P4). Format args (%1$d x4) match Int arguments. Handler is private; removeCallbacksAndMessages(null) on show/hide clears countdown+flash. Unverified files are androidx-tier files outside M05, not M05's fault."}
