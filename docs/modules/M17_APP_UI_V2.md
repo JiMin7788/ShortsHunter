@@ -29,14 +29,14 @@ Order (04 §1.4 status first):
 3. "Today" (`StatTile` grid): watch time (`formatDuration`), Shorts sessions, resisted (positive), sirens, steps
    walked; free time left today (only when `dailyAllowanceMin > 0`; `max(0, allowance − StatsRepository.today().watchMs)`
    — exact here because opening ShortsHunter closes the watch period, arch §6.4); emergency unlocks today `n / 3` from `EmergencyLogRepository.entries`.
-4. Streak tile: "🔥 N-day streak" (positive) using `StatsMath.currentStreak`.
+4. Streak tile: "🔥 N-day streak" (positive) using `StatsMath.currentStreak(days, today, firstEpochDay, lastUncleanEpochDay)`.
 5. `NavRow`s / buttons: Stats, Settings.
 Remove the MVP "siren mode" and "run setup again" items from Home (they live in Settings: one place per setting, G2).
 
 ## 3. Stats (new)
 `AppTopBar`. 7-day `WeeklyBarChart` of watch minutes (labels = localized narrow weekday, last bar = today), with an
 accessible description ("Watch time, last 7 days: …"). Totals for the 7 days (`StatTile`): watch time, sessions,
-resisted, sirens, steps walked, emergency unlocks. Streak: current + best (`StatsMath.bestStreak`). Empty state
+resisted, sirens, steps walked, emergency unlocks. Streak: current + best (`StatsMath.bestStreak(days, today, firstEpochDay, lastUncleanEpochDay, bestStreakEver)` — M13 attempt 1b signature). Empty state
 text when there is no data yet. Data from `StatsRepository.days` / `firstEpochDay` (`collectAsState`).
 
 ## 4. Settings
