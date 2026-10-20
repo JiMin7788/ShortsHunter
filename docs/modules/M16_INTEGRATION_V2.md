@@ -26,7 +26,8 @@ Contracts v2, `detect/TargetApps.kt`, M14 (`AlertStateMachine` with D8, `AppSett
 ## 2. Service wiring
 - `onServiceConnected`: `val stats = StatsRepository.get(this)`, `val tracker = StatsTracker()`;
   controller `onTransition = { p, e, n, now -> stats.add(tracker.onTransition(p, e, n, now)) }`.
-- `EnvPort.allowanceLeftMs(now)` = `max(0, settings.dailyAllowanceMin * 60_000L - (stats.today(now).watchMs + tracker.openSessionMs(now)))`.
+- `EnvPort.allowanceLeftMs(now)` = `0` while `!stats.loaded.value` (fail-closed, M13 Q3), else
+  `max(0, settings.dailyAllowanceMin * 60_000L - (stats.today(now).watchMs + tracker.openSessionMs(now)))`.
 - TikTok needs no special code beyond `settings.enabledPackages()` + the M14 classifier rule; do not dump (debug
   dump) whole-app packages (nothing to learn) — skip `ScreenDumper` when the rule is `wholeApp`.
 - `tearDown`: after `controller.shutdown()` → `stats.add(tracker.flush(now))` then `stats.flush()`; release

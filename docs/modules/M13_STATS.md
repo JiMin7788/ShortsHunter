@@ -80,6 +80,18 @@ class StatsRepository private constructor(context: Context) {
   Reads served from memory. Merge with deltas added before the initial load finishes (like EmergencyLogRepository).
 - `firstEpochDay` is set on the first `add` (or first load if missing) and never moves later.
 
+## Lead decisions (2026-10-21, after attempt 1)
+- Q1 A siren that starts again in the same step (D3 re-detect in strict mode / zero delay: Siren → Siren) counts as a
+  new siren — accepted.
+- Q2 Streaks must stay exact beyond the 90-day window (design = function). Amendment: `StatsRepository` also persists
+  `lastUncleanEpochDay: Long?` (latest day with a siren or emergency unlock, updated by `add`) and
+  `bestStreakEver: Int` (max of itself and the current streak, updated on `add` and on load). Expose
+  `val lastUncleanEpochDay: StateFlow<Long?>` and `val bestStreakEver: StateFlow<Int>`. `StatsMath` gets
+  `currentStreak(days, todayEpochDay, firstEpochDay, lastUncleanEpochDay: Long?)` (overload; uses the persisted value
+  when it is older than the window) and `bestStreak(..., bestStreakEver: Int)` returning the max. Both are plain
+  counters (D10/AC7 still hold: no content, no package names).
+- Q3 (for M16) free time is fail-closed until `StatsRepository.loaded` (allowance left = 0 before load).
+
 ## Acceptance criteria
 - AC1 Each recording rule has a test built from real `AlertStateMachine.reduce` transitions (not hand-made
   snapshots only): warning→leave (resisted), warning→siren (sirens), 3 steps (stepsWalked 3), emergency (1),
@@ -88,7 +100,8 @@ class StatsRepository private constructor(context: Context) {
   `openSessionMs` returns only today's part; `flush` closes the period once (second flush = empty).
 - AC3 `apply` merges by day, keeps ascending order, prunes > 90 days; `lastNDays` fills gaps with zero rows.
 - AC4 Streak: clean today + 2 clean days = 3; today with a siren = 0; missing rows are clean; days before
-  `firstEpochDay` don't count; `bestStreak` over a history with two runs returns the longer.
+  `firstEpochDay` don't count; `bestStreak` over a history with two runs returns the longer; a 120-day streak
+  (first day 120 days ago, only clean rows in the window, `lastUncleanEpochDay` null or older) = 120 and best ≥ 120.
 - AC5 `encode`/`decode` round-trip; malformed tokens skipped; null/blank → empty.
 - AC6 Repository write coalescing + early-add merge reviewed in code (androidx tier; runtime row for persistence
   across process restart).
