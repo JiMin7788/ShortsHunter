@@ -2,6 +2,7 @@ package com.shortshunter.app.stats
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -147,10 +148,109 @@ class StatsMathTest {
     }
 
     @Test
-    fun ac4_streaksLimitedToKeptWindow() {
-        // A siren day older than KEEP_DAYS is pruned, so days before the window never count.
-        assertEquals(StatsMath.KEEP_DAYS, StatsMath.currentStreak(emptyList(), today, firstEpochDay = today - 200))
-        assertEquals(StatsMath.KEEP_DAYS, StatsMath.bestStreak(emptyList(), today, firstEpochDay = today - 200))
+    fun ac4_threeArgOverloads_missingRowsCleanBackToFirstDay() {
+        // Without persisted values every day without a row since the first day is clean (exact without pruning).
+        assertEquals(201, StatsMath.currentStreak(emptyList(), today, firstEpochDay = today - 200))
+        assertEquals(201, StatsMath.bestStreak(emptyList(), today, firstEpochDay = today - 200))
+        assertEquals(195, StatsMath.bestStreak(listOf(siren(5)), today, firstEpochDay = today - 200))
+    }
+
+    // ---- AC4 amendment (Lead Q2): exact streaks beyond the 90-day window ----
+
+    /** Only clean rows inside the kept window, as `apply` leaves them during a long streak. */
+    private val cleanWindow = listOf(clean(89), clean(45), clean(0))
+
+    @Test
+    fun ac4_streak120Days_lastUncleanNull() {
+        val first = today - 119 // today is the 120th day; nothing unclean ever
+        assertEquals(120, StatsMath.currentStreak(cleanWindow, today, first, lastUncleanEpochDay = null))
+        assertEquals(120, StatsMath.bestStreak(cleanWindow, today, first, null, bestStreakEver = 0))
+    }
+
+    @Test
+    fun ac4_streak120Days_lastUncleanOlderThanWindow() {
+        val first = today - 300
+        val unclean = today - 120 // its row was pruned long ago; only the persisted value remembers it
+        assertEquals(120, StatsMath.currentStreak(cleanWindow, today, first, unclean))
+        assertEquals(120, StatsMath.bestStreak(cleanWindow, today, first, unclean, bestStreakEver = 0))
+        assertTrue(StatsMath.bestStreak(cleanWindow, today, first, unclean, bestStreakEver = 50) >= 120)
+        assertEquals(150, StatsMath.bestStreak(cleanWindow, today, first, unclean, bestStreakEver = 150))
+        // The 3-arg overload cannot see the pruned siren.
+        assertEquals(301, StatsMath.currentStreak(cleanWindow, today, first))
+    }
+
+    @Test
+    fun ac4_lastUncleanInsideWindow() {
+        val first = today - 300
+        // The persisted value alone (no row) stops the streak.
+        assertEquals(10, StatsMath.currentStreak(emptyList(), today, first, lastUncleanEpochDay = today - 10))
+        // A later unclean row wins over an older persisted value.
+        assertEquals(5, StatsMath.currentStreak(listOf(siren(5)), today, first, lastUncleanEpochDay = today - 10))
+        // Window runs: today-89..today-11 (79), today-9..today-6 (4), today-4..today (5).
+        assertEquals(79, StatsMath.bestStreak(listOf(siren(5)), today, first, today - 10, bestStreakEver = 0))
+    }
+
+    @Test
+    fun ac4_lastUncleanNull_rowsDecide() {
+        assertEquals(20, StatsMath.currentStreak(listOf(siren(20)), today, today - 300, lastUncleanEpochDay = null))
+        assertEquals(0, StatsMath.currentStreak(listOf(emergency(0)), today, today - 300, lastUncleanEpochDay = null))
+    }
+
+    @Test
+    fun ac4_lastUncleanToday_is0() {
+        assertEquals(0, StatsMath.currentStreak(emptyList(), today, today - 300, lastUncleanEpochDay = today))
+    }
+
+    @Test
+    fun ac4_lastUncleanAfterToday_onlyKeptWindowCounts() {
+        // Clock moved back: the newer unclean day hides older ones, so the streak cannot reach past the window.
+        assertEquals(StatsMath.KEEP_DAYS, StatsMath.currentStreak(emptyList(), today, today - 300, today + 3))
+        assertEquals(4, StatsMath.currentStreak(listOf(siren(4)), today, today - 300, today + 3))
+    }
+
+    @Test
+    fun ac4_bestStreakOverload_neverBelowCurrent_respectsFirstDay() {
+        val first = today - 300
+        assertEquals(200, StatsMath.currentStreak(cleanWindow, today, first, today - 200))
+        assertEquals(200, StatsMath.bestStreak(cleanWindow, today, first, today - 200, bestStreakEver = 120))
+        assertEquals(3, StatsMath.bestStreak(emptyList(), today, today - 2, null, 0))
+        assertEquals(0, StatsMath.bestStreak(emptyList(), today, today + 1, null, 0))
+    }
+
+    @Test
+    fun latestUnclean_latestDayUpToToday() {
+        assertNull(StatsMath.latestUnclean(null, listOf(clean(0), clean(3)), today))
+        assertEquals(today - 2, StatsMath.latestUnclean(null, listOf(siren(7), emergency(2), clean(0)), today))
+        assertEquals(today - 1, StatsMath.latestUnclean(today - 1, listOf(siren(7)), today))
+        assertEquals(today - 7, StatsMath.latestUnclean(today - 200, listOf(siren(7)), today))
+        // Rows after today (wrong clock) are ignored.
+        assertEquals(today - 7, StatsMath.latestUnclean(null, listOf(siren(7), siren(-2)), today))
+    }
+
+    @Test
+    fun bestStreakAfter_firstSirenToday_keepsStreakThatEndedYesterday() {
+        val first = today - 300
+        val after = cleanWindow.filter { it.epochDay != today } + siren(0)
+        // 120 clean days (today-120..today-1) end with today's first siren.
+        assertEquals(120, StatsMath.bestStreakAfter(0, cleanWindow, today - 121, after, today, today, first))
+    }
+
+    @Test
+    fun bestStreakAfter_secondSirenToday_doesNotRecountOlderHistory() {
+        // Today already unclean; the older unclean day (today-121) was pruned. The streak until yesterday was taken
+        // at the first siren, so it must not be recomputed here (it would credit time before the window).
+        val before = listOf(clean(45), siren(0))
+        val after = listOf(clean(45), DailyStats(today, sessions = 2, sirens = 2))
+        assertEquals(50, StatsMath.bestStreakAfter(50, before, today, after, today, today, today - 300))
+    }
+
+    @Test
+    fun bestStreakAfter_cleanChange_takesCurrentStreak_keepsLargerBest() {
+        val first = today - 300
+        assertEquals(15, StatsMath.bestStreakAfter(10, cleanWindow, today - 15, cleanWindow, today - 15, today, first))
+        assertEquals(40, StatsMath.bestStreakAfter(40, cleanWindow, today - 15, cleanWindow, today - 15, today, first))
+        // Before the first day nothing counts.
+        assertEquals(0, StatsMath.bestStreakAfter(0, emptyList(), null, emptyList(), null, today, today + 1))
     }
 
     // ---- totals ----

@@ -33,37 +33,93 @@ object StatsMath {
 
     /**
      * Consecutive clean days ending today (today counts if clean so far; 0 if today is not clean). Days with no row
-     * between [firstEpochDay] and today are clean; days before [firstEpochDay] never count. Days older than the
-     * [KEEP_DAYS] window never count either: their rows are pruned, so a missing row there may hide a siren day
-     * (the streak is therefore at most [KEEP_DAYS]).
+     * between [firstEpochDay] and today are clean; days before [firstEpochDay] never count.
+     * Exact only while [days] covers `[firstEpochDay, today]`; with pruned history use the overload that takes the
+     * persisted `lastUncleanEpochDay`.
      */
-    fun currentStreak(days: List<DailyStats>, todayEpochDay: Long, firstEpochDay: Long): Int {
-        val dirty = dirtyDays(days)
-        val start = countFrom(todayEpochDay, firstEpochDay)
-        var day = todayEpochDay
-        var streak = 0
-        while (day >= start && day !in dirty) {
-            streak++
-            day--
+    fun currentStreak(days: List<DailyStats>, todayEpochDay: Long, firstEpochDay: Long): Int =
+        currentStreak(days, todayEpochDay, firstEpochDay, lastUncleanEpochDay = null)
+
+    /**
+     * Exact current streak beyond the [KEEP_DAYS] window: the streak runs back from today to the latest unclean day,
+     * which is the later of the latest unclean row in [days] and [lastUncleanEpochDay] (persisted by
+     * [StatsRepository], so it survives pruning), and never before [firstEpochDay]. A [lastUncleanEpochDay] after
+     * today (the clock moved back) hides any older unclean day, so then only the kept window counts.
+     */
+    fun currentStreak(
+        days: List<DailyStats>,
+        todayEpochDay: Long,
+        firstEpochDay: Long,
+        lastUncleanEpochDay: Long?,
+    ): Int {
+        val known = when {
+            lastUncleanEpochDay == null -> null
+            lastUncleanEpochDay <= todayEpochDay -> lastUncleanEpochDay
+            else -> todayEpochDay - KEEP_DAYS
         }
-        return streak
+        val stop = listOfNotNull(latestUnclean(known, days, todayEpochDay), firstEpochDay - 1).max()
+        return clampToInt(todayEpochDay - stop)
     }
 
-    /** Longest run of clean days between `max(firstEpochDay, todayEpochDay - KEEP_DAYS + 1)` and today. */
-    fun bestStreak(days: List<DailyStats>, todayEpochDay: Long, firstEpochDay: Long): Int {
-        val dirty = dirtyDays(days)
-        var best = 0
-        var run = 0
-        for (day in countFrom(todayEpochDay, firstEpochDay)..todayEpochDay) {
-            if (day in dirty) {
-                run = 0
-            } else {
-                run++
-                best = maxOf(best, run)
-            }
-        }
-        return best
+    /**
+     * Longest run of clean days between [firstEpochDay] and today, days without a row being clean.
+     * Exact only while [days] covers `[firstEpochDay, today]`; with pruned history use the overload that takes the
+     * persisted values.
+     */
+    fun bestStreak(days: List<DailyStats>, todayEpochDay: Long, firstEpochDay: Long): Int =
+        longestRun(firstEpochDay, todayEpochDay, dirtyDays(days))
+
+    /**
+     * Best streak beyond the [KEEP_DAYS] window: the max of [bestStreakEver] (persisted by [StatsRepository]), the
+     * exact current streak, and the longest run inside the kept window (rows older than the window are not used).
+     * Never less than [currentStreak] with the same arguments.
+     */
+    fun bestStreak(
+        days: List<DailyStats>,
+        todayEpochDay: Long,
+        firstEpochDay: Long,
+        lastUncleanEpochDay: Long?,
+        bestStreakEver: Int,
+    ): Int {
+        val dirty = dirtyDays(days) + listOfNotNull(lastUncleanEpochDay)
+        val windowRun = longestRun(maxOf(firstEpochDay, todayEpochDay - KEEP_DAYS + 1), todayEpochDay, dirty)
+        return maxOf(bestStreakEver, currentStreak(days, todayEpochDay, firstEpochDay, lastUncleanEpochDay), windowRun)
     }
+
+    /**
+     * New `bestStreakEver` after [StatsRepository] moved from ([beforeDays], [beforeUnclean]) to ([afterDays],
+     * [afterUnclean]) on [todayEpochDay]: the max of [best], the current streak after the change and, when today was
+     * still clean before it, the streak that ran until yesterday (a first siren today ends that streak; without this
+     * step its length would be lost once its start leaves the kept window).
+     */
+    fun bestStreakAfter(
+        best: Int,
+        beforeDays: List<DailyStats>,
+        beforeUnclean: Long?,
+        afterDays: List<DailyStats>,
+        afterUnclean: Long?,
+        todayEpochDay: Long,
+        firstEpochDay: Long,
+    ): Int {
+        val prev = latestUnclean(beforeUnclean, beforeDays, todayEpochDay)
+        val untilYesterday =
+            if (prev == null || prev < todayEpochDay) {
+                currentStreak(beforeDays, todayEpochDay - 1, firstEpochDay, prev)
+            } else {
+                0 // today was already unclean: that streak was taken when it ended
+            }
+        return maxOf(best, untilYesterday, currentStreak(afterDays, todayEpochDay, firstEpochDay, afterUnclean))
+    }
+
+    /**
+     * Latest unclean day: the later of [current] and the latest row in [days] on or before [todayEpochDay] that is
+     * not clean; null if neither exists. Used by [StatsRepository] to keep `lastUncleanEpochDay`.
+     */
+    fun latestUnclean(current: Long?, days: List<DailyStats>, todayEpochDay: Long): Long? =
+        listOfNotNull(
+            current,
+            days.filter { !isClean(it) && it.epochDay <= todayEpochDay }.maxOfOrNull { it.epochDay },
+        ).maxOrNull()
 
     /** Sum of every counter over [days]; `epochDay = -1`. */
     fun totals(days: List<DailyStats>): DailyStats =
@@ -102,7 +158,17 @@ object StatsMath {
     private fun dirtyDays(days: List<DailyStats>): Set<Long> =
         days.filterNot(::isClean).mapTo(HashSet()) { it.epochDay }
 
-    /** First day a streak may include: never before [firstEpochDay], never outside the kept window. */
-    private fun countFrom(todayEpochDay: Long, firstEpochDay: Long): Long =
-        maxOf(firstEpochDay, todayEpochDay - KEEP_DAYS + 1)
+    /** Longest run of days in [from, to] that are not in [dirty]; 0 if the range is empty. */
+    private fun longestRun(from: Long, to: Long, dirty: Set<Long>): Int {
+        if (to < from) return 0
+        var best = 0L
+        var prev = from - 1
+        for (d in dirty.filter { it in from..to }.sorted()) {
+            best = maxOf(best, d - prev - 1)
+            prev = d
+        }
+        return clampToInt(maxOf(best, to - prev))
+    }
+
+    private fun clampToInt(v: Long): Int = v.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 }

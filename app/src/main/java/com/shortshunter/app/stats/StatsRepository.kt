@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -25,10 +26,10 @@ import java.time.ZoneId
 private val Context.statsStore: DataStore<Preferences> by preferencesDataStore(name = "stats")
 
 /**
- * Daily stats (D10) persisted in DataStore file `stats`: one string key ([StatsMath.encode]) and one long key
- * (first day). Nothing else is stored. Reads are served from memory; [add] updates memory synchronously and
- * persistence is coalesced to at most one DataStore write per [WRITE_DELAY_MS]; [flush] writes now.
- * Main-thread use only (architecture §2).
+ * Daily stats (D10) persisted in DataStore file `stats`. Stored keys, all plain numbers: `days` (string,
+ * [StatsMath.encode]), `first_day` (long), `last_unclean_day` (long), `best_streak` (int). Nothing else is stored.
+ * Reads are served from memory; [add] updates memory synchronously and persistence is coalesced to at most one
+ * DataStore write per [WRITE_DELAY_MS]; [flush] writes now. Main-thread use only (architecture §2).
  */
 class StatsRepository private constructor(context: Context) {
 
@@ -36,13 +37,17 @@ class StatsRepository private constructor(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _days = MutableStateFlow<List<DailyStats>>(emptyList())
     private val _firstEpochDay = MutableStateFlow<Long?>(null)
+    private val _lastUncleanEpochDay = MutableStateFlow<Long?>(null)
+    private val _bestStreakEver = MutableStateFlow(0)
     private val _loaded = MutableStateFlow(false)
 
     /** Deltas already in memory but not yet written to DataStore. Main thread only. */
     private var pending: List<StatsDelta> = emptyList()
 
-    /** True once DataStore is known to hold the first-day key. Main thread only. */
-    private var firstDaySaved = false
+    // Values DataStore is known to hold (after the load or the last successful write). Main thread only.
+    private var savedFirst: Long? = null
+    private var savedUnclean: Long? = null
+    private var savedBest = 0
 
     /** Delayed coalescing write; null when none is waiting. Main thread only. */
     private var writeJob: Job? = null
@@ -53,7 +58,16 @@ class StatsRepository private constructor(context: Context) {
     /** First day ShortsHunter ran (persisted once, never moved later); null until loaded. */
     val firstEpochDay: StateFlow<Long?> = _firstEpochDay.asStateFlow()
 
-    /** True once the stored rows have been read (or the read failed and memory started empty). */
+    /**
+     * Latest day with a siren or emergency unlock; null if none yet. Persisted so it survives pruning, which keeps
+     * [StatsMath.currentStreak] exact beyond [StatsMath.KEEP_DAYS]. Only moves later.
+     */
+    val lastUncleanEpochDay: StateFlow<Long?> = _lastUncleanEpochDay.asStateFlow()
+
+    /** Longest streak observed so far: max of itself and the current streak on every [add] and on load. Persisted. */
+    val bestStreakEver: StateFlow<Int> = _bestStreakEver.asStateFlow()
+
+    /** True once the stored values have been read (or the read failed and memory started empty). */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     init {
@@ -64,21 +78,25 @@ class StatsRepository private constructor(context: Context) {
                 emptyPreferences()
             }
             val today = epochDayOf(System.currentTimeMillis())
-            // Merge with deltas added before the load finished. None of them is persisted yet: writes wait for load.
-            _days.value = StatsMath.apply(StatsMath.decode(prefs[KEY_DAYS]), pending, today)
-            val storedFirst = prefs[KEY_FIRST_DAY]
-            firstDaySaved = storedFirst != null
+            savedFirst = prefs[KEY_FIRST_DAY]
+            savedUnclean = prefs[KEY_LAST_UNCLEAN]
+            savedBest = prefs[KEY_BEST_STREAK] ?: 0
             // First load without a stored first day = first run (this precedes or coincides with the first add).
-            _firstEpochDay.value = storedFirst ?: today
+            _firstEpochDay.value = savedFirst ?: today
+            // Merge with deltas added before the load finished. None of them is persisted yet: writes wait for load.
+            update(StatsMath.decode(prefs[KEY_DAYS]), savedUnclean, savedBest, pending, today)
             _loaded.value = true
-            if (pending.isNotEmpty() || !firstDaySaved) scheduleWrite()
+            if (needsWrite()) scheduleWrite()
         }
     }
 
     /** Main thread: applies [deltas] to memory now (synchronously); persistence is coalesced. */
     fun add(deltas: List<StatsDelta>) {
         if (deltas.isEmpty()) return
-        _days.value = StatsMath.apply(_days.value, deltas, epochDayOf(System.currentTimeMillis()))
+        update(
+            _days.value, _lastUncleanEpochDay.value, _bestStreakEver.value, deltas,
+            epochDayOf(System.currentTimeMillis()),
+        )
         pending = pending + deltas
         scheduleWrite()
     }
@@ -96,6 +114,28 @@ class StatsRepository private constructor(context: Context) {
         scope.launch { write() }
     }
 
+    /** Sets memory to [baseDays] + [deltas] and updates the derived values (unclean day, best streak). */
+    private fun update(
+        baseDays: List<DailyStats>,
+        baseUnclean: Long?,
+        baseBest: Int,
+        deltas: List<StatsDelta>,
+        today: Long,
+    ) {
+        val prevUnclean = StatsMath.latestUnclean(baseUnclean, baseDays, today)
+        val newDays = StatsMath.apply(baseDays, deltas, today)
+        val newUnclean = StatsMath.latestUnclean(prevUnclean, newDays, today)
+        _days.value = newDays
+        _lastUncleanEpochDay.value = newUnclean
+        val first = _firstEpochDay.value ?: return // before the load: streaks are computed once it finishes
+        _bestStreakEver.value =
+            StatsMath.bestStreakAfter(baseBest, baseDays, prevUnclean, newDays, newUnclean, today, first)
+    }
+
+    private fun needsWrite(): Boolean =
+        pending.isNotEmpty() || savedFirst == null ||
+            savedUnclean != _lastUncleanEpochDay.value || savedBest != _bestStreakEver.value
+
     /** At most one write per [WRITE_DELAY_MS]: later adds join the waiting job. */
     private fun scheduleWrite() {
         if (writeJob != null) return
@@ -106,11 +146,13 @@ class StatsRepository private constructor(context: Context) {
         }
     }
 
-    /** Merges the pending deltas into what DataStore holds (never a blind overwrite). */
+    /** Merges memory into what DataStore holds (never a blind overwrite). */
     private suspend fun write() {
         _loaded.first { it }
+        if (!needsWrite()) return
         val first = _firstEpochDay.value ?: return
-        if (pending.isEmpty() && firstDaySaved) return
+        val unclean = _lastUncleanEpochDay.value
+        val best = _bestStreakEver.value
         val batch = pending
         pending = emptyList()
         try {
@@ -120,10 +162,20 @@ class StatsRepository private constructor(context: Context) {
                     prefs[KEY_DAYS] = StatsMath.encode(StatsMath.apply(StatsMath.decode(prefs[KEY_DAYS]), batch, today))
                 }
                 if (prefs[KEY_FIRST_DAY] == null) prefs[KEY_FIRST_DAY] = first
+                // Both only move forward, so overlapping writes never lose an update.
+                val storedUnclean = prefs[KEY_LAST_UNCLEAN]
+                if (unclean != null && (storedUnclean == null || unclean > storedUnclean)) {
+                    prefs[KEY_LAST_UNCLEAN] = unclean
+                }
+                if (best > (prefs[KEY_BEST_STREAK] ?: 0)) prefs[KEY_BEST_STREAK] = best
             }
-            firstDaySaved = true
-            // Only differs after a failed initial read: the stored (earlier) first day wins, it never moves later.
-            saved[KEY_FIRST_DAY]?.let { if (it < first) _firstEpochDay.value = it }
+            savedFirst = saved[KEY_FIRST_DAY]
+            savedUnclean = saved[KEY_LAST_UNCLEAN]
+            savedBest = saved[KEY_BEST_STREAK] ?: 0
+            // Only differs after a failed initial read: stored values win where they are further along.
+            _firstEpochDay.value = listOfNotNull(_firstEpochDay.value, savedFirst).minOrNull()
+            _lastUncleanEpochDay.value = listOfNotNull(_lastUncleanEpochDay.value, savedUnclean).maxOrNull()
+            _bestStreakEver.value = maxOf(_bestStreakEver.value, savedBest)
         } catch (e: IOException) {
             // Edit is transactional: nothing was written. Keep the batch for the next write; memory already has it.
             pending = batch + pending
@@ -137,6 +189,8 @@ class StatsRepository private constructor(context: Context) {
         private const val WRITE_DELAY_MS = 2_000L
         private val KEY_DAYS = stringPreferencesKey("days")
         private val KEY_FIRST_DAY = longPreferencesKey("first_day")
+        private val KEY_LAST_UNCLEAN = longPreferencesKey("last_unclean_day")
+        private val KEY_BEST_STREAK = intPreferencesKey("best_streak")
 
         @Volatile private var instance: StatsRepository? = null
 
