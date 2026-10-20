@@ -21,7 +21,7 @@
     <string name="onb_a11y_no_actions">• No actions in other apps: it only reads the screen. It never taps or moves anything in other apps on your behalf.</string>
     <string name="onb_a11y_other_apps">• The fact that you switched to another app is used only to know that you\'ve \"left the short-form video\".</string>
     <string name="onb_a11y_consent_hint">Tapping the button below means you agree to the above and takes you to Accessibility settings. There, turn on \"ShortsHunter Detection\".\nIf you don\'t agree, you can\'t use detection. You can come back to this screen and agree at any time.</string>
-    <string name="onb_a11y_debug_dump">The screen structure is written to a file on your device only if you turn on the developer option \"Debug screen-structure dump\" yourself. It\'s off by default.</string>
+    <string name="onb_a11y_debug_dump">The screen structure, including on-screen text, is written to a file on your device and to the debug log only if you turn on the developer option \"Debug screen-structure dump\" yourself. It\'s off by default.</string>
     <string name="onb_a11y_consent_button">Agree and open settings</string>
     <string name="onb_a11y_status">Accessibility service</string>
     <string name="onb_a11y_need_enable">Turn on the accessibility service to continue.</string>

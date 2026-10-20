@@ -70,6 +70,7 @@ fun HomeScreen(
 
     val a11yOn = remember(resumeTick) { Permissions.isAccessibilityEnabled(context) }
     val activityOn = remember(resumeTick) { Permissions.hasActivityRecognition(context) }
+    val stepDetector = remember(context) { Permissions.hasStepDetector(context) }
     val batteryOn = remember(resumeTick) { Permissions.isIgnoringBatteryOptimizations(context) }
     // Re-read on resume (day rollover while in the background) and whenever the data changes.
     val nowMs = remember(resumeTick, days, emergencyEntries) { System.currentTimeMillis() }
@@ -142,6 +143,14 @@ fun HomeScreen(
                 value = stringResource(R.string.home_problem_activity_value),
                 ok = false,
                 onClick = openAppDetails,
+            )
+        }
+        if (stepSensorMissing(activityOn, stepDetector)) {
+            // Hardware: nothing to fix, so no tap action (04 §1 design = function).
+            StatusCard(
+                label = stringResource(R.string.home_problem_sensor_label),
+                value = stringResource(R.string.home_problem_sensor_value),
+                ok = false,
             )
         }
         if (!batteryOn) {

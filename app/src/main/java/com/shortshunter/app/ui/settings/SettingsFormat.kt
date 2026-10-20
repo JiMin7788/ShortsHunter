@@ -18,6 +18,9 @@ internal fun volumeToPercent(volume: Float): Int = (volume * 100).roundToInt()
 /** Whole percent → volume (0..1). */
 internal fun percentToVolume(percent: Int): Float = percent / 100f
 
+/** Strict-mode window (E4, `AlertConfig.strictWindowMs`) in whole minutes, for the Settings captions. */
+internal fun strictWindowMinutes(strictWindowMs: Long): Int = (strictWindowMs.coerceAtLeast(0L) / 60_000L).toInt()
+
 /**
  * Emergency-unlock log rows for display: newest first, each in the locale's SHORT date-time style
  * (05 §3: `DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)`, no fixed pattern).

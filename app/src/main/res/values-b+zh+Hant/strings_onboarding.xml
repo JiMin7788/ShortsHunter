@@ -20,7 +20,7 @@
     <string name="onb_a11y_no_actions">• 不操作其他應用程式：只讀取畫面，絕不會代替你在其他應用程式中輕觸或移動任何內容。</string>
     <string name="onb_a11y_other_apps">• 你切換到其他應用程式這件事，只會用來判斷你已「離開短影音」。</string>
     <string name="onb_a11y_consent_hint">輕觸下方按鈕即表示你同意上述內容，並會前往無障礙設定。請在該處開啟「ShortsHunter 偵測」。\n如果你不同意，就無法使用偵測功能。你可以隨時回到這個畫面並表示同意。</string>
-    <string name="onb_a11y_debug_dump">只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構才會寫入裝置上的檔案。此選項預設為關閉。</string>
+    <string name="onb_a11y_debug_dump">只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構（包括畫面上的文字）才會寫入裝置上的檔案和偵錯記錄。此選項預設為關閉。</string>
     <string name="onb_a11y_consent_button">同意並開啟設定</string>
     <string name="onb_a11y_status">無障礙服務</string>
     <string name="onb_a11y_need_enable">請開啟無障礙服務以繼續。</string>

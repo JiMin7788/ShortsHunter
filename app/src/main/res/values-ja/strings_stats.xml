@@ -5,6 +5,8 @@
     <string name="stats_chart_title">1日の視聴時間</string>
     <string name="stats_chart_description">過去7日間の視聴時間：%1$s</string>
     <string name="stats_chart_day">%1$s：%2$s</string>
+    <string name="stats_chart_value_m">%1$d分</string>
+    <string name="stats_chart_value_hm">%1$d時間%2$d分</string>
     <string name="stats_empty">まだ統計はありません。ShortsHunter がショート動画を検出すると、視聴時間や我慢できた回数がここに表示されます。</string>
 
     <string name="stats_tile_watch_time">視聴時間</string>

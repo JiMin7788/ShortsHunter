@@ -6,6 +6,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -53,6 +55,13 @@ object Permissions {
             context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) ==
                 PackageManager.PERMISSION_GRANTED
         }
+
+    /**
+     * True when the phone has a step detector (`Sensor.TYPE_STEP_DETECTOR`), the sensor the siren is walked off with.
+     * Without one no siren can start (E6); Home and onboarding say so (L-B1). Hardware only: no permission involved.
+     */
+    fun hasStepDetector(context: Context): Boolean =
+        context.getSystemService(SensorManager::class.java)?.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) != null
 
     /** True when this app is exempt from battery optimization (Doze / app standby). */
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {

@@ -48,13 +48,16 @@
 
     <string name="settings_section_sleep">취침 모드</string>
     <string name="settings_sleep_enabled">취침 모드 사용</string>
-    <string name="settings_sleep_caption">취침 시간에는 사이렌 없이 진동과 경고 화면만 표시돼요</string>
+    <string name="settings_sleep_caption">취침 시간에는 사이렌 없이 진동과 취침 시간 카드만 표시돼요</string>
     <string name="settings_sleep_start">시작 시간</string>
     <string name="settings_sleep_end">종료 시간</string>
 
     <string name="settings_section_emergency">긴급 해제</string>
     <plurals name="settings_emergency_today">
         <item quantity="other">오늘 사용: %1$d / %2$d회</item>
+    </plurals>
+    <plurals name="settings_emergency_caption">
+        <item quantity="other">하루 최대 %2$d회까지 쓸 수 있어요. 쓰고 나면 %1$d분 동안은 경고나 자유 시간 없이 바로 사이렌이 울려요(엄격 모드).</item>
     </plurals>
     <string name="settings_emergency_history">최근 30일</string>
     <string name="settings_emergency_empty">최근 30일간 긴급 해제 기록이 없어요</string>
@@ -71,5 +74,5 @@
 
     <string name="settings_section_developer">개발자</string>
     <string name="settings_debug_dump">디버그 화면 구조 덤프</string>
-    <string name="settings_debug_dump_caption">켜면 화면 구조가 앱 파일 폴더에 저장돼요. 개발용으로만 사용하세요.</string>
+    <string name="settings_debug_dump_caption">켜면 화면에 보이는 텍스트를 포함한 화면 구조가 앱 파일 폴더와 디버그 로그에 저장돼요. 개발용으로만 사용하세요.</string>
 </resources>

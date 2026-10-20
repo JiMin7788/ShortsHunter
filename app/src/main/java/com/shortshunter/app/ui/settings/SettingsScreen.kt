@@ -112,7 +112,7 @@ fun SettingsScreen(
                 valueText = { offOr(it, R.plurals.settings_free_time_value) },
                 onCommit = { v -> edit { it.copy(dailyAllowanceMin = v) } },
             )
-            val strictMinutes = (AlertConfig().strictWindowMs / 60_000L).toInt()
+            val strictMinutes = strictWindowMinutes(AlertConfig().strictWindowMs)
             Caption(pluralStringResource(R.plurals.settings_free_time_caption, strictMinutes, strictMinutes))
 
             // 3. Warning
@@ -272,8 +272,9 @@ private fun PreviewButton(settings: AppSettings) {
 }
 
 /**
- * Today's emergency unlocks `n / limit` and the last 30 days, newest first, in the locale's SHORT date-time style.
- * Counts come from [EmergencyLogRepository.entries] (never the fail-closed `usedToday`), shown once the log is loaded.
+ * Today's emergency unlocks `n / limit`, the strict-mode caption (E4), and the last 30 days, newest first, in the
+ * locale's SHORT date-time style. Counts come from [EmergencyLogRepository.entries] (never the fail-closed
+ * `usedToday`), shown once the log is loaded.
  */
 @Composable
 private fun EmergencySection(resumeTick: Int) {
@@ -294,6 +295,9 @@ private fun EmergencySection(resumeTick: Int) {
             text = pluralStringResource(R.plurals.settings_emergency_today, usedToday, usedToday, limit),
             style = MaterialTheme.typography.bodyLarge,
         )
+        // L-B3: discloses strict mode (E4) — after an emergency unlock the siren skips the warning and free time.
+        val strictMinutes = strictWindowMinutes(AlertConfig().strictWindowMs)
+        Caption(pluralStringResource(R.plurals.settings_emergency_caption, strictMinutes, strictMinutes, limit))
         if (recent.isEmpty()) {
             Caption(stringResource(R.string.settings_emergency_empty))
         } else {

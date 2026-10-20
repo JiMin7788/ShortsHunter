@@ -15,6 +15,8 @@ internal data class WeekChart(
     val epochDays: List<Long>,
     /** Watch time per day in minutes (fractional, so short sessions still draw a bar). */
     val minutes: List<Float>,
+    /** Watch time per day in ms (never negative): the value printed above each bar (L-B7). */
+    val watchMs: List<Long>,
     /** 04 §2: today's bar uses the success color when today had no siren. */
     val highlightLast: Boolean,
 )
@@ -27,6 +29,7 @@ internal fun lastWeek(days: List<DailyStats>, todayEpochDay: Long): List<DailySt
 internal fun weekChart(week: List<DailyStats>): WeekChart = WeekChart(
     epochDays = week.map { it.epochDay },
     minutes = week.map { it.watchMs.coerceAtLeast(0L) / MINUTE_MS },
+    watchMs = week.map { it.watchMs.coerceAtLeast(0L) },
     highlightLast = week.lastOrNull()?.sirens == 0,
 )
 

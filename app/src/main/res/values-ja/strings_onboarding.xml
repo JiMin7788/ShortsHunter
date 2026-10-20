@@ -20,7 +20,7 @@
     <string name="onb_a11y_no_actions">• 他のアプリを操作しません：画面を読み取るだけで、あなたの代わりに他のアプリをタップしたり動かしたりすることはありません。</string>
     <string name="onb_a11y_other_apps">• 別のアプリに切り替えたという事実は、「ショート動画から離れた」ことを知るためだけに使います。</string>
     <string name="onb_a11y_consent_hint">下のボタンをタップすると、上記の内容に同意したことになり、ユーザー補助の設定画面に移動します。そこで「ShortsHunter 検出」をオンにしてください。\n同意しない場合は、検出機能を使えません。いつでもこの画面に戻って同意できます。</string>
-    <string name="onb_a11y_debug_dump">開発者向けオプション「画面構造のデバッグダンプ」を自分でオンにした場合にのみ、画面構造が端末内のファイルに書き込まれます。デフォルトではオフです。</string>
+    <string name="onb_a11y_debug_dump">開発者向けオプション「画面構造のデバッグダンプ」を自分でオンにした場合にのみ、画面上のテキストを含む画面構造が端末内のファイルとデバッグログに書き込まれます。デフォルトではオフです。</string>
     <string name="onb_a11y_consent_button">同意して設定を開く</string>
     <string name="onb_a11y_status">ユーザー補助サービス</string>
     <string name="onb_a11y_need_enable">続けるには、ユーザー補助サービスをオンにしてください。</string>

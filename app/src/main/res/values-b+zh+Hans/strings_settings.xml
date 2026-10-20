@@ -48,13 +48,16 @@
 
     <string name="settings_section_sleep">睡眠模式</string>
     <string name="settings_sleep_enabled">使用睡眠模式</string>
-    <string name="settings_sleep_caption">就寝时间内只有振动和警告，不会响起警报</string>
+    <string name="settings_sleep_caption">就寝时间内只有振动和就寝时间卡片，不会响起警报</string>
     <string name="settings_sleep_start">开始时间</string>
     <string name="settings_sleep_end">结束时间</string>
 
     <string name="settings_section_emergency">紧急解锁</string>
     <plurals name="settings_emergency_today">
         <item quantity="other">今天已用：%1$d / %2$d次</item>
+    </plurals>
+    <plurals name="settings_emergency_caption">
+        <item quantity="other">每天最多可使用%2$d次。每次使用后的%1$d分钟内，没有警告也没有自由时间，警报会立即响起（严格模式）。</item>
     </plurals>
     <string name="settings_emergency_history">最近30天</string>
     <string name="settings_emergency_empty">最近30天内没有紧急解锁记录</string>
@@ -71,5 +74,5 @@
 
     <string name="settings_section_developer">开发者</string>
     <string name="settings_debug_dump">屏幕结构调试转储</string>
-    <string name="settings_debug_dump_caption">开启后，屏幕结构会保存到应用的文件夹中。仅供开发使用。</string>
+    <string name="settings_debug_dump_caption">开启后，屏幕结构（包括屏幕上的文字）会保存到应用的文件夹和调试日志中。仅供开发使用。</string>
 </resources>

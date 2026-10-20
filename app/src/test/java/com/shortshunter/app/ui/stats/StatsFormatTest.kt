@@ -53,6 +53,19 @@ class StatsFormatTest {
     @Test
     fun weekChart_negativeWatchMs_countsAsZero() {
         assertEquals(0f, weekChart(listOf(DailyStats(today, watchMs = -5L))).minutes.single())
+        assertEquals(0L, weekChart(listOf(DailyStats(today, watchMs = -5L))).watchMs.single())
+    }
+
+    @Test
+    fun weekChart_valueLabelSource_isEachDaysWatchMs_alignedWithBars() {
+        // L-B7: one value per bar, same order (oldest first, last = today).
+        val week = lastWeek(
+            listOf(DailyStats(today - 6, watchMs = 90_000L), DailyStats(today, watchMs = 65 * 60_000L)),
+            today,
+        )
+        val chart = weekChart(week)
+        assertEquals(listOf(90_000L, 0L, 0L, 0L, 0L, 0L, 65 * 60_000L), chart.watchMs)
+        assertEquals(chart.minutes.size, chart.watchMs.size)
     }
 
     @Test

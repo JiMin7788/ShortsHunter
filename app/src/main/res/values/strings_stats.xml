@@ -8,6 +8,10 @@
     <string name="stats_chart_description">Watch time, last 7 days: %1$s</string>
     <!-- One day in the chart description. %1$s = weekday name, %2$s = watch time (e.g. "45 minutes"). -->
     <string name="stats_chart_day">%1$s: %2$s</string>
+    <!-- Compact value above each chart bar (a bar slot is 1/7 of the width). %1$d = minutes -->
+    <string name="stats_chart_value_m">%1$dm</string>
+    <!-- %1$d = hours, %2$d = minutes within the hour -->
+    <string name="stats_chart_value_hm">%1$dh %2$dm</string>
     <string name="stats_empty">No stats yet. Once ShortsHunter detects short-form videos, your watch time and wins show up here.</string>
 
     <!-- Tile labels (Home "Today" and Stats totals). The number is shown above the label; quantity = that number. -->

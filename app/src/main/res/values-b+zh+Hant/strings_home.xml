@@ -22,6 +22,8 @@
     <!-- Setup problems -->
     <string name="home_problem_activity_label">體能活動權限</string>
     <string name="home_problem_activity_value">未允許 — 無法計算步數，因此警報無法啟動。輕觸即可允許。</string>
+    <string name="home_problem_sensor_label">計步感應器</string>
+    <string name="home_problem_sensor_value">無法使用 — 這支手機無法計算步數，因此警報無法啟動。你只會收到警告。</string>
     <string name="home_problem_battery_label">電池最佳化</string>
     <string name="home_problem_battery_value">未設為例外 — 手機可能會在背景停止偵測。輕觸即可變更。</string>
 
