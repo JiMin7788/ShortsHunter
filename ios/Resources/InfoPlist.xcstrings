@@ -54,7 +54,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歩いてブロックを解除できるよう、歩数を数えます。歩数がiPhoneの外に出ることはありません。"
+            "value" : "歩いてブロックを解除できるよう、ShortsHunter が歩数を数えます。歩数が iPhone の外に出ることはありません。"
           }
         },
         "zh-Hans" : {

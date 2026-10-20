@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_service_label">ShortsHunter 检测</string>
+    <string name="a11y_service_description">仅为检测你是否在看短视频，读取 YouTube 和 Instagram 的屏幕结构，以及当前打开的是哪个应用，例如 TikTok（抖音）。屏幕内容绝不会被存储或发送到设备之外，本应用也绝不会在其他应用中执行任何操作。</string>
+</resources>

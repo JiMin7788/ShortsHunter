@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Onboarding: common -->
+    <string name="onb_next">下一步</string>
+    <string name="onb_prev">上一步</string>
+    <string name="onb_skip">略過</string>
+    <string name="onb_status_on">已開啟</string>
+    <string name="onb_status_off">已關閉</string>
+
+    <!-- Step 1: intro -->
+    <string name="onb_intro_title">歡迎使用 ShortsHunter</string>
+    <string name="onb_intro_body">當你開始觀看 YouTube Shorts、Instagram Reels 或 TikTok 時，我們會先用震動和警告提醒你。\n\n如果繼續觀看，就會響起鬧鐘等級的響亮警報。必須走完設定的步數（預設100步），警報才會停止。\n\n即使在靜音或震動模式下，警報也會很大聲，在安靜的場合請小心。如果你正在通話或螢幕關閉，警報會立即停止。</string>
+
+    <!-- Step 2: accessibility prominent disclosure (keep aligned with docs/release/accessibility_declaration.md §4) -->
+    <string name="onb_a11y_title">關於無障礙權限</string>
+    <string name="onb_a11y_intro">ShortsHunter 會使用 Android 無障礙服務。</string>
+    <string name="onb_a11y_read">• 讀取的資訊：YouTube 和 Instagram 應用程式的畫面結構（畫面元素的類型和 ID）。至於 TikTok，只會用到目前開啟的是哪個應用程式。</string>
+    <string name="onb_a11y_why">• 原因：為了偵測你目前正在看的畫面是否為 Shorts 或 Reels，或者 TikTok 是否已開啟，以便發出警告（震動、警告彈出視窗、警報）。</string>
+    <string name="onb_a11y_not_stored">• 不儲存、不傳送：畫面資訊在檢查後會立即捨棄，絕不會傳送到裝置之外。本應用程式沒有網際網路權限。</string>
+    <string name="onb_a11y_no_actions">• 不操作其他應用程式：只讀取畫面，絕不會代替你在其他應用程式中輕觸或移動任何內容。</string>
+    <string name="onb_a11y_other_apps">• 你切換到其他應用程式這件事，只會用來判斷你已「離開短影音」。</string>
+    <string name="onb_a11y_consent_hint">輕觸下方按鈕即表示你同意上述內容，並會前往無障礙設定。請在該處開啟「ShortsHunter 偵測」。\n如果你不同意，就無法使用偵測功能。你可以隨時回到這個畫面並表示同意。</string>
+    <string name="onb_a11y_debug_dump">只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構才會寫入裝置上的檔案。此選項預設為關閉。</string>
+    <string name="onb_a11y_consent_button">同意並開啟設定</string>
+    <string name="onb_a11y_status">無障礙服務</string>
+    <string name="onb_a11y_need_enable">請開啟無障礙服務以繼續。</string>
+
+    <!-- Step 3: activity recognition -->
+    <string name="onb_activity_title">體能活動權限</string>
+    <string name="onb_activity_body">要停止警報，你必須走完設定的步數。ShortsHunter 會使用手機的計步感應器計算步數，因此需要「體能活動」權限。\n\n步數只會在你的裝置上計算。只會保留為了停止警報而走的每日步數（顯示在統計中），絕不會傳送到任何地方。</string>
+    <string name="onb_activity_button">授予權限</string>
+    <string name="onb_activity_status">體能活動權限</string>
+    <string name="onb_activity_granted">已允許</string>
+    <string name="onb_activity_denied">未允許</string>
+    <string name="onb_activity_open_app_settings">在應用程式設定中允許</string>
+    <string name="onb_activity_skip_warning">沒有這項權限就無法計算步數，因此警報永遠不會響起，只會顯示一則簡短提示（不計入緊急解鎖次數）。這會讓警告的效果大打折扣。</string>
+    <string name="onb_activity_not_needed">在這個 Android 版本上，不需要額外權限就能計算步數。</string>
+
+    <!-- Step 4: battery optimization -->
+    <string name="onb_battery_title">電池最佳化例外</string>
+    <string name="onb_battery_body">三星等部分手機會為了省電而強制關閉背景服務。這樣一來，你看短影音時 ShortsHunter 可能偵測不到。\n\n請在電池最佳化設定中，將 ShortsHunter 設為「不要最佳化」（或「無限制」）。</string>
+    <string name="onb_battery_button">開啟電池最佳化設定</string>
+    <string name="onb_battery_status">電池最佳化例外</string>
+    <string name="onb_battery_exempt">已設定</string>
+    <string name="onb_battery_not_exempt">未設定</string>
+    <string name="onb_battery_skip_note">你也可以稍後在首頁進行設定。</string>
+
+    <!-- Step 5: done -->
+    <string name="onb_done_title">一切就緒！</string>
+    <string name="onb_done_body">從現在起，當你觀看 Shorts、Reels 或 TikTok 時，ShortsHunter 都會提醒你。在設定中，你可以選擇應用程式、設定每日自由時間，以及變更震動、等待時間、警報音量、解鎖所需步數和就寢時間。你的紀錄會顯示在統計中。</string>
+    <string name="onb_done_button">開始使用</string>
+</resources>

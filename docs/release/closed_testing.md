@@ -25,7 +25,7 @@ requirements. For a solo developer the personal account path is assumed.
 ### A. Before the account
 1. Finish stage 5 (`runtime_test_plan.md` pass criteria) — the closed test should be a polish phase, not debugging.
 2. Confirm the release build has no dump toggle and writes no dump files (D7; `runtime_test_plan.md` B7).
-3. Host `privacy_policy_ko.md` (+ `_en`) at a public, non-PDF URL → `<PRIVACY_POLICY_URL>`.
+3. Host `privacy_policy_ko.md` (+ `_en`, `_ja`, `_zh-Hans`, `_zh-Hant`) at a public, non-PDF URL → `<PRIVACY_POLICY_URL>`.
 4. Prepare `<CONTACT_EMAIL>` (shown publicly on the listing).
 
 ### B. Developer account
@@ -34,11 +34,13 @@ requirements. For a solo developer the personal account path is assumed.
 3. Install the Play Console app on a real Android 10+ phone and complete **device verification**. [S2]
 
 ### C. App setup
-1. Create app "ShortsHunter", default language Korean (ko-KR), App, Free.
+1. Create app "ShortsHunter", default language Korean (ko-KR), App, Free. Add listing translations en-US, ja-JP,
+   zh-CN, zh-TW (copy in `play_listing_draft.md` §1).
 2. Upload signed AAB (Play App Signing). Confirm merged manifest has **no INTERNET** permission (P1).
 3. App content: privacy policy, ads = No, app access notes, content rating (IARC), target audience, data safety,
    health apps declaration, **Accessibility API declaration + video** (`accessibility_declaration.md`).
-4. Store listing from `play_listing_draft.md` (icon 512×512, feature graphic 1024×500, ≥ 2 phone screenshots).
+4. Store listing from `play_listing_draft.md` §1, one per locale (icon 512×512, feature graphic 1024×500, ≥ 2 phone
+   screenshots per locale).
 
 ### D. Closed test (≥ 12 testers × 14 days) [S1][S8]
 1. Test and release → Testing → Closed testing → create track (e.g. `closed-alpha`).
@@ -63,9 +65,10 @@ requirements. For a solo developer the personal account path is assumed.
 
 ## 3. Risks specific to ShortsHunter
 
-- **Accessibility review rejection** is the main risk. Mitigations: narrow scope (2 apps), no actions on other apps,
-  no network, clear video, disclosure exactly matching behaviour.
-- **Trademark/impersonation** — no YouTube/Instagram logos in icon/screenshots; non-affiliation line.
+- **Accessibility review rejection** is the main risk. Mitigations: narrow scope (YouTube Shorts, Instagram Reels,
+  TikTok family by package name only), no actions on other apps, no network, clear video, disclosure exactly matching
+  behaviour (resubmit the declaration + video for v1, which adds TikTok).
+- **Trademark/impersonation** — no YouTube/Instagram/TikTok logos in icon/screenshots; non-affiliation line.
 - **Loud siren** — listing and onboarding state it is loud; P4 ensures it stops on calls/screen-off.
 - **Tester attrition** — 12 is a minimum; recruit buffer.
 

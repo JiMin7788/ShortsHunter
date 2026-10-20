@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_service_label">ShortsHunter 検出</string>
+    <string name="a11y_service_description">ショート動画を見ているかどうかを検出するためだけに、YouTube と Instagram の画面構造と、開いているアプリ（TikTok など）を読み取ります。画面の内容が保存されたり端末の外に送信されたりすることはなく、他のアプリを操作することもありません。</string>
+</resources>

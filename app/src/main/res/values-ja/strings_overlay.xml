@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CJK limits (05 §3): title ≤ 16 chars, body ≤ 24 chars. -->
+    <string name="overlay_warning_title">ショート視聴、見つけました！</string>
+    <plurals name="overlay_warning_body">
+        <item quantity="other">%1$d秒以内に離れてください</item>
+    </plurals>
+    <string name="overlay_siren_title">🚨 ショート視聴警報 🚨</string>
+    <plurals name="overlay_siren_steps">
+        <item quantity="other">歩くと止まります · あと%1$d歩</item>
+    </plurals>
+    <plurals name="overlay_emergency">
+        <item quantity="other">緊急解除（残り%1$d回）</item>
+    </plurals>
+    <string name="overlay_emergency_none">今日の緊急解除は使い切りました</string>
+    <string name="overlay_steps_unavailable_title">歩数センサーを使えません</string>
+    <string name="overlay_steps_unavailable_body">歩数計測には身体活動の権限を許可してください</string>
+    <string name="overlay_allowance_title">フリータイム中です</string>
+    <plurals name="overlay_allowance_body">
+        <item quantity="other">今日の残りフリータイム：%1$d分</item>
+    </plurals>
+    <string name="overlay_sleep_title">就寝時間です</string>
+    <string name="overlay_sleep_body">ショートはここまで。もう寝ましょう。</string>
+</resources>

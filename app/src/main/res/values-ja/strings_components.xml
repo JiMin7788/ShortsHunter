@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="components_back">戻る</string>
+    <string name="components_decrease_description">減らす</string>
+    <string name="components_increase_description">増やす</string>
+
+    <string name="duration_hm">%1$d時間%2$d分</string>
+    <plurals name="duration_m">
+        <item quantity="other">%1$d分</item>
+    </plurals>
+
+    <string name="components_preview_title">画面タイトル</string>
+    <string name="components_preview_label">設定名</string>
+    <string name="components_preview_caption">設定の短い説明</string>
+    <string name="components_preview_value">値</string>
+    <string name="components_preview_chart">過去7日間の棒グラフ</string>
+</resources>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">设置</string>
+    <string name="settings_off">关闭</string>
+
+    <string name="settings_section_targets">检测对象</string>
+    <string name="settings_youtube">YouTube Shorts</string>
+    <string name="settings_instagram">Instagram Reels</string>
+    <string name="settings_tiktok">TikTok（抖音）</string>
+    <string name="settings_tiktok_caption">整个应用</string>
+
+    <string name="settings_section_free_time">自由时间</string>
+    <string name="settings_free_time">每日自由时间</string>
+    <plurals name="settings_free_time_value">
+        <item quantity="other">%1$d分钟</item>
+    </plurals>
+    <plurals name="settings_free_time_caption">
+        <item quantity="other">每天在这段时间内观看短视频，只会显示一张简短的提示卡片。用完后，会照常开始警告和警报。紧急解锁后的%1$d分钟内，自由时间不适用。</item>
+    </plurals>
+
+    <string name="settings_section_warning">警告</string>
+    <string name="settings_vibration_count">振动</string>
+    <plurals name="settings_vibration_value">
+        <item quantity="other">%1$d次</item>
+    </plurals>
+    <string name="settings_warning_delay">警报前的等待时间</string>
+    <plurals name="settings_warning_delay_value">
+        <item quantity="other">%1$d秒</item>
+    </plurals>
+
+    <string name="settings_section_siren">警报</string>
+    <string name="settings_volume">警报音量</string>
+    <string name="settings_volume_value">%1$d%%</string>
+    <plurals name="settings_preview">
+        <item quantity="other">试听%1$d秒</item>
+    </plurals>
+    <string name="settings_preview_stop">停止</string>
+    <string name="settings_preview_caption">按上方设置播放警报和振动。</string>
+    <string name="settings_preview_unavailable">警告或警报进行中时无法使用。</string>
+    <string name="settings_stop_on_exit">离开短视频时停止警报</string>
+    <string name="settings_stop_on_exit_caption">关闭时，只有走完步数警报才会停止</string>
+
+    <string name="settings_section_unlock">解锁</string>
+    <string name="settings_unlock_steps">解锁所需步数</string>
+    <plurals name="settings_unlock_steps_value">
+        <item quantity="other">%1$d步</item>
+    </plurals>
+
+    <string name="settings_section_sleep">睡眠模式</string>
+    <string name="settings_sleep_enabled">使用睡眠模式</string>
+    <string name="settings_sleep_caption">就寝时间内只有振动和警告，不会响起警报</string>
+    <string name="settings_sleep_start">开始时间</string>
+    <string name="settings_sleep_end">结束时间</string>
+
+    <string name="settings_section_emergency">紧急解锁</string>
+    <plurals name="settings_emergency_today">
+        <item quantity="other">今天已用：%1$d / %2$d次</item>
+    </plurals>
+    <string name="settings_emergency_history">最近30天</string>
+    <string name="settings_emergency_empty">最近30天内没有紧急解锁记录</string>
+
+    <string name="settings_section_language">语言</string>
+    <string name="settings_language">应用语言</string>
+    <string name="settings_language_current">简体中文</string>
+    <string name="settings_language_system">系统默认（%1$s）</string>
+
+    <string name="settings_section_about">关于</string>
+    <string name="settings_version">版本 %1$s</string>
+    <string name="settings_offline">无联网权限 — 所有数据都只保存在这台设备上</string>
+    <string name="settings_rerun_onboarding">重新运行设置向导</string>
+
+    <string name="settings_section_developer">开发者</string>
+    <string name="settings_debug_dump">屏幕结构调试转储</string>
+    <string name="settings_debug_dump_caption">开启后，屏幕结构会保存到应用的文件夹中。仅供开发使用。</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hero: protection status -->
+    <string name="home_hero_protected_title">保护中</string>
+    <string name="home_hero_protected_body">正在监测 %1$s</string>
+    <string name="home_hero_off_title">保护已关闭</string>
+    <string name="home_hero_off_body">无障碍服务已关闭，因此不会检测任何内容。点按即可打开无障碍设置。</string>
+    <string name="home_hero_no_targets_title">没有要监测的应用</string>
+    <string name="home_hero_no_targets_body">所有应用都已关闭。点按即可前往设置选择应用。</string>
+    <string name="home_hero_warning_title">警告中</string>
+    <string name="home_hero_warning_body">现在离开短视频，警报就不会响。</string>
+    <string name="home_hero_allowed_title">正在使用自由时间</string>
+    <string name="home_hero_allowed_body">你正在使用今天的自由时间。用完后，会照常开始警告和警报。</string>
+    <string name="home_hero_siren_title">警报鸣响中</string>
+    <plurals name="home_hero_siren_body">
+        <item quantity="other">还剩%1$d步</item>
+    </plurals>
+    <string name="home_app_shorts">Shorts</string>
+    <string name="home_app_reels">Reels</string>
+    <string name="home_app_tiktok">TikTok（抖音）</string>
+
+    <!-- Setup problems -->
+    <string name="home_problem_activity_label">身体活动权限</string>
+    <string name="home_problem_activity_value">未允许 — 无法计步，因此警报无法启动。点按即可允许。</string>
+    <string name="home_problem_battery_label">电池优化</string>
+    <string name="home_problem_battery_value">未设为例外 — 手机可能会在后台停止检测。点按即可更改。</string>
+
+    <!-- Today -->
+    <string name="home_today_header">今天</string>
+    <string name="home_tile_free_time_left">剩余自由时间</string>
+    <string name="home_tile_emergency_today">已用紧急解锁</string>
+    <plurals name="home_streak_value">
+        <item quantity="other">🔥 连续%1$d天</item>
+    </plurals>
+    <string name="home_streak_label">没有警报和紧急解锁的连续天数</string>
+
+    <!-- Navigation -->
+    <string name="home_nav_stats">统计</string>
+    <string name="home_nav_settings">设置</string>
+</resources>

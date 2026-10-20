@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">统计</string>
+    <string name="stats_week_header">最近7天</string>
+    <string name="stats_chart_title">每日观看时长</string>
+    <string name="stats_chart_description">最近7天的观看时长：%1$s</string>
+    <string name="stats_chart_day">%1$s：%2$s</string>
+    <string name="stats_empty">还没有统计数据。ShortsHunter 检测到短视频后，你的观看时长和忍住了几次都会显示在这里。</string>
+
+    <string name="stats_tile_watch_time">观看时长</string>
+    <plurals name="stats_tile_sessions">
+        <item quantity="other">短视频观看次数</item>
+    </plurals>
+    <plurals name="stats_tile_resisted">
+        <item quantity="other">忍住了</item>
+    </plurals>
+    <plurals name="stats_tile_sirens">
+        <item quantity="other">警报次数</item>
+    </plurals>
+    <plurals name="stats_tile_steps">
+        <item quantity="other">已走步数</item>
+    </plurals>
+    <plurals name="stats_tile_emergency">
+        <item quantity="other">紧急解锁次数</item>
+    </plurals>
+
+    <string name="stats_streak_header">连续天数</string>
+    <string name="stats_streak_current">当前连续天数</string>
+    <string name="stats_streak_best">最长连续天数</string>
+    <plurals name="stats_streak_days">
+        <item quantity="other">%1$d天</item>
+    </plurals>
+    <string name="stats_streak_caption">没有警报也没有紧急解锁的日子，会计入连续天数。</string>
+</resources>

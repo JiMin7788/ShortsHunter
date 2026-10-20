@@ -27,7 +27,7 @@
 
     <!-- Step 3: activity recognition -->
     <string name="onb_activity_title">신체 활동 권한</string>
-    <string name="onb_activity_body">사이렌을 끄려면 정해진 걸음 수를 걸어야 해요. 걸음을 세기 위해 휴대폰의 걸음 센서를 사용하며, 이를 위해 \"신체 활동\" 권한이 필요해요.\n\n걸음 기록은 저장하거나 전송하지 않아요.</string>
+    <string name="onb_activity_body">사이렌을 끄려면 정해진 걸음 수를 걸어야 해요. 걸음을 세기 위해 휴대폰의 걸음 센서를 사용하며, 이를 위해 \"신체 활동\" 권한이 필요해요.\n\n걸음은 기기 안에서만 세요. 사이렌을 끄려고 걸은 걸음 수만 하루 단위로 통계에 남고, 어디로도 전송하지 않아요.</string>
     <string name="onb_activity_button">권한 허용하기</string>
     <string name="onb_activity_status">신체 활동 권한</string>
     <string name="onb_activity_granted">허용됨</string>

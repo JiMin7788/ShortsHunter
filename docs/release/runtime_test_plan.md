@@ -1,7 +1,9 @@
 # Runtime test plan (stage 5, manual, human-gated)
 
 Executed by the human on their own phone (primary: Samsung Galaxy, One UI). Results go in the tables
-(`Result` = PASS / FAIL / note). Rules: `docs/00_PROJECT_OVERVIEW.md` (P1-P4, E1-E6, D1-D7).
+(`Result` = PASS / FAIL / note). Rules: `docs/00_PROJECT_OVERVIEW.md` (P1-P4, E1-E6, D1-D13).
+§0-§6 = MVP plan (stage 5). **§v1** (end of file) = every runtime-only check added by the v1 modules M12-M18 and the
+iOS app; run it on top of §0-§6 for a v1 release.
 
 ## 0. Setup
 
@@ -52,7 +54,7 @@ confirm cancel.
 
 | # | Screen | Expected | Result |
 |---|---|---|---|
-| O1 | Launcher, Chrome (incl. youtube.com/shorts in browser), TikTok, KakaoTalk | No (browser/other apps are out of scope) | |
+| O1 | Launcher, Chrome (incl. youtube.com/shorts in browser), KakaoTalk | No (browser/other apps are out of scope). TikTok is a target since v1 (D9): see §v1 M14-5 / M16-6 | |
 | O2 | Notification shade pulled down over a Short | alert continues; no "left Shorts" (arch §6.4) | |
 | O3 | Recents screen from a Short | treated as leaving (`<CONFIRM>`) | |
 
@@ -122,3 +124,119 @@ confirm cancel.
 - B1/B3/B5/B7 PASS; B4 behaviour documented in onboarding/listing.
 - No crash or ANR during the whole plan (check `adb logcat` for `FATAL`/`ANR` if connected).
 - Results committed to this file or a dated copy; fails logged in `CLAUDE_CODE_TODO.md`.
+
+## v1. Runtime checks for v1 (M12-M18 + iOS)
+
+Rows come from the "Runtime plan rows" of `docs/reports/M12..M17_report.md` (IDs kept), the M15 iOS report and
+M18 (localization). The matching `CLAUDE_CODE_TODO.md` items ("Runtime checks (device, human-gated)" and
+"iOS (Mac required)") hold the file paths and adb commands; tick both when a row passes.
+
+### v1.0 Setup
+
+- Android build `<BUILD / versionCode>` · Device A: Android 13+ (per-app language, themed icons, predictive back)
+  `<MODEL / Android / One UI>` · Device B (if available): Android ≤ 12 (language row hidden, API 26-30 paths)
+- Installed: YouTube `<ver>`, Instagram `<ver>`, at least one TikTok-family app `<TikTok / TikTok Lite ver>`,
+  an app with floating windows (Messenger chat heads or Samsung Edge panel)
+- Defaults unless a row says otherwise: vibration 3, wait 3 s, steps 100 (10 for faster runs; record it), free time
+  Off, Sleep mode moved away from the test time, all three targets on, stop-on-exit off.
+- iOS: Mac build + signing per `ios/README.md` and `CLAUDE_CODE_TODO.md` "iOS (Mac required)"; iPhone on iOS 17.4+
+  `<MODEL / iOS ver>`.
+
+### v1.1 Design system: overlay, theme, icon, preview (M12)
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| M12-R1 | Trigger Warning, Siren (walk a few steps), Sleep, StepsUnavailableHint (deny Physical activity), AllowanceInfo (free time > 0); tap the side margins and the status bar while a card is up | Rounded card 12 dp from the sides, 8 dp below the status bar, shadow; amber / red↔dark-red every 500 ms / indigo / gray / teal; siren progress bar grows per step; emergency pill outlined white, 50 % alpha with "none left" at 0; hint + info auto-hide after 3 s. Taps in the margins / status bar reach the app below (P4, **blocking**) | |
+| M12-R2 | Switch system dark mode; open the sleep-time picker | Window background `#121318` (dark) / `#FBF8FF` (light); Android 12+ splash on the background token with the adaptive icon; picker accent indigo (light) / light indigo (dark) | |
+| M12-R3 | Home screen + app drawer in circle and rounded-square masks; Android 13+ themed icons on | Crosshair + play on indigo; themed icons use the monochrome layer | |
+| M12-R4 | Settings → preview at 30 % and 100 % volume; double tap | Siren + vibration ≤ 3 s; alarm volume back to its previous value after auto-stop and after a manual stop; double tap restarts | |
+
+### v1.2 Core logic v2: free time, vibration, TikTok, emergency, upgrade (M14)
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| M14-1 | Daily free time 5 min → open Shorts; keep watching 5 min | Info card "5 min" ~3 s, no vibration; after 5 min vibration + warning → siren after the delay | |
+| M14-2 | Leave Shorts while in free time; come back | Card gone, no alert later; on return the card shows the remaining minutes | |
+| M14-3 | Inside the Sleep window with free time left; within 30 min after an emergency unlock with free time left | Sleep alert (vibration + sleep card), not the free-time card; after an emergency unlock the siren starts immediately despite free time | |
+| M14-4 | Vibration 0 ("Off") | Warning card and siren with no vibration | |
+| M14-5 | TikTok toggle on (default): open any TikTok-family screen; toggle off | On: the flow starts on any screen of the app (D9). Off: nothing happens | |
+| M14-6 | Cold start straight into a siren; restart the app | Emergency button works once the log has loaded (normally < 1 s); the 3/day count is correct after a restart | |
+| M14-7 | Install the MVP build, change settings, install v1 over it | Previous values kept, TikTok on, free time Off | |
+
+### v1.3 Stats persistence (M13)
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| M13-1 | Watch Shorts ~1 min, leave during a warning, wait > 2 s, force-stop, relaunch; then trigger a siren, wait > 2 s, force-stop, relaunch | Today's watch time / sessions / resisted unchanged, first day unchanged; after the siren: current streak 0, last unclean day = today, best streak unchanged | |
+| M13-2 | Disable the accessibility service while on Shorts | Watch time up to that moment is kept | |
+| M13-3 | During a 100-step siren, watch `files/datastore/stats.preferences_pb` | Rewritten at most once per 2 s (`adb shell run-as com.shortshunter.app ls -l --time-style=full-iso files/datastore/`) | |
+| M13-4 | Watch across local midnight | Time split across the two day rows; the streak counts the new day | |
+
+### v1.4 Integration v2: GoneFilter, free time, stats, TikTok, live status (M16)
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| M16-1 | **Chat-head case:** start a warning on YouTube Shorts, then make a floating window of another app appear/update over it (Messenger chat head, Samsung Edge panel, floating video) | Warning keeps counting and the siren starts; no false "left Shorts" | |
+| M16-2 | During a warning, swipe home or switch to another app; repeat ~0.2 s before the countdown ends; during a siren | Warning card disappears at once (at the latest after the ~0.3 s follow-up); no siren; a running siren continues (D1) | |
+| M16-3 | During a warning: pull the notification shade / open the comment keyboard; open ShortsHunter (launcher / recents) | Shade / keyboard: warning continues. ShortsHunter: cancels at once | |
+| M16-4 | Free time 1 min → open Shorts; leave after ~20 s; come back | Free-time card, no vibration; on return the card again, then vibration + warning ~40 s later, then the siren | |
+| M16-5 | Walk off a siren; leave during a warning; disable the service while watching, relaunch | Sessions +1, sirens +1, steps walked = unlock steps, watch time grows; resisted +1; watch time kept after relaunch | |
+| M16-6 | TikTok toggle on / off with a TikTok-family app; debug build with debug dump on | On: flow starts on any screen; off: nothing. No dump files for TikTok packages, YouTube/Instagram still dump | |
+| M16-7 | During a siren open Home and Settings; walk it off / disable the service | Home shows steps left, preview disabled; back to idle afterwards | |
+| M16-8 | Watch Shorts 3 min, then `adb shell am force-stop com.shortshunter.app` while Shorts is visible; relaunch | Today's watch time includes ≥ 2 min (≤ 60 s lost); used free time remembered; stats file rewritten about once per minute while watching | |
+
+### v1.5 App UI v2: navigation, Home, Stats, Settings, onboarding (M17)
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| M17-R1 | Home → Stats → back (button, system back, predictive back); same for Settings; dark mode; app language ko and en | Returns to Home; bars transparent, no content under them, icons readable in light and dark | |
+| M17-R2 | Service off; on; TikTok off; all three off; siren running (stop-on-exit off) then open the app | Red "Protection is off" → tap opens Accessibility settings; "Protected — Watching Shorts, Reels, and TikTok"; list updates; "Nothing to watch" → tap opens Settings; "Siren on — N steps left" counting down, back to "Protected" after the last step | |
+| M17-R3 | Deny Physical activity; leave battery optimized; fix both | Problem cards open App info / the battery list; cards gone after return | |
+| M17-R4 | Watch ~1 min, leave during a warning, walk off a siren; free time 10 min; use an emergency unlock | Today tiles: watch time, 1 session, 1 resisted (green), steps; "Free time left" tile (hidden at Off); "1 / 3"; streak tile "🔥 N-day streak" | |
+| M17-R5 | Stats on a fresh install; after use; TalkBack on the chart | Empty-state text + streak; 7 bars with narrow weekday labels ending today, today green with 0 sirens / indigo after a siren; TalkBack reads "Watch time, last 7 days: …" once; totals and current/best streak | |
+| M17-R6 | Change every Settings control, kill the app, relaunch | Values kept; vibration and free time show "Off" at 0 | |
+| M17-R7 | "Preview for 3 seconds" at 30 % / 100 %; Stop / back / home / screen off during it; open the app during a siren | Siren + vibration ≤ 3 s, label "Stop" while playing; sound stops at once; alarm volume restored; disabled with the caption during a siren | |
+| M17-R8 | Android 13+: Language row → pick 한국어; Android ≤ 12 | "App language: System default (English)" opens the system per-app language screen; app in Korean, row "한국어"; no Language section on ≤ 12 | |
+| M17-R9 | Emergency log after an unlock | Short localized style (en "10/21/26, 9:30 PM", ko "26. 10. 21. 오후 9:30") | |
+| M17-R10 | **Onboarding TikTok disclosure:** fresh install; "Run setup again" | 5 steps with progress; step 2 lists TikTok ("only which app is open"); "Next" disabled until the service is on; status cards flip after returning from system settings; re-run ends on Home | |
+
+### v1.6 Localization: ja, zh-Hans, zh-Hant (M18)
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| M18-1 | Device A, per-app language 日本語 / 简体中文 / 繁體中文: walk through onboarding (5 steps), Home, Stats, Settings at default and largest font size | Every string translated (no English left except brand names), nothing clipped or overlapping; Settings language row shows 日本語 / 简体中文 / 繁體中文; with the app following the phone: "システムのデフォルト（日本語）" / "系统默认（简体中文）" / "系統預設（繁體中文）" | |
+| M18-2 | Per locale: trigger every overlay card (Warning with wait 30 s, Siren with 1000 steps, emergency 3 left and none left, steps-unavailable, free time 120 min, Sleep) | Titles and bodies fully visible on the card (CJK ≤ 16 / ≤ 24 chars, longest listed in `M18_report.md`) | |
+| M18-3 | App following the phone; set the phone language to zh-TW, zh-HK, zh-CN, zh-SG, ja-JP and an unsupported one (e.g. fr-FR) | zh-TW / zh-HK → Traditional; zh-CN / zh-SG → Simplified; ja-JP → Japanese; fr-FR → English | |
+| M18-4 | Per locale: Home hero list, Stats chart (TalkBack), emergency log date, watch time ≥ 1 h | List joined by the locale (e.g. "ショート、リール、TikTok", "Shorts、Reels和TikTok（抖音）"); narrow weekday labels (月火… / 一二…); dates in the locale's short style; durations "1時間5分" / "1小时5分钟" / "1小時5分鐘" | |
+| M18-5 | Per locale: onboarding step 2 and Android Accessibility settings → ShortsHunter | Disclosure text matches `accessibility_declaration.md` §4.3-§4.5; service label "ShortsHunter 検出" / "ShortsHunter 检测" / "ShortsHunter 偵測" with the translated description | |
+
+### v1.7 iOS device checks (M15; Mac build required)
+
+Build, signing, Family Controls entitlement and the device list: `CLAUDE_CODE_TODO.md` → "iOS (Mac required)".
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| iOS-1 | Fresh install (iOS 17.4+) → onboarding; deny then approve Screen Time | Next disabled until approved | |
+| iOS-2 | Free time 2 min, use a picked app | Warning ~1 min before; at 2 min siren notification + red siren card (shield) | |
+| iOS-3 | Free time 0 after setup | Picked apps shielded immediately, no notification | |
+| iOS-4 | Shield → "Walk to unlock" | App closes, notification; tap → walking screen, siren loops (also with the silent switch on) | |
+| iOS-5 | Walk with the screen locked, then unlock | Counter catches up, no double count; at 0 the shield lifts, "Unlocked for 10 min" | |
+| iOS-6 | After 30+ min of use today, walk off a shield and use the app | Grant lasts the full 10 minutes (no immediate re-shield); warning 1 min before its end, then shield | |
+| iOS-7 | Incoming call / leave the walking screen / lock | Siren stops immediately; shield stays (P4, **blocking**) | |
+| iOS-8 | Emergency unlock ×4 in one day | 1-3 lift the shield (history in Settings, last 30 days); button hidden after 3; shield again after 1 more minute of use within 30 min | |
+| iOS-9 | Bedtime 23:00-07:00, reach free time at 23:30 | Only the "It's bedtime" notification, no shield | |
+| iOS-10 | Midnight | Shields drop, full free time (pending change applied); stats roll; streak counts siren-free days | |
+| iOS-11 | Free time 0, shielded, not unlocked today → set free time 20 | Shield lifts at once, 20 min armed; after any use/unlock a change shows "starts tomorrow" | |
+| iOS-12 | Deny Motion & Fitness, get shielded | Red card on Home and Walk with Open Settings + emergency hint; no siren; shield stays | |
+| iOS-13 | Corrupt / empty app selection while a shield is due | No shield claimed: Home "Protection is off", setup asks for apps | |
+| iOS-14 | Languages ko / ja / zh-Hans / zh-Hant, dark mode | All screens, shield and notifications translated and readable; ja/zh wording matches Android for shared concepts (String Catalog aligned in M18 attempt 1b) | |
+
+### v1.8 Pass criteria (v1 exit)
+
+- §6 still holds (MVP). P4 rows are blocking: E1/E2/F7, M12-R1 (touch pass-through), M17-R7 (preview stops on screen
+  off), iOS-7 — any FAIL = no release.
+- No false "left Shorts" in M16-1/M16-3 and every M16-2 cancel within ~0.3 s.
+- Stats rows (M13-*, M16-5, M16-8) lose at most 60 s of watch time; streak values match the definition (no siren and
+  no emergency unlock).
+- All M18 rows PASS in every locale; any untranslated or clipped string is a FAIL logged in `CLAUDE_CODE_TODO.md`.
+- iOS rows run on a real iPhone (Screen Time does not work in the Simulator); iOS-1..iOS-14 PASS before TestFlight.

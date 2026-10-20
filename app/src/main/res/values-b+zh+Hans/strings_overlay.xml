@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CJK limits (05 §3): title ≤ 16 chars, body ≤ 24 chars. -->
+    <string name="overlay_warning_title">抓到你在看 Shorts 了！</string>
+    <plurals name="overlay_warning_body">
+        <item quantity="other">请在%1$d秒内离开</item>
+    </plurals>
+    <string name="overlay_siren_title">🚨 Shorts 警报 🚨</string>
+    <plurals name="overlay_siren_steps">
+        <item quantity="other">走路即可停止 · 还剩%1$d步</item>
+    </plurals>
+    <plurals name="overlay_emergency">
+        <item quantity="other">紧急解锁（还剩%1$d次）</item>
+    </plurals>
+    <string name="overlay_emergency_none">今天的紧急解锁已用完</string>
+    <string name="overlay_steps_unavailable_title">无法使用计步传感器</string>
+    <string name="overlay_steps_unavailable_body">请允许身体活动权限以便计步</string>
+    <string name="overlay_allowance_title">正在使用自由时间</string>
+    <plurals name="overlay_allowance_body">
+        <item quantity="other">今天剩余自由时间：%1$d分钟</item>
+    </plurals>
+    <string name="overlay_sleep_title">到就寝时间了</string>
+    <string name="overlay_sleep_body">Shorts 看够了，快去睡觉吧。</string>
+</resources>
