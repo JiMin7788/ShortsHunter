@@ -1,5 +1,5 @@
 {
- "phase": "v1_fix1",
+ "phase": "v1_fix2",
  "current_wave": 8,
  "modules": {
   "M01": {
@@ -92,25 +92,46 @@
    "note": "A FAIL (2 major), B FAIL (3 major), C FAIL (2 major) -> FIX1"
   },
   "FX1": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged; +50 tests"
   },
   "FX2": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged"
   },
   "FX3": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged; preview call state follow-up"
   },
   "FX4": {
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged; 86 iOS core tests"
+  },
+  "FX5": {
+   "status": "pass",
+   "attempt": 1,
+   "note": "merged"
+  },
+  "FY1": {
    "status": "in_progress",
    "attempt": 1
   },
-  "FX5": {
+  "FY2": {
    "status": "in_progress",
    "attempt": 1
+  },
+  "FY3": {
+   "status": "in_progress",
+   "attempt": 1
+  },
+  "FY4": {
+   "status": "pending",
+   "attempt": 0
   }
  },
- "updated": "2026-10-21T06:21:48+09:00"
+ "updated": "2026-10-21T06:45:41+09:00"
 }

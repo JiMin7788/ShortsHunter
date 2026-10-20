@@ -42,3 +42,6 @@
 {"ts": "2026-10-21T06:21:48+09:00", "event": "verdict", "module": "FINAL_V1", "verdict": "FAIL", "attempt": 1, "note": "A: rearm after ScreenOff, alarm volume after process death (+14 minor); B: no-step-detector UX, iOS notifications-off, strict undisclosed (+9); C: App Store free-time claim, release steps untracked (+11)"}
 {"ts": "2026-10-21T06:21:48+09:00", "event": "lead_fix", "module": "M12", "note": "effects/AlarmVolumeGuard.kt created by Lead (API for FX1/FX2/FX3); missing lead_fix lines for b2e348c (predictive back) and daa5b1d (runtime harness) recorded here"}
 {"ts": "2026-10-21T06:21:48+09:00", "event": "assign", "module": "FX1-FX5", "note": "docs/modules/FIX1_FINAL_V1.md"}
+{"ts": "2026-10-21T06:45:41+09:00", "event": "lead_fix", "module": "FIX1", "note": "FX1-FX5 merged (Lead-reviewed diffs + gates): main 361/361 tests, lint 0 errors / 7 version notices, l10n 160 keys strict 0, design clean, iOS core 86; iOS settings_emergency_caption renamed _ios"}
+{"ts": "2026-10-21T06:45:41+09:00", "event": "report", "module": "RUNTIME", "note": "emulator pass 1: 31 PASS / 4 FAIL / 5 BLOCKED, 0 crash/ANR; YouTube markers confirmed on real YouTube 20.10.41; B1 PiP, B3 dialogs, B4 reconnect, U1-U7 -> FIX2"}
+{"ts": "2026-10-21T06:45:41+09:00", "event": "assign", "module": "FY1,FY2,FY3", "note": "docs/modules/FIX2_RUNTIME.md"}
