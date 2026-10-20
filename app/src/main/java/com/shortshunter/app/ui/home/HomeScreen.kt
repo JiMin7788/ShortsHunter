@@ -179,7 +179,7 @@ fun HomeScreen(
             )
             if (settings.dailyAllowanceMin > 0) {
                 tiles += TileSpec(
-                    formatDuration(freeTimeLeftMs(settings.dailyAllowanceMin, today.watchMs)),
+                    formatDuration(roundUpToMinute(freeTimeLeftMs(settings.dailyAllowanceMin, today.watchMs))),
                     stringResource(R.string.home_tile_free_time_left),
                 )
             }

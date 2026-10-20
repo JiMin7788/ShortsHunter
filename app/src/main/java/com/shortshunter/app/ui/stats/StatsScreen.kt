@@ -45,7 +45,8 @@ fun StatsScreen(resumeTick: Int, onBack: () -> Unit) {
     val firstEpochDay by repo.firstEpochDay.collectAsState()
     val lastUncleanEpochDay by repo.lastUncleanEpochDay.collectAsState()
     val bestStreakEver by repo.bestStreakEver.collectAsState()
-    val todayEpochDay = remember(resumeTick) { LocalDate.now().toEpochDay() }
+    // Re-read on resume and whenever the data changes (e.g. the first add after midnight while open).
+    val todayEpochDay = remember(resumeTick, days) { LocalDate.now().toEpochDay() }
 
     Scaffold(topBar = { AppTopBar(title = stringResource(R.string.stats_title), onBack = onBack) }) { innerPadding ->
         Column(

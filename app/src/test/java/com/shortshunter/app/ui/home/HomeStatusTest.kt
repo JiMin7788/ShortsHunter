@@ -83,6 +83,23 @@ class HomeStatusTest {
     }
 
     @Test
+    fun roundUpToMinute_ceilsPartialMinutes() {
+        assertEquals(0L, roundUpToMinute(0L))
+        assertEquals(60_000L, roundUpToMinute(1L))
+        assertEquals(60_000L, roundUpToMinute(59_999L))
+        assertEquals(60_000L, roundUpToMinute(60_000L))
+        assertEquals(120_000L, roundUpToMinute(60_001L))
+        assertEquals(0L, roundUpToMinute(-5_000L))
+    }
+
+    @Test
+    fun freeTimeLeft_roundedUp_matchesOverlayCeilMinutes() {
+        // 20 min allowance, 19 min 30 s watched → 30 s left → overlay says 1 minute, so does Home.
+        assertEquals(60_000L, roundUpToMinute(freeTimeLeftMs(20, 19 * 60_000L + 30_000L)))
+        assertEquals(5 * 60_000L, roundUpToMinute(freeTimeLeftMs(10, 5 * 60_000L)))
+    }
+
+    @Test
     fun freeTimeLeft_offOrInvalidInputs() {
         assertEquals(0L, freeTimeLeftMs(0, 0L))
         assertEquals(0L, freeTimeLeftMs(-5, 0L))

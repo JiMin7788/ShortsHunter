@@ -19,7 +19,7 @@
     <string name="onb_a11y_why">• Why: to detect Shorts and Reels on the screen you\'re viewing right now, or that TikTok is open, so it can show a warning (vibration, warning pop-up, siren).</string>
     <string name="onb_a11y_not_stored">• Not stored or sent: screen information is discarded right after the check and is never sent off your device. This app has no internet permission.</string>
     <string name="onb_a11y_no_actions">• No actions in other apps: it only reads the screen. It never taps or moves anything in other apps on your behalf.</string>
-    <string name="onb_a11y_other_apps">• The fact that you switched to another app is used only to know that you\'ve \"left Shorts\".</string>
+    <string name="onb_a11y_other_apps">• The fact that you switched to another app is used only to know that you\'ve \"left the short-form video\".</string>
     <string name="onb_a11y_consent_hint">Tapping the button below means you agree to the above and takes you to Accessibility settings. There, turn on \"ShortsHunter Detection\".\nIf you don\'t agree, you can\'t use detection. You can come back to this screen and agree at any time.</string>
     <string name="onb_a11y_debug_dump">The screen structure is written to a file on your device only if you turn on the developer option \"Debug screen-structure dump\" yourself. It\'s off by default.</string>
     <string name="onb_a11y_consent_button">Agree and open settings</string>
@@ -39,7 +39,7 @@
 
     <!-- Step 4: battery optimization -->
     <string name="onb_battery_title">Battery optimization exemption</string>
-    <string name="onb_battery_body">Some phones, like Samsung, force-close background services to save battery. If that happens, ShortsHunter may miss Shorts while you watch.\n\nIn battery optimization settings, set ShortsHunter to \"Don\'t optimize\" (or \"Unrestricted\").</string>
+    <string name="onb_battery_body">Some phones, like Samsung, force-close background services to save battery. If that happens, ShortsHunter may miss short-form videos while you watch.\n\nIn battery optimization settings, set ShortsHunter to \"Don\'t optimize\" (or \"Unrestricted\").</string>
     <string name="onb_battery_button">Open battery optimization settings</string>
     <string name="onb_battery_status">Battery optimization exemption</string>
     <string name="onb_battery_exempt">Applied</string>

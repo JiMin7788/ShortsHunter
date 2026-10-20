@@ -3,6 +3,29 @@
 Branch: `wave6/M17` · Goals served: G1 (UI for F3 TikTok, F4 free time, F5 stats/streaks, F6 vibration 0 = off,
 F7 preview, F9 language row), G2 (one design system, design = function), G3 (en + ko, plurals, glossary)
 
+## Review minors (verdict attempt 1: PASS with 6 minors; #6 was the Lead's Gradle item)
+Done after merging `main` (M16, explicit `lifecycle-runtime-compose`, `* text=auto eol=lf`, glossary "short-form session").
+| # | Issue | Fix |
+|---|---|---|
+| 1 | 5 files committed with CRLF | Rewritten as LF + `git add --renormalize .`; `git ls-files --eol` shows no `i/crlf` (only `gradlew.bat`, `eol=crlf` by attribute). Diff ignoring whitespace = the real changes only |
+| 2 | Home "Free time left" truncated, overlay uses ceil minutes | New pure `roundUpToMinute(ms)` in `ui/home/HomeStatus.kt`; Home shows `formatDuration(roundUpToMinute(freeTimeLeftMs(...)))`. Tests `HomeStatusTest.roundUpToMinute_ceilsPartialMinutes`, `freeTimeLeft_roundedUp_matchesOverlayCeilMinutes` |
+| 3 | "Shorts session(s)" also counts Reels/TikTok | en `stats_tile_sessions` → "Short-form session(s)" (glossary row; ko "숏폼 시청 횟수" already contains 숏폼 시청). Checked every en string of mine meaning Shorts + Reels + TikTok: `onb_a11y_other_apps` "left Shorts" → "left the short-form video" (ko "쇼츠를 벗어남" → "숏폼을 벗어남"), `onb_battery_body` "may miss Shorts" → "may miss short-form videos" (ko 쇼츠 → 숏폼). Strings naming the apps ("YouTube Shorts, Instagram Reels or TikTok", the hero app list, the YouTube toggle) keep the names |
+| 4 | Stats "today" stale past midnight while open | `todayEpochDay = remember(resumeTick, days)` (as Home) |
+| 5 | Allowed hero said only "the warning starts" | en + ko `home_hero_allowed_body`: "the usual warning and siren start" / "평소처럼 경고와 사이렌이 시작돼요" (wait 0 s goes straight to the siren) |
+| 6 | `lifecycle-runtime-compose` only transitive | Fixed by the Lead on `main` (declared 2.8.3); lint now lists its version notice as a 7th dependency warning |
+
+Verify after the fixes (`gradlew clean`, then `bash tools/verify/local_verify.sh`; `compileDebugKotlin` executed):
+```
+== unit tests: 286/286 passed, 0 failures, 0 errors, 0 skipped
+== lint: 0 errors, 7 warnings
+== kotlin warnings: 0
+BUILD SUCCESSFUL in 22s
+== l10n: 153 translatable keys, locales ko: 0 errors, 0 warnings
+== design audit: clean
+```
+The 7 lint warnings are all Gradle/AGP/dependency version notices (6 before + `lifecycle-runtime-compose` 2.8.3 → 2.11.0). 286 = 247 + M16's
+tests from `main` + 2 new M17 tests. For M18: `docs/release/accessibility_declaration.md` §4 should also mirror the "숏폼을 벗어남" wording.
+
 ## Files changed
 Paths under `app/src/main/java/com/shortshunter/app/` unless absolute; `res/` = `app/src/main/res/`.
 - `MainActivity.kt` — `enableEdgeToEdge()`, `ShortsHunterTheme { Surface(background) { … } }`, `Screen { Home, Stats, Settings }`
@@ -135,7 +158,7 @@ BUILD SUCCESSFUL in 15s
 - For Lead: predictive back animation on Android 13/14 needs `android:enableOnBackInvokedCallback="true"` in the manifest (Lead-owned); with
   target 36 it is on by default on Android 15+. `BackHandler` works either way.
 - `Permissions.kt` now imports `androidx.annotation.RequiresApi`, so the sandbox `verify.sh` treats it as androidx tier (local Gradle compiles it).
-- `LifecycleEventEffect` comes from `lifecycle-runtime-compose` 2.8.3, already on the classpath via Compose UI (no Gradle change).
+- `LifecycleEventEffect` comes from `lifecycle-runtime-compose` 2.8.3 (declared explicitly by the Lead after review attempt 1).
 
 ## blocked_by
 - none (hero live states depend on M16 publishing to `ServiceStatus`, coded against its API)

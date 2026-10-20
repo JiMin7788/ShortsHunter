@@ -13,7 +13,7 @@
     <string name="home_hero_warning_title">Warning on</string>
     <string name="home_hero_warning_body">Leave the short-form video now and the siren won\'t start.</string>
     <string name="home_hero_allowed_title">Free time on</string>
-    <string name="home_hero_allowed_body">You\'re using today\'s free time. When it runs out, the warning starts.</string>
+    <string name="home_hero_allowed_body">You\'re using today\'s free time. When it runs out, the usual warning and siren start.</string>
     <string name="home_hero_siren_title">Siren on</string>
     <plurals name="home_hero_siren_body">
         <item quantity="one">%1$d step left</item>

@@ -10,7 +10,7 @@
     <string name="home_hero_warning_title">경고 중</string>
     <string name="home_hero_warning_body">지금 숏폼에서 나가면 사이렌이 울리지 않아요.</string>
     <string name="home_hero_allowed_title">자유 시간 사용 중</string>
-    <string name="home_hero_allowed_body">오늘의 자유 시간을 쓰고 있어요. 다 쓰면 경고가 시작돼요.</string>
+    <string name="home_hero_allowed_body">오늘의 자유 시간을 쓰고 있어요. 다 쓰면 평소처럼 경고와 사이렌이 시작돼요.</string>
     <string name="home_hero_siren_title">사이렌 울리는 중</string>
     <plurals name="home_hero_siren_body">
         <item quantity="other">%1$d걸음 남았어요</item>

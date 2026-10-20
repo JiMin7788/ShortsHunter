@@ -13,8 +13,8 @@
     <!-- Tile labels (Home "Today" and Stats totals). The number is shown above the label; quantity = that number. -->
     <string name="stats_tile_watch_time">Watch time</string>
     <plurals name="stats_tile_sessions">
-        <item quantity="one">Shorts session</item>
-        <item quantity="other">Shorts sessions</item>
+        <item quantity="one">Short-form session</item>
+        <item quantity="other">Short-form sessions</item>
     </plurals>
     <plurals name="stats_tile_resisted">
         <item quantity="one">Time resisted</item>

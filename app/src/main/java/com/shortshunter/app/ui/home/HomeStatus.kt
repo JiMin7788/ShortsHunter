@@ -54,4 +54,13 @@ internal fun heroStatus(serviceOn: Boolean, targets: List<WatchedApp>, alert: Al
 internal fun freeTimeLeftMs(dailyAllowanceMin: Int, todayWatchMs: Long): Long =
     (dailyAllowanceMin.coerceAtLeast(0) * MINUTE_MS - todayWatchMs.coerceAtLeast(0L)).coerceAtLeast(0L)
 
+/**
+ * [ms] rounded up to the next whole minute (0 stays 0, negative counts as 0), so Home shows the same minutes as the
+ * overlay's `AllowanceInfo` (`ceil(allowanceLeftMs / 60 000)`) instead of the truncated value.
+ */
+internal fun roundUpToMinute(ms: Long): Long {
+    val v = ms.coerceAtLeast(0L)
+    return (v + MINUTE_MS - 1) / MINUTE_MS * MINUTE_MS
+}
+
 private const val MINUTE_MS = 60_000L
