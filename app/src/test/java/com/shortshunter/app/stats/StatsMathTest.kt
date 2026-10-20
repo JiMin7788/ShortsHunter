@@ -64,9 +64,16 @@ class StatsMathTest {
     }
 
     @Test
-    fun ac3_apply_dropsRowsAfterToday() {
-        val result = StatsMath.apply(listOf(clean(-1)), listOf(StatsDelta(today + 2, sessions = 1)), today)
-        assertEquals(emptyList<DailyStats>(), result)
+    fun ac3_apply_keepsRowsUpToTwoDaysAhead() {
+        // Local date moved back (westward zone change / clock): tomorrow's counters must survive.
+        val tomorrow = DailyStats(today + 1, sessions = 5, sirens = 1)
+        val result = StatsMath.apply(
+            listOf(tomorrow, clean(0)),
+            listOf(StatsDelta(today + 2, sessions = 1), StatsDelta(today + 3, sessions = 1)),
+            today,
+        )
+        assertEquals(listOf(DailyStats(today, sessions = 1), tomorrow, DailyStats(today + 2, sessions = 1)), result)
+        assertEquals(today + StatsMath.MAX_FUTURE_DAYS, result.last().epochDay) // today+3 is dropped
     }
 
     @Test
@@ -202,10 +209,16 @@ class StatsMathTest {
     }
 
     @Test
-    fun ac4_lastUncleanAfterToday_onlyKeptWindowCounts() {
-        // Clock moved back: the newer unclean day hides older ones, so the streak cannot reach past the window.
-        assertEquals(StatsMath.KEEP_DAYS, StatsMath.currentStreak(emptyList(), today, today - 300, today + 3))
-        assertEquals(4, StatsMath.currentStreak(listOf(siren(4)), today, today - 300, today + 3))
+    fun ac4_uncleanAfterToday_is0() {
+        // Local date moved back after an unclean day: unclean on or after today → no streak.
+        assertEquals(0, StatsMath.currentStreak(emptyList(), today, today - 300, lastUncleanEpochDay = today + 1))
+        assertEquals(0, StatsMath.currentStreak(listOf(siren(4)), today, today - 300, today + 2))
+        // Reviewer probe: siren row on today+1, older unclean pruned, first day 300 days ago.
+        val days = cleanWindow + siren(-1)
+        assertEquals(0, StatsMath.currentStreak(days, today, today - 300, lastUncleanEpochDay = today + 1))
+        // An unclean row after today counts the same without a persisted value.
+        assertEquals(0, StatsMath.currentStreak(days, today, today - 300, lastUncleanEpochDay = null))
+        assertEquals(0, StatsMath.currentStreak(days, today, firstEpochDay = today - 300))
     }
 
     @Test
@@ -242,6 +255,18 @@ class StatsMathTest {
         val before = listOf(clean(45), siren(0))
         val after = listOf(clean(45), DailyStats(today, sessions = 2, sirens = 2))
         assertEquals(50, StatsMath.bestStreakAfter(50, before, today, after, today, today, today - 300))
+    }
+
+    @Test
+    fun bestStreakAfter_uncleanAfterToday_doesNotRaiseBest() {
+        val first = today - 300
+        // Date moved back after a siren recorded on today+1; a clean add today must not credit anything.
+        val before = cleanWindow + siren(-1)
+        val after = before.map { if (it.epochDay == today) it.copy(sessions = it.sessions + 1) else it }
+        assertEquals(10, StatsMath.bestStreakAfter(10, before, today + 1, after, today + 1, today, first))
+        assertEquals(0, StatsMath.bestStreakAfter(0, before, today + 1, after, today + 1, today, first))
+        // Even when the before-state alone would suggest a 14-day streak until yesterday.
+        assertEquals(10, StatsMath.bestStreakAfter(10, cleanWindow, today - 15, cleanWindow, today + 1, today, first))
     }
 
     @Test

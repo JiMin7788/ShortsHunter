@@ -1,4 +1,4 @@
-# M13 Agent Report — attempt 1 (+ 1b Lead amendment)
+# M13 Agent Report — attempt 1 (+ 1b Lead amendment, + review minors)
 
 Branch: `wave5/M13` · Goals served: G1 (F5 stats, streaks), G5, G6 (D10: counts only)
 
@@ -11,7 +11,7 @@ Paths under `app/src/{main,test}/java/com/shortshunter/app/`.
 - `stats/StatsRepository.kt` (androidx tier): DataStore file `stats`, keys `days` (string), `first_day` (long),
   `last_unclean_day` (long), `best_streak` (int); memory-first `add`, coalesced writes (≥ 2 s apart), `flush`,
   early-add merge, `lastUncleanEpochDay` / `bestStreakEver` StateFlows, singleton `get(context)`.
-- tests `stats/StatsTrackerTest.kt` (24 tests), `stats/StatsMathTest.kt` (31 tests).
+- tests `stats/StatsTrackerTest.kt` (27 tests), `stats/StatsMathTest.kt` (32 tests).
 - `CLAUDE_CODE_TODO.md` — appended one runtime item (Runtime checks section).
 
 No file outside the M13 ownership row was touched. Contracts unchanged. §API signatures unchanged.
@@ -19,10 +19,10 @@ No file outside the M13 ownership row was touched. Contracts unchanged. §API si
 ## Acceptance criteria → evidence
 | AC | Evidence (test name / code ref / runtime-only reason) | Status |
 |---|---|---|
-| AC1 | `StatsTrackerTest` drives each event through real `AlertStateMachine.reduce` (`Run.send`). warning→leave: `ac1_warningThenLeave_countsResisted`; warning→siren: `ac1_warningThenSiren_countsSiren`; 3 steps: `ac1_threeSteps_countStepsWalked` (+ `ac1_stepsOutsideSiren_notCounted`); emergency: `ac1_emergencyUnlock_countsOne` (+ `ac1_rejectedEmergency_notCounted`); strict re-detect: `ac1_strictRedetect_sirenWithoutWarning_andNewSirenAfterStepsCounted` (+ `ac1_redetectAfterSteps_withWarning_countsSirenOnNextEntryOnly`, `ac1_redetectAfterSteps_zeroWarningDelay_countsNewSiren`); ScreenOff closes watch: `ac1_screenOff_closesWatchPeriod` (+ `ac1_screenOffDuringWarning_isNotResisted`). Extra: call, sleep window, E6, no-op events. | PASS |
+| AC1 | `StatsTrackerTest` drives each event through real `AlertStateMachine.reduce` (`Run.send`). warning→leave: `ac1_warningThenLeave_countsResisted`; warning→siren: `ac1_warningThenSiren_countsSiren`; 3 steps: `ac1_threeSteps_countStepsWalked` (+ `ac1_stepsOutsideSiren_notCounted`); emergency: `ac1_emergencyUnlock_countsOne` (+ `ac1_rejectedEmergency_notCounted`); strict re-detect: `ac1_strictRedetect_sirenWithoutWarning_andNewSirenAfterStepsCounted` (+ `ac1_redetectAfterSteps_withWarning_countsSirenOnNextEntryOnly`, `ac1_redetectAfterSteps_zeroWarningDelay_countsNewSiren`); ScreenOff closes watch: `ac1_screenOff_closesWatchPeriod` (+ `ac1_screenOffDuringWarning_isNotResisted`). Extra: call, sleep window, E6, no-op events. D8 free time on the merged M14 reducer: `ac1_allowed_thenLeave_sessionAndWatch_notResisted`, `ac1_allowed_elapsed_warning_thenLeave_resisted`, `ac1_allowed_elapsed_zeroWarningDelay_countsSiren`. | PASS |
 | AC2 | `ac2_visible10to1005_is300000ms`; `ac2_periodAcrossMidnight_splitPerDay` (60 000 + 60 000); `ac2_openSessionMs_onlyTodaysPart`; `ac2_flush_closesPeriodOnce` (second flush empty). Extra: multi-day split, flush across midnight, no open period, clock backwards, zone (`ac2_daysFollowTheZone`). | PASS |
-| AC3 | `ac3_apply_mergesByDay`, `ac3_apply_keepsAscendingOrder`, `ac3_apply_prunesOlderThan90Days`, `ac3_apply_dropsRowsAfterToday`, `ac3_apply_sumsDuplicateRows`, `ac3_lastNDays_fillsGapsWithZeroRows`, `ac3_lastNDays_nonPositiveIsEmpty` | PASS |
-| AC4 | `ac4_cleanTodayPlusTwoCleanDays_is3`, `ac4_todayNotClean_is0` (siren and emergency), `ac4_missingRowsAreClean`, `ac4_daysBeforeFirstDayDontCount`, `ac4_bestStreak_twoRuns_returnsLonger`, `ac4_bestStreak_allDirty_is0`, `ac4_threeArgOverloads_missingRowsCleanBackToFirstDay`, `ac4_isClean`. 120-day streak: `ac4_streak120Days_lastUncleanNull`, `ac4_streak120Days_lastUncleanOlderThanWindow` (= 120, best ≥ 120). Persisted-value paths: `ac4_lastUncleanInsideWindow`, `ac4_lastUncleanNull_rowsDecide`, `ac4_lastUncleanToday_is0`, `ac4_lastUncleanAfterToday_onlyKeptWindowCounts`, `ac4_bestStreakOverload_neverBelowCurrent_respectsFirstDay`, `latestUnclean_latestDayUpToToday`, `bestStreakAfter_*` (3 tests) | PASS |
+| AC3 | `ac3_apply_mergesByDay`, `ac3_apply_keepsAscendingOrder`, `ac3_apply_prunesOlderThan90Days`, `ac3_apply_keepsRowsUpToTwoDaysAhead`, `ac3_apply_sumsDuplicateRows`, `ac3_lastNDays_fillsGapsWithZeroRows`, `ac3_lastNDays_nonPositiveIsEmpty` | PASS |
+| AC4 | `ac4_cleanTodayPlusTwoCleanDays_is3`, `ac4_todayNotClean_is0` (siren and emergency), `ac4_missingRowsAreClean`, `ac4_daysBeforeFirstDayDontCount`, `ac4_bestStreak_twoRuns_returnsLonger`, `ac4_bestStreak_allDirty_is0`, `ac4_threeArgOverloads_missingRowsCleanBackToFirstDay`, `ac4_isClean`. 120-day streak: `ac4_streak120Days_lastUncleanNull`, `ac4_streak120Days_lastUncleanOlderThanWindow` (= 120, best ≥ 120). Persisted-value paths: `ac4_lastUncleanInsideWindow`, `ac4_lastUncleanNull_rowsDecide`, `ac4_lastUncleanToday_is0`, `ac4_uncleanAfterToday_is0`, `ac4_bestStreakOverload_neverBelowCurrent_respectsFirstDay`, `latestUnclean_latestDayUpToToday`, `bestStreakAfter_*` (4 tests) | PASS |
 | AC5 | `ac5_roundTrip`, `ac5_malformedTokensSkipped` (wrong field count, non-number, negative, blank row, whitespace), `ac5_nullOrBlankIsEmpty` | PASS |
 | AC6 | Code review: `StatsRepository.scheduleWrite` (one delayed job on `Dispatchers.Main.immediate`; `writeJob` is cleared before the write, so the next write starts ≥ 2 s after the previous one); `flush` cancels the waiting job and writes now; `init` merges `pending` (deltas added before load) into the stored rows; writes wait for `loaded`, so nothing is persisted before the load and nothing is counted twice; `write` merges the batch into what DataStore holds (never a blind overwrite); a failed edit puts the batch back into `pending`. Persistence across process restart = runtime-only (row below + CLAUDE_CODE_TODO). | PASS (code) / runtime pending |
 | AC7 | Only four keys are written: `stringPreferencesKey("days")` (7 numeric fields per row: epochDay, 6 counters), `longPreferencesKey("first_day")`, `longPreferencesKey("last_unclean_day")`, `intPreferencesKey("best_streak")` (the last two per the Lead amendment). No package names, no screen text, no event timestamps. `grep -n "Key(" stats/` shows only these four. | PASS |
@@ -32,12 +32,12 @@ No file outside the M13 ownership row was touched. Contracts unchanged. §API si
 - command: `bash tools/verify/local_verify.sh`
 - summary lines:
   ```
-  == unit tests: 155/155 passed, 0 failures, 0 errors, 0 skipped
+  == unit tests: 192/192 passed, 0 failures, 0 errors, 0 skipped
   == lint: 0 errors, 6 warnings
   == kotlin warnings: 0
   BUILD SUCCESSFUL
   ```
-  55 of the 155 tests are M13 tests (StatsMathTest 31, StatsTrackerTest 24). The 6 lint warnings are all
+  59 of the 192 tests are M13 tests (StatsMathTest 32, StatsTrackerTest 27). The 6 lint warnings are all
   dependency / AGP version notices in `gradle/`, none in M13 files.
 - `python tools/verify/l10n_check.py --locales ko` → `0 errors, 0 warnings` (M13 adds no strings).
   `design_audit.sh` does not apply (no UI).
@@ -74,9 +74,8 @@ No file outside the M13 ownership row was touched. Contracts unchanged. §API si
   `ac1_redetectAfterSteps_zeroWarningDelay_countsNewSiren`.
 - **Q2: exact streaks beyond 90 days (the 90-day cap is removed).**
   - `StatsMath.currentStreak(days, today, firstEpochDay, lastUncleanEpochDay: Long?)`: the streak runs back to
-    the later of the latest unclean row and the persisted `lastUncleanEpochDay`, never before `firstEpochDay`. A
-    persisted value after today (the clock moved back) hides older unclean days, so then only the kept window
-    counts (conservative).
+    the later of the latest unclean row and the persisted `lastUncleanEpochDay`, never before `firstEpochDay`. An
+    unclean day after today returns 0 (changed by review minor 1).
   - `StatsMath.bestStreak(days, today, firstEpochDay, lastUncleanEpochDay: Long?, bestStreakEver: Int)`: the max of
     `bestStreakEver`, the exact current streak and the longest run inside the kept window. I read the spec's
     `bestStreak(..., bestStreakEver)` as "the arguments of the new `currentStreak` overload plus
@@ -104,9 +103,41 @@ No file outside the M13 ownership row was touched. Contracts unchanged. §API si
 - **Q3** goes to M16 (free time fail-closed until `loaded`). **Q4** noted: the Lead re-runs everything after the
   wave-5 merge.
 
+## Review minors (M13_verdict.json attempt 1: PASS, 4 minors, all fixed)
+1. **Unclean day after today (local date moved back).**
+   - `StatsMath.currentStreak` (4-arg, which the 3-arg form also uses) returns 0 when `lastUncleanEpochDay` or
+     any unclean row is dated after today ("unclean on or after today"). This replaces the old "only the kept
+     window counts" branch, which could report up to 90.
+   - `StatsMath.bestStreakAfter` returns `best` unchanged while `afterUnclean > today`, so no false streak reaches
+     the persisted, max-merged `best_streak`.
+   - Tests: `ac4_uncleanAfterToday_is0` (incl. the reviewer probe: siren on today+1, older unclean pruned, first
+     day 300 days ago → 0) and `bestStreakAfter_uncleanAfterToday_doesNotRaiseBest`.
+2. **`apply` keeps rows dated after today.** Only rows older than `today - KEEP_DAYS + 1` are pruned. Rows up to
+   `today + StatsMath.MAX_FUTURE_DAYS` (= 2, the largest date jump from a zone change) are kept; rows further ahead
+   are dropped. Test: `ac3_apply_keepsRowsUpToTwoDaysAhead` (a today+1 row with sessions 5 / sirens 1 and a
+   today+2 delta survive; today+3 is dropped).
+3. **D8 free time tests.** `Run` now has `allowanceLeftMs`, and three tests drive the merged M14 reducer:
+   - Allowed → ShortsGone (sessions 1, resisted 0, watch counted; Step / EmergencyUnlock during Allowed change
+     nothing).
+   - Allowed → AllowanceElapsed → Warning → ShortsGone (resisted 1, sessions 1).
+   - Allowed → AllowanceElapsed with `warningDelayMs = 0` (sirens 1).
+   No tracker code change was needed.
+4. **Read-failure paths in `StatsRepository`.**
+   - The DataStore delegate now uses `corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }`.
+   - After each successful edit, memory is re-synced from the result:
+     - `days = StatsMath.apply(decode(saved days), pending, today)`;
+     - `lastUncleanEpochDay = latestUnclean(max(memory, saved), days, today)`;
+     - `firstEpochDay` takes the min of memory and saved; `bestStreakEver` takes the max.
+     So memory always equals disk + pending, and a failed initial read heals on the first successful write. In
+     the normal case this is a no-op.
+   - To keep that exact, writes are now serialized with a `Mutex`: one edit in flight at a time, so no other
+     batch is on its way to disk while memory is rebuilt. `flush()` still writes right away, after any edit
+     already in progress. The 2 s coalescing is unchanged.
+
 ## Open questions / assumptions
-1. `apply` also drops rows dated after today. They can only come from a wrong clock, and dropping them keeps the
-   "≤ KEEP_DAYS rows" bound and the streak math sane.
+1. `apply` keeps rows up to `today + MAX_FUTURE_DAYS` (2) and drops rows further ahead, which only a broken
+   clock can produce (review minor 2). `days` can therefore hold up to KEEP_DAYS + 2 = 92 rows; the spec's
+   "≤ KEEP_DAYS rows" comment on `StatsRepository.days` is updated in the KDoc.
 2. A watch period opens on the first transition with `next.shortsVisible` while none is open. This is the same as
    "visible becomes true" in every reducer flow (snapshots start not visible); it only matters after `flush()`,
    where a still-visible screen reopens at the next event instead of being lost. Sessions use the literal edge rule.
@@ -126,5 +157,5 @@ No file outside the M13 ownership row was touched. Contracts unchanged. §API si
 
 ## contract_change_request
 - none. §API implemented exactly, plus the Lead-amendment overloads and StateFlows. Additive helpers:
-  `StatsMath.latestUnclean` and `StatsMath.bestStreakAfter`. The 5-arg `bestStreak` signature is my reading of the
+  `StatsMath.latestUnclean`, `StatsMath.bestStreakAfter` and `StatsMath.MAX_FUTURE_DAYS`. The 5-arg `bestStreak` signature is my reading of the
   spec's `bestStreak(..., bestStreakEver)`; see "Lead amendment".

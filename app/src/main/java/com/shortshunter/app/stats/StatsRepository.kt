@@ -2,6 +2,7 @@ package com.shortshunter.app.stats
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -19,11 +20,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 
-private val Context.statsStore: DataStore<Preferences> by preferencesDataStore(name = "stats")
+private val Context.statsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "stats",
+    // A corrupt file would make every later edit fail; start from empty instead so persistence keeps working.
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Daily stats (D10) persisted in DataStore file `stats`. Stored keys, all plain numbers: `days` (string,
@@ -52,7 +59,10 @@ class StatsRepository private constructor(context: Context) {
     /** Delayed coalescing write; null when none is waiting. Main thread only. */
     private var writeJob: Job? = null
 
-    /** Daily rows, ascending, at most [StatsMath.KEEP_DAYS] rows. */
+    /** One edit at a time: after each edit memory = disk + [pending] exactly (no other batch is in flight). */
+    private val writeLock = Mutex()
+
+    /** Daily rows, ascending, at most [StatsMath.KEEP_DAYS] + [StatsMath.MAX_FUTURE_DAYS] rows. */
     val days: StateFlow<List<DailyStats>> = _days.asStateFlow()
 
     /** First day ShortsHunter ran (persisted once, never moved later); null until loaded. */
@@ -146,39 +156,47 @@ class StatsRepository private constructor(context: Context) {
         }
     }
 
-    /** Merges memory into what DataStore holds (never a blind overwrite). */
+    /** Merges memory into what DataStore holds (never a blind overwrite), then re-syncs memory from the result. */
     private suspend fun write() {
         _loaded.first { it }
-        if (!needsWrite()) return
-        val first = _firstEpochDay.value ?: return
-        val unclean = _lastUncleanEpochDay.value
-        val best = _bestStreakEver.value
-        val batch = pending
-        pending = emptyList()
-        try {
-            val saved = store.edit { prefs ->
-                if (batch.isNotEmpty()) {
-                    val today = epochDayOf(System.currentTimeMillis())
-                    prefs[KEY_DAYS] = StatsMath.encode(StatsMath.apply(StatsMath.decode(prefs[KEY_DAYS]), batch, today))
+        writeLock.withLock {
+            if (!needsWrite()) return
+            val first = _firstEpochDay.value ?: return
+            val unclean = _lastUncleanEpochDay.value
+            val best = _bestStreakEver.value
+            val batch = pending
+            pending = emptyList()
+            try {
+                val saved = store.edit { prefs ->
+                    if (batch.isNotEmpty()) {
+                        val today = epochDayOf(System.currentTimeMillis())
+                        prefs[KEY_DAYS] =
+                            StatsMath.encode(StatsMath.apply(StatsMath.decode(prefs[KEY_DAYS]), batch, today))
+                    }
+                    if (prefs[KEY_FIRST_DAY] == null) prefs[KEY_FIRST_DAY] = first
+                    // Both only move forward (max-merge): a stored value further along is never lowered.
+                    val storedUnclean = prefs[KEY_LAST_UNCLEAN]
+                    if (unclean != null && (storedUnclean == null || unclean > storedUnclean)) {
+                        prefs[KEY_LAST_UNCLEAN] = unclean
+                    }
+                    if (best > (prefs[KEY_BEST_STREAK] ?: 0)) prefs[KEY_BEST_STREAK] = best
                 }
-                if (prefs[KEY_FIRST_DAY] == null) prefs[KEY_FIRST_DAY] = first
-                // Both only move forward, so overlapping writes never lose an update.
-                val storedUnclean = prefs[KEY_LAST_UNCLEAN]
-                if (unclean != null && (storedUnclean == null || unclean > storedUnclean)) {
-                    prefs[KEY_LAST_UNCLEAN] = unclean
-                }
-                if (best > (prefs[KEY_BEST_STREAK] ?: 0)) prefs[KEY_BEST_STREAK] = best
+                savedFirst = saved[KEY_FIRST_DAY]
+                savedUnclean = saved[KEY_LAST_UNCLEAN]
+                savedBest = saved[KEY_BEST_STREAK] ?: 0
+                // Memory = disk + deltas added during the edit. A no-op normally; after a failed initial read it
+                // brings the stored rows (and the stored first/unclean/best values, where further along) back.
+                val today = epochDayOf(System.currentTimeMillis())
+                _days.value = StatsMath.apply(StatsMath.decode(saved[KEY_DAYS]), pending, today)
+                _firstEpochDay.value = listOfNotNull(_firstEpochDay.value, savedFirst).minOrNull()
+                _lastUncleanEpochDay.value = StatsMath.latestUnclean(
+                    listOfNotNull(_lastUncleanEpochDay.value, savedUnclean).maxOrNull(), _days.value, today,
+                )
+                _bestStreakEver.value = maxOf(_bestStreakEver.value, savedBest)
+            } catch (e: IOException) {
+                // Edit is transactional: nothing was written. Keep the batch for the next write; memory has it.
+                pending = batch + pending
             }
-            savedFirst = saved[KEY_FIRST_DAY]
-            savedUnclean = saved[KEY_LAST_UNCLEAN]
-            savedBest = saved[KEY_BEST_STREAK] ?: 0
-            // Only differs after a failed initial read: stored values win where they are further along.
-            _firstEpochDay.value = listOfNotNull(_firstEpochDay.value, savedFirst).minOrNull()
-            _lastUncleanEpochDay.value = listOfNotNull(_lastUncleanEpochDay.value, savedUnclean).maxOrNull()
-            _bestStreakEver.value = maxOf(_bestStreakEver.value, savedBest)
-        } catch (e: IOException) {
-            // Edit is transactional: nothing was written. Keep the batch for the next write; memory already has it.
-            pending = batch + pending
         }
     }
 

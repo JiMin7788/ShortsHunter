@@ -5,17 +5,24 @@ object StatsMath {
     /** Days of history kept (today and the 89 days before it). */
     const val KEEP_DAYS = 90
 
+    /**
+     * Rows dated up to this many days after today survive [apply]: a westward time-zone change (up to 26 h) or a
+     * clock moved back can move the local date back, and that day's counters must not be lost.
+     */
+    const val MAX_FUTURE_DAYS = 2
+
     private const val FIELDS = 7
 
     /**
      * Merges [deltas] into [days] by `epochDay`. Result: one row per day, ascending, only days in
-     * `[todayEpochDay - KEEP_DAYS + 1, todayEpochDay]` (older rows are pruned; rows after today can only come from
-     * a clock that was wrong and are dropped too). Duplicate input rows for a day are summed.
+     * `[todayEpochDay - KEEP_DAYS + 1, todayEpochDay + MAX_FUTURE_DAYS]`: rows older than the kept window are
+     * pruned; rows after today (local date moved back) are kept up to [MAX_FUTURE_DAYS]; anything further ahead can
+     * only come from a broken clock and is dropped. Duplicate input rows for a day are summed.
      */
     fun apply(days: List<DailyStats>, deltas: List<StatsDelta>, todayEpochDay: Long): List<DailyStats> {
         val oldest = todayEpochDay - KEEP_DAYS + 1
         return (days.map { it.asDelta() } + deltas)
-            .filter { it.epochDay in oldest..todayEpochDay }
+            .filter { it.epochDay in oldest..todayEpochDay + MAX_FUTURE_DAYS }
             .groupBy { it.epochDay }
             .map { (day, ds) -> ds.fold(DailyStats(day)) { acc, d -> acc + d } }
             .sortedBy { it.epochDay }
@@ -43,8 +50,8 @@ object StatsMath {
     /**
      * Exact current streak beyond the [KEEP_DAYS] window: the streak runs back from today to the latest unclean day,
      * which is the later of the latest unclean row in [days] and [lastUncleanEpochDay] (persisted by
-     * [StatsRepository], so it survives pruning), and never before [firstEpochDay]. A [lastUncleanEpochDay] after
-     * today (the clock moved back) hides any older unclean day, so then only the kept window counts.
+     * [StatsRepository], so it survives pruning), and never before [firstEpochDay]. An unclean day after today
+     * ([lastUncleanEpochDay] or a row: the local date moved back after it) means unclean on or after today → 0.
      */
     fun currentStreak(
         days: List<DailyStats>,
@@ -52,12 +59,8 @@ object StatsMath {
         firstEpochDay: Long,
         lastUncleanEpochDay: Long?,
     ): Int {
-        val known = when {
-            lastUncleanEpochDay == null -> null
-            lastUncleanEpochDay <= todayEpochDay -> lastUncleanEpochDay
-            else -> todayEpochDay - KEEP_DAYS
-        }
-        val stop = listOfNotNull(latestUnclean(known, days, todayEpochDay), firstEpochDay - 1).max()
+        if (uncleanAfter(todayEpochDay, days, lastUncleanEpochDay)) return 0
+        val stop = listOfNotNull(latestUnclean(lastUncleanEpochDay, days, todayEpochDay), firstEpochDay - 1).max()
         return clampToInt(todayEpochDay - stop)
     }
 
@@ -90,7 +93,8 @@ object StatsMath {
      * New `bestStreakEver` after [StatsRepository] moved from ([beforeDays], [beforeUnclean]) to ([afterDays],
      * [afterUnclean]) on [todayEpochDay]: the max of [best], the current streak after the change and, when today was
      * still clean before it, the streak that ran until yesterday (a first siren today ends that streak; without this
-     * step its length would be lost once its start leaves the kept window).
+     * step its length would be lost once its start leaves the kept window). Never raised while [afterUnclean] is
+     * after today (local date moved back: today counts as unclean).
      */
     fun bestStreakAfter(
         best: Int,
@@ -101,6 +105,7 @@ object StatsMath {
         todayEpochDay: Long,
         firstEpochDay: Long,
     ): Int {
+        if (afterUnclean != null && afterUnclean > todayEpochDay) return best
         val prev = latestUnclean(beforeUnclean, beforeDays, todayEpochDay)
         val untilYesterday =
             if (prev == null || prev < todayEpochDay) {
@@ -157,6 +162,11 @@ object StatsMath {
 
     private fun dirtyDays(days: List<DailyStats>): Set<Long> =
         days.filterNot(::isClean).mapTo(HashSet()) { it.epochDay }
+
+    /** True if [lastUnclean] or an unclean row in [days] is dated after [todayEpochDay]. */
+    private fun uncleanAfter(todayEpochDay: Long, days: List<DailyStats>, lastUnclean: Long?): Boolean =
+        (lastUnclean != null && lastUnclean > todayEpochDay) ||
+            days.any { !isClean(it) && it.epochDay > todayEpochDay }
 
     /** Longest run of days in [from, to] that are not in [dirty]; 0 if the range is empty. */
     private fun longestRun(from: Long, to: Long, dirty: Set<Long>): Int {

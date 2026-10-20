@@ -3,6 +3,7 @@ package com.shortshunter.app.stats
 import com.shortshunter.app.alert.AlertConfig
 import com.shortshunter.app.alert.AlertEnv
 import com.shortshunter.app.alert.AlertEvent
+import com.shortshunter.app.alert.AlertEvent.AllowanceElapsed
 import com.shortshunter.app.alert.AlertEvent.CallStarted
 import com.shortshunter.app.alert.AlertEvent.EmergencyUnlock
 import com.shortshunter.app.alert.AlertEvent.ScreenOff
@@ -41,9 +42,10 @@ class StatsTrackerTest {
         var stepsAvailable = true
         var inSleepWindow = false
         var inCall = false
+        var allowanceLeftMs = 0L
 
         fun send(e: AlertEvent, nowMs: Long): AlertSnapshot {
-            val env = AlertEnv(nowMs, inSleepWindow, inCall, emergencyUsed, stepsAvailable)
+            val env = AlertEnv(nowMs, inSleepWindow, inCall, emergencyUsed, stepsAvailable, allowanceLeftMs)
             val t = AlertStateMachine.reduce(snap, e, env, c)
             deltas += tracker.onTransition(snap, e, t.snapshot, nowMs)
             snap = t.snapshot
@@ -232,6 +234,40 @@ class StatsTrackerTest {
         r.send(WarningElapsed, t0 + 1_000)
         r.send(ScreenOff, t0 + 2_000)
         assertEquals(emptyList<StatsDelta>(), r.deltas)
+    }
+
+    // ---- AC1, D8 free time (Allowed) ----
+
+    @Test
+    fun ac1_allowed_thenLeave_sessionAndWatch_notResisted() {
+        val r = Run().apply { allowanceLeftMs = 10 * 60_000L }
+        val t0 = ms(21, 10, 0)
+        assertTrue(r.send(ShortsVisible, t0).state is AlertState.Allowed)
+        r.send(Step, t0 + 10_000) // no counter changes while Allowed
+        r.send(EmergencyUnlock, t0 + 20_000)
+        assertEquals(AlertState.Idle, r.send(ShortsGone, t0 + 60_000).state)
+        assertEquals(DailyStats(day(21), sessions = 1, watchMs = 60_000), r.on(21))
+    }
+
+    @Test
+    fun ac1_allowed_elapsed_warning_thenLeave_resisted() {
+        val r = Run().apply { allowanceLeftMs = 60_000L }
+        val t0 = ms(21, 10, 0)
+        r.send(ShortsVisible, t0)
+        r.allowanceLeftMs = 0L // free time used up
+        assertTrue(r.send(AllowanceElapsed, t0 + 60_000).state is AlertState.Warning)
+        assertEquals(AlertState.Idle, r.send(ShortsGone, t0 + 62_000).state)
+        assertEquals(DailyStats(day(21), sessions = 1, resisted = 1, watchMs = 62_000), r.on(21))
+    }
+
+    @Test
+    fun ac1_allowed_elapsed_zeroWarningDelay_countsSiren() {
+        val r = Run(cfg.copy(warningDelayMs = 0L)).apply { allowanceLeftMs = 60_000L }
+        val t0 = ms(21, 10, 0)
+        assertTrue(r.send(ShortsVisible, t0).state is AlertState.Allowed)
+        r.allowanceLeftMs = 0L
+        assertEquals(AlertState.Siren(3), r.send(AllowanceElapsed, t0 + 60_000).state)
+        assertEquals(DailyStats(day(21), sessions = 1, sirens = 1), r.on(21))
     }
 
     // ---- AC2: watch time ----
