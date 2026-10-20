@@ -73,7 +73,7 @@ struct SettingsView: View {
                 Card {
                     Text("settings_emergency_today \(model.emergencyUsed) \(EmergencyLog.dailyLimit)")
                         .font(Theme.Typography.body)
-                    Caption(text: "settings_emergency_caption")
+                    Caption(text: "settings_emergency_caption_ios")
                     // Same 30-day window as the empty text, newest first.
                     let entries = EmergencyLog.prune(model.emergencyLog ?? [], now: Date()).sorted(by: >)
                     if entries.isEmpty {

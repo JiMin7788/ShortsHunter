@@ -2265,7 +2265,7 @@
         }
       }
     },
-    "settings_emergency_caption" : {
+    "settings_emergency_caption_ios" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
