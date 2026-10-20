@@ -57,9 +57,9 @@
    "note": "attempt 1 FAIL: design_audit preview literals (major) + 4 minors"
   },
   "M13": {
-   "status": "review",
+   "status": "pass",
    "attempt": 1,
-   "note": "attempt 1 PASS with 4 minors; fixing before merge"
+   "note": "merged bc0949e; review PASS + delta PASS, all minors fixed"
   },
   "M14": {
    "status": "pass",
@@ -68,7 +68,8 @@
   },
   "M15": {
    "status": "in_progress",
-   "attempt": 1
+   "attempt": 1,
+   "note": "58 core XCTests pass on WSL Swift 6.4.1; implementing Lead decisions Q1-Q7 before review"
   },
   "M16": {
    "status": "pending",
@@ -87,5 +88,5 @@
    "attempt": 0
   }
  },
- "updated": "2026-10-21T07:30:00+09:00"
+ "updated": "2026-10-21T08:30:00+09:00"
 }
