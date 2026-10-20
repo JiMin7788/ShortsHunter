@@ -57,6 +57,35 @@ class AlertController(
         dispatch(AlertEvent.ScreenOff)
     }
 
+    /**
+     * FIX1 A11: restores strict mode (E4) after a service reconnect or process restart from the persisted emergency
+     * log. [lastEmergencyAtMs] = latest logged unlock (null = none); its strict window is merged into [snapshot], which
+     * only ever extends `strictUntilMs`. The window is counted from `min(lastEmergencyAtMs, now)`, so an entry dated
+     * in the future (clock moved back) never yields more than one strict window from now. Not an event: no effects,
+     * no [onTransition]; the next detection uses it.
+     */
+    fun seedStrictWindow(lastEmergencyAtMs: Long?) {
+        if (lastEmergencyAtMs == null) return
+        val until = minOf(lastEmergencyAtMs, env.nowMs()) + config().strictWindowMs
+        if (until > snapshot.strictUntilMs) snapshot = snapshot.copy(strictUntilMs = until)
+    }
+
+    /**
+     * FIX1 A16: re-renders the Siren card with the current emergency count, e.g. once the emergency log finished
+     * loading during a siren (until then the fail-closed log makes the card show no unlocks left). No-op unless the
+     * state is [AlertState.Siren]. Not an event: snapshot, timers and [onTransition] are untouched. Failures go to
+     * [onError].
+     */
+    fun refreshOverlay() {
+        val state = snapshot.state as? AlertState.Siren ?: return
+        try {
+            val used = emergencyLog.usedToday(env.nowMs())
+            apply(AlertEffect.ShowOverlay(AlertStateMachine.sirenOverlay(state.stepsRemaining, used, config())))
+        } catch (e: Exception) {
+            onError(e)
+        }
+    }
+
     private fun process(event: AlertEvent) {
         val now = env.nowMs()
         val alertEnv = AlertEnv(
@@ -92,6 +121,9 @@ class AlertController(
             AlertEffect.HideOverlay -> overlay.hide()
             is AlertEffect.StartSiren -> siren.start(effect.volume)
             AlertEffect.StopSiren -> siren.stop()
+            // E6 edge (FIX1 L-A15, accepted, runtime-only): isAvailable() was true but start() fails (registerListener
+            // refused on a present, permitted sensor) -> StartSiren/ShowOverlay of this transition already ran, so the
+            // siren sounds for this one effect pass and counts as a siren before StepsUnavailable stops it.
             AlertEffect.StartSteps ->
                 if (!steps.start { dispatch(AlertEvent.Step) }) dispatch(AlertEvent.StepsUnavailable)
             AlertEffect.StopSteps -> steps.stop()

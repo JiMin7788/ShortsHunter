@@ -11,6 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDateTime
 import java.time.ZoneOffset
 
 class AlertControllerTest {
@@ -66,7 +67,9 @@ class AlertControllerTest {
 
     private inner class FakeEmergencyLog : EmergencyLogPort {
         val records = ArrayList<Long>()
-        override fun usedToday(nowMs: Long): Int = records.size
+        /** Fail-closed like EmergencyLogRepository before its load: usedToday() = Int.MAX_VALUE. */
+        var locked = false
+        override fun usedToday(nowMs: Long): Int = if (locked) Int.MAX_VALUE else records.size
         override fun record(atMs: Long) { records += atMs; log += "emergency.record($atMs)" }
     }
 
@@ -793,5 +796,172 @@ class AlertControllerTest {
         )
         assertEquals(ctl.snapshot.state, ServiceStatus.alert.value)
         assertEquals(AlertState.Idle, ServiceStatus.alert.value)
+    }
+
+    // ==== FIX1 ====
+
+    // ---- L-A1 (controller level): emergency on Shorts -> ScreenOff -> Shorts again without ShortsGone alerts ----
+
+    @Test
+    fun fix1_lA1_emergencyThenScreenOff_shortsAgainWithoutShortsGone_strictSiren() {
+        toSiren()
+        overlay.onTap!!() // emergency while still on Shorts: rearm + strict 30 min
+        assertTrue(c.snapshot.rearmRequired)
+        c.dispatch(AlertEvent.ScreenOff)
+        assertFalse(c.snapshot.rearmRequired)
+        env.now += 5 * 60_000L
+        log.clear()
+        c.dispatch(AlertEvent.ShortsVisible) // the service sends no ShortsGone after a screen off
+        assertEquals(
+            listOf("vibrate(3)", "siren.start(0.5)", "overlay.show(${OverlayModel.Siren(3, 2)})", "steps.start"),
+            log,
+        )
+        assertEquals(AlertState.Siren(3), c.snapshot.state)
+    }
+
+    // ---- A11: strict window seeded from the persisted emergency log ----
+
+    @Test
+    fun fix1_a11_seedStrictWindow_fromLatestUnlock_nextDetectionGoesStraightToSiren() {
+        val lastUnlock = env.now - 10 * 60_000L // logged 10 min ago by a previous connection
+        emergency.records += lastUnlock
+        c.seedStrictWindow(lastUnlock)
+        assertEquals(lastUnlock + cfg.strictWindowMs, c.snapshot.strictUntilMs)
+        assertTrue(log.isEmpty()) // no effects
+        c.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(
+            listOf("vibrate(3)", "siren.start(0.5)", "overlay.show(${OverlayModel.Siren(3, 2)})", "steps.start"),
+            log,
+        )
+    }
+
+    @Test
+    fun fix1_a11_seedStrictWindow_expiredOrNone_normalWarning() {
+        c.seedStrictWindow(null)
+        assertEquals(0L, c.snapshot.strictUntilMs)
+        c.seedStrictWindow(env.now - cfg.strictWindowMs) // window ends exactly now
+        c.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(AlertState.Warning(1_003_000L), c.snapshot.state)
+    }
+
+    @Test
+    fun fix1_a11_seedStrictWindow_neverShortensAndIsBoundedToOneWindowFromNow() {
+        toSiren()
+        overlay.onTap!!() // in-memory strict window: now + 30 min
+        val inMemory = c.snapshot.strictUntilMs
+        c.seedStrictWindow(env.now - 20 * 60_000L) // older log entry
+        assertEquals(inMemory, c.snapshot.strictUntilMs)
+
+        val fresh = AlertController(vibration, siren, overlay, steps, timer, emergency, env, { cfg })
+        fresh.seedStrictWindow(env.now + 24 * 60 * 60_000L) // entry in the future (clock moved back)
+        assertEquals(env.now + cfg.strictWindowMs, fresh.snapshot.strictUntilMs)
+    }
+
+    @Test
+    fun fix1_a11_seedStrictWindow_isNotAnEvent() {
+        val recs = ArrayList<Rec>()
+        val ctl = recorder(recs)
+        ctl.seedStrictWindow(env.now)
+        assertTrue(recs.isEmpty())
+        assertEquals(AlertState.Idle, ctl.snapshot.state)
+        assertFalse(ctl.snapshot.shortsVisible)
+    }
+
+    // ---- A16: Siren card re-rendered once the emergency log has loaded ----
+
+    @Test
+    fun fix1_a16_refreshOverlay_duringSiren_showsRealEmergencyCount_andTapWorks() {
+        emergency.locked = true // cold start: log not loaded yet
+        toSiren()
+        assertEquals(OverlayModel.Siren(3, 0), overlay.shown) // fail-closed: no unlocks left shown
+        steps.onStep!!()
+        emergency.records += 1L // one unlock today in the stored history
+        emergency.locked = false // log loaded
+        log.clear()
+        c.refreshOverlay()
+        assertEquals(listOf("overlay.show(${OverlayModel.Siren(2, 2)})"), log)
+        assertEquals(AlertState.Siren(2), c.snapshot.state) // snapshot untouched
+        log.clear()
+        overlay.onTap!!() // the refreshed card's emergency button works
+        assertEquals(AlertState.Idle, c.snapshot.state)
+        assertTrue(log.contains("emergency.record(1000000)"))
+    }
+
+    @Test
+    fun fix1_a16_refreshOverlay_outsideSiren_isNoOp_andNeverObserved() {
+        val recs = ArrayList<Rec>()
+        val ctl = recorder(recs)
+        ctl.refreshOverlay() // Idle
+        ctl.dispatch(AlertEvent.ShortsVisible) // Warning
+        recs.clear()
+        log.clear()
+        ctl.refreshOverlay()
+        env.sleep = true
+        ctl.dispatch(AlertEvent.ShortsGone)
+        ctl.dispatch(AlertEvent.ShortsVisible) // SleepAlert
+        log.clear()
+        recs.clear()
+        ctl.refreshOverlay()
+        assertTrue(log.isEmpty())
+        assertTrue(recs.isEmpty())
+    }
+
+    @Test
+    fun fix1_a16_refreshOverlay_throwingOverlay_goesToOnError() {
+        val errors = ArrayList<Throwable>()
+        var shows = 0
+        val throwing = object : OverlayPort {
+            override fun show(model: OverlayModel, onEmergencyTap: () -> Unit) {
+                if (++shows > 1) throw IllegalStateException("refresh")
+            }
+            override fun hide() = Unit
+        }
+        val ctl = AlertController(
+            vibration, siren, throwing, steps, timer, emergency, env, { cfg.copy(warningDelayMs = 0L) },
+            onError = { errors += it },
+        )
+        ctl.dispatch(AlertEvent.ShortsVisible) // straight to siren (1st show)
+        ctl.refreshOverlay()
+        assertEquals(listOf("refresh"), errors.map { it.message })
+        assertEquals(AlertState.Siren(3), ctl.snapshot.state)
+    }
+
+    // ---- L-A4 (controller + StatsTracker): Allowed across local midnight honors the new day's free time ----
+
+    @Test
+    fun fix1_lA4_allowedAcrossMidnight_reentersAllowedWithNewDaysFreeTime() {
+        val utc = ZoneOffset.UTC
+        val tracker = StatsTracker { utc }
+        val deltas = ArrayList<StatsDelta>()
+        val ctl = observed { p, e, n, now -> deltas += tracker.onTransition(p, e, n, now) }
+        val dailyMs = 60 * 60_000L
+        // The service's formula: today's stored watch time (deltas of today's day) + today's part of the open period.
+        env.allowanceFn = { now ->
+            val day = LocalDateTime.ofEpochSecond(now / 1000, 0, utc).toLocalDate().toEpochDay()
+            val todayWatched = deltas.filter { it.epochDay == day }.sumOf { it.watchMs }
+            maxOf(0L, dailyMs - (todayWatched + tracker.openSessionMs(now)))
+        }
+        val midnight = LocalDateTime.of(2026, 10, 22, 0, 0).toEpochSecond(utc) * 1000
+        // Yesterday 40 min were watched already; Shorts opened at 23:50 with 20 min left.
+        val yesterday = LocalDateTime.of(2026, 10, 21, 0, 0).toLocalDate().toEpochDay()
+        deltas += StatsDelta(epochDay = yesterday, watchMs = 40 * 60_000L)
+        env.now = midnight - 10 * 60_000L
+        ctl.dispatch(AlertEvent.ShortsVisible)
+        assertEquals(AlertState.Allowed(midnight + 10 * 60_000L), ctl.snapshot.state)
+        assertEquals(20 * 60_000L, timer.delay)
+
+        env.now = midnight + 10 * 60_000L // 00:10: the timer fires, 10 min of the new day are used
+        log.clear()
+        timer.fire()
+        assertEquals(AlertState.Allowed(midnight + 60 * 60_000L), ctl.snapshot.state)
+        assertEquals(
+            listOf("overlay.show(${OverlayModel.AllowanceInfo(50)})", "timer.schedule(3000000)"),
+            log,
+        )
+        assertFalse(log.contains("vibrate(3)")) // free time is not shamed
+
+        env.now = midnight + 60 * 60_000L // the new day's free time is used up too -> normal warning
+        timer.fire()
+        assertEquals(AlertState.Warning(midnight + 60 * 60_000L + 3_000L), ctl.snapshot.state)
     }
 }

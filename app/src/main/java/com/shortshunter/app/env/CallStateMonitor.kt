@@ -30,7 +30,7 @@ class CallStateMonitor(
         }
     }
 
-    /** True if the current audio mode indicates a ringing or active call/communication. */
+    /** True if the current audio mode indicates a ringing or active call/communication (E2, see [isCallMode]). */
     fun isInCall(): Boolean = isCallMode(audio.mode)
 
     /** Starts observing; no-op if already started. */
@@ -68,21 +68,14 @@ class CallStateMonitor(
         }
     }
 
-    private fun isCallMode(mode: Int): Boolean {
-        if (mode == AudioManager.MODE_RINGTONE ||
-            mode == AudioManager.MODE_IN_CALL ||
-            mode == AudioManager.MODE_IN_COMMUNICATION
-        ) return true
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            mode == AudioManager.MODE_CALL_SCREENING
-        ) return true
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            (mode == AudioManager.MODE_CALL_REDIRECT || mode == AudioManager.MODE_COMMUNICATION_REDIRECT)
-        ) return true
-        return false
-    }
-
     private companion object {
         const val POLL_MS = 1_000L
     }
 }
+
+/**
+ * E2 (`AudioManager.mode` != NORMAL): every non-normal audio mode counts as a call — ringing, in call, VoIP, call
+ * screening, redirects and any mode an OEM or a future API adds (FIX1 A7: no whitelist). Negative values are not
+ * modes ([AudioManager.MODE_CURRENT] / [AudioManager.MODE_INVALID]) and never count. Pure: unit-tested.
+ */
+internal fun isCallMode(mode: Int): Boolean = mode != AudioManager.MODE_NORMAL && mode >= 0

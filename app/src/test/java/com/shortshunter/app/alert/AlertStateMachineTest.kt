@@ -158,10 +158,49 @@ class AlertStateMachineTest {
             val t = r(s, ScreenOff)
             assertEquals("state from ${s.state}", AlertState.Idle, t.snapshot.state)
             assertFalse(t.snapshot.shortsVisible)
-            assertEquals("rearm unchanged", s.rearmRequired, t.snapshot.rearmRequired)
+            assertFalse("rearm cleared (FIX1 L-A1)", t.snapshot.rearmRequired)
             assertEquals("strict unchanged", s.strictUntilMs, t.snapshot.strictUntilMs)
             assertEquals("effects from ${s.state}", expected, t.effects)
         }
+    }
+
+    // ---- FIX1 L-A1: ScreenOff clears the re-arm (no ShortsGone follows a screen off), strict window kept ----
+    @Test
+    fun lA1_emergencyOnShortsThenScreenOff_nextShortsInStrictWindowGoesStraightToSiren() {
+        val unlocked = r(sirenSnap, EmergencyUnlock).snapshot
+        assertTrue(unlocked.rearmRequired)
+        val off = r(unlocked, ScreenOff)
+        assertEquals(
+            AlertSnapshot(strictUntilMs = unlocked.strictUntilMs), // Idle, not visible, re-arm cleared
+            off.snapshot,
+        )
+        assertEquals(emptyList<AlertEffect>(), off.effects)
+
+        // Screen on, Shorts again (no ShortsGone in between): strict window -> siren at once.
+        val strictEnv = env.copy(nowMs = now + 60_000L, emergencyUsedToday = 1)
+        val again = r(off.snapshot, ShortsVisible, strictEnv)
+        assertEquals(AlertState.Siren(3), again.snapshot.state)
+        assertEquals(listOf(Vibrate(3)) + sirenEntry(left = 2), again.effects)
+    }
+
+    @Test
+    fun lA1_emergencyOnShortsThenScreenOff_nextShortsAfterStrictWindowWarns() {
+        val off = r(r(sirenSnap, EmergencyUnlock).snapshot, ScreenOff).snapshot
+        val later = env.copy(nowMs = now + cfg.strictWindowMs, emergencyUsedToday = 1)
+        val again = r(off, ShortsVisible, later)
+        assertEquals(AlertState.Warning(now + cfg.strictWindowMs + 3_000L), again.snapshot.state)
+        assertEquals(warningEffects(), again.effects)
+    }
+
+    @Test
+    fun lA1_stepsUnavailableRearmThenScreenOff_nextShortsAlertsAgain() {
+        val rearmed = r(warningSnap, WarningElapsed, noSteps).snapshot
+        assertTrue(rearmed.rearmRequired)
+        val off = r(rearmed, ScreenOff).snapshot
+        assertEquals(AlertSnapshot(), off)
+        val again = r(off, ShortsVisible)
+        assertEquals(AlertState.Warning(now + 3_000L), again.snapshot.state)
+        assertEquals(warningEffects(), again.effects)
     }
 
     // ---- AC6 ----
@@ -382,6 +421,13 @@ class AlertStateMachineTest {
         assertEquals(listOf(Vibrate(3)) + sirenEntry(c), t.effects)
     }
 
+    @Test
+    fun sirenOverlay_helperMatchesReducerCards() {
+        assertEquals(OverlayModel.Siren(7, 3), AlertStateMachine.sirenOverlay(7, 0, cfg))
+        assertEquals(OverlayModel.Siren(7, 1), AlertStateMachine.sirenOverlay(7, 2, cfg))
+        assertEquals(OverlayModel.Siren(7, 0), AlertStateMachine.sirenOverlay(7, Int.MAX_VALUE, cfg)) // fail-closed log
+    }
+
     // ---- AC12 ----
     @Test
     fun ac12_overlayModelsCarryCorrectValues() {
@@ -491,15 +537,42 @@ class AlertStateMachineTest {
         assertEquals(allowedStop, t.effects)
     }
 
-    // ---- M14 AC5 ----
+    // ---- M14 AC5 (with FIX1 L-A4) ----
     @Test
     fun m14ac5_allowanceElapsedStartsNormalWarning() {
-        // A residual allowance reported by the env is ignored (forced to 0).
-        for (en in listOf(env, free)) {
-            val t = r(allowedSnap, AllowanceElapsed, en)
-            assertEquals(AlertSnapshot(AlertState.Warning(now + 3_000L), shortsVisible = true), t.snapshot)
-            assertEquals(warningEffects(), t.effects)
+        // A residual allowance below 1 s (early-timer jitter) is ignored (forced to 0).
+        for (left in listOf(0L, 1L, AlertStateMachine.ALLOWANCE_JITTER_MS - 1)) {
+            val t = r(allowedSnap, AllowanceElapsed, env.copy(allowanceLeftMs = left))
+            assertEquals("left=$left", AlertState.Warning(now + 3_000L), t.snapshot.state)
+            assertTrue("left=$left", t.snapshot.shortsVisible)
+            assertEquals("left=$left", warningEffects(), t.effects)
         }
+    }
+
+    // ---- FIX1 L-A4: Allowed across local midnight -> the new day's free time is honored ----
+    @Test
+    fun lA4_allowanceElapsedWithNewDaysFreeTime_reentersAllowed() {
+        // E.g. Allowed at 23:50 with 20 min left fires at 00:10; today's free time is 60 min, 10 min of it used.
+        val left = 50 * 60_000L
+        val t = r(allowedSnap, AllowanceElapsed, env.copy(allowanceLeftMs = left))
+        assertEquals(AlertSnapshot(AlertState.Allowed(now + left), shortsVisible = true), t.snapshot)
+        assertEquals(freeTimeEntry(left, 50), t.effects)
+    }
+
+    @Test
+    fun lA4_jitterThresholdIsOneSecond() {
+        val jitter = AlertStateMachine.ALLOWANCE_JITTER_MS
+        val atThreshold = r(allowedSnap, AllowanceElapsed, env.copy(allowanceLeftMs = jitter))
+        assertEquals(AlertState.Allowed(now + 1_000L), atThreshold.snapshot.state)
+        assertEquals(freeTimeEntry(1_000L, 1), atThreshold.effects)
+        assertEquals(1_000L, AlertStateMachine.ALLOWANCE_JITTER_MS)
+    }
+
+    @Test
+    fun lA4_newDayInsideSleepWindow_sleepStillBeatsFreeTime() {
+        val t = r(allowedSnap, AllowanceElapsed, free.copy(inSleepWindow = true, allowanceLeftMs = 50 * 60_000L))
+        assertEquals(sleepSnap, t.snapshot)
+        assertEquals(listOf(Vibrate(3), ShowOverlay(OverlayModel.Sleep)), t.effects)
     }
 
     @Test
@@ -512,11 +585,11 @@ class AlertStateMachineTest {
     @Test
     fun m14ac5_allowanceElapsedWithZeroDelayGoesToSirenOrHint() {
         val c = cfg.copy(warningDelayMs = 0L)
-        val siren = r(allowedSnap, AllowanceElapsed, free, c)
+        val siren = r(allowedSnap, AllowanceElapsed, env, c)
         assertEquals(AlertSnapshot(AlertState.Siren(3), shortsVisible = true), siren.snapshot)
         assertEquals(listOf(Vibrate(3)) + sirenEntry(c), siren.effects)
 
-        val noStepsT = r(allowedSnap, AllowanceElapsed, free.copy(stepsAvailable = false), c)
+        val noStepsT = r(allowedSnap, AllowanceElapsed, env.copy(stepsAvailable = false), c)
         assertEquals(AlertSnapshot(AlertState.Idle, shortsVisible = true, rearmRequired = true), noStepsT.snapshot)
         assertEquals(listOf(Vibrate(3), hint), noStepsT.effects)
     }

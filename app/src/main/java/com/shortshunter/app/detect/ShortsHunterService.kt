@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -16,6 +17,7 @@ import com.shortshunter.app.alert.AlertEvent
 import com.shortshunter.app.alert.AlertState
 import com.shortshunter.app.alert.EnvPort
 import com.shortshunter.app.alert.HandlerTimer
+import com.shortshunter.app.effects.AlarmVolumeGuard
 import com.shortshunter.app.effects.OverlayPresenter
 import com.shortshunter.app.effects.SirenPlayer
 import com.shortshunter.app.effects.VibrationController
@@ -32,14 +34,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 
 /**
  * The accessibility service (M07, v2 M16): turns accessibility events into ShortsVisible/ShortsGone for
  * [AlertController] and wires all ports, monitors, stats recording (M13), daily free time (D8) and the live
- * [ServiceStatus]. Pipeline per `01_SYSTEM_ARCHITECTURE.md` §6, with "left Shorts" decided by [GoneFilter] (M16 §3).
+ * [ServiceStatus]. Pipeline per `01_SYSTEM_ARCHITECTURE.md` §6, with "left Shorts" decided by [GoneFilter] (M16 §3);
+ * the visibility bookkeeping (dedup, re-check flag, throttle, watch checkpoint, screen state, settings gate) lives in
+ * the pure, unit-tested [VisibilityTracker] (FIX1 A13); this class only adapts Android to it.
  * Everything runs on the main looper (architecture §2).
  *
  * P2: screen structure is read only to classify; nothing is stored unless debug dump mode is on (D7). Stats hold
@@ -52,7 +58,7 @@ class ShortsHunterService : AccessibilityService() {
     /** Settings collection; created per connection, cancelled in [tearDown]. */
     private var scope: CoroutineScope? = null
 
-    /** Latest settings from DataStore; defaults until the first emission. */
+    /** Latest settings from DataStore; defaults until the first emission (events are ignored until then, A6). */
     @Volatile private var settings = AppSettings()
 
     private var controller: AlertController? = null
@@ -61,6 +67,9 @@ class ShortsHunterService : AccessibilityService() {
     private var overlay: OverlayPresenter? = null
     private var steps: StepSensor? = null
     private var timer: HandlerTimer? = null
+    private var classifyTimer: HandlerTimer? = null
+    private var checkpointTimer: HandlerTimer? = null
+    private var visibility: VisibilityTracker? = null
     private var screenMonitor: ScreenStateMonitor? = null
     private var callMonitor: CallStateMonitor? = null
     private var dumper: ScreenDumper? = null
@@ -68,36 +77,13 @@ class ShortsHunterService : AccessibilityService() {
     private var tracker: StatsTracker? = null
     private var tornDown = false
 
-    /** Last classifier result emitted to the controller. */
-    private var lastVisible = false
-    private var classifyPending = false
-
-    /** A foreign window change asked the next classification to re-check whether Shorts is still in front. */
-    private var goneCheckPending = false
-
     /** Last TYPE_WINDOW_STATE_CHANGED class name per target package (debug dump header only). */
     private val lastWindowClass = HashMap<String, String>()
 
-    private val classifyRunnable = Runnable {
-        classifyPending = false
-        classifyActiveWindow(immediate = false)
-    }
-
-    /**
-     * Lead decision L3: while Shorts is visible, records the open watch period every [CHECKPOINT_MS] so a process
-     * death loses at most that much watch time (and free time). Started/stopped in [emit]; stopped on screen off and
-     * teardown.
-     */
-    private val checkpointRunnable = object : Runnable {
-        override fun run() {
-            val t = tracker ?: return
-            stats?.add(t.checkpoint(System.currentTimeMillis()))
-            main.postDelayed(this, CHECKPOINT_MS)
-        }
-    }
-
     override fun onServiceConnected() {
         super.onServiceConnected()
+        // FIX1 L-A2 (D6/P4): a siren or preview of a process that died (force stop, crash) left STREAM_ALARM raised.
+        AlarmVolumeGuard.restorePending(this)
         if (controller != null) tearDown() // Reconnect without unbind: release the previous wiring first.
         tornDown = false
         val settingsRepo = SettingsRepository.get(this)
@@ -137,7 +123,7 @@ class ShortsHunterService : AccessibilityService() {
             }
         }
 
-        controller = AlertController(
+        val ctl = AlertController(
             vib, sir, ovl, stp, tmr, emergencyLog, env,
             config = { settings.toAlertConfig() },
             onError = { Log.w(TAG, "alert effect or observer failed", it) },
@@ -145,100 +131,74 @@ class ShortsHunterService : AccessibilityService() {
                 ServiceStatus.publish(next.state)
                 statsRepo.add(statsTracker.onTransition(prev, event, next, now)) // memory now, writes coalesced
             },
-        )
+        ).also { controller = it }
+
+        val vis = VisibilityTracker(
+            ownPackage = packageName,
+            mainActivityClass = MAIN_ACTIVITY,
+            window = ActiveWindowPort { decide -> readActiveWindow(decide) },
+            imePackage = ::currentImePackage,
+            throttle = HandlerTimer(main).also { classifyTimer = it },
+            checkpointTimer = HandlerTimer(main).also { checkpointTimer = it },
+            dispatch = ctl::dispatch,
+            // L3: a process death loses at most one checkpoint interval of watch time (and free time).
+            onCheckpoint = { statsRepo.add(statsTracker.checkpoint(System.currentTimeMillis())) },
+            // A3: start in the real screen state; the monitor below keeps it current.
+            screenOn = (getSystemService(POWER_SERVICE) as? PowerManager)?.isInteractive ?: true,
+        ).also { visibility = it }
 
         val sc = CoroutineScope(SupervisorJob() + Dispatchers.Main).also { scope = it }
         settingsRepo.settings
-            .onEach { settings = it }
+            .onEach {
+                settings = it
+                vis.onSettings(it.enabledPackages()) // A6: the first emission enables detection
+            }
             .launchIn(sc)
+        // A11 + A16: once the emergency log is loaded, restore strict mode from its latest unlock and re-render a
+        // running siren's card with the real "unlocks left" (the fail-closed log showed none until then).
+        sc.launch {
+            emergencyLog.loaded.first { it }
+            ctl.seedStrictWindow(emergencyLog.entries.value.maxOrNull())
+            ctl.refreshOverlay()
+        }
 
         screenMonitor = ScreenStateMonitor(
             context = this,
-            onScreenOff = {
-                main.removeCallbacks(classifyRunnable)
-                main.removeCallbacks(checkpointRunnable) // ScreenOff closes the watch period
-                classifyPending = false
-                goneCheckPending = false
-                lastVisible = false
-                controller?.dispatch(AlertEvent.ScreenOff)
-            },
-            onScreenOn = {},
+            onScreenOff = { vis.onScreenOff() }, // E1: resets visibility, closes the watch period, stops the alert
+            onScreenOn = { vis.onScreenOn() },
         ).also { it.start() }
         // start() does not report the initial state; EnvPort.inCall() samples it per event instead.
         calls.start()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (controller == null) return
+        val vis = visibility ?: return
         val pkg = event.packageName?.toString() ?: return
         val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-
-        // §6.1 / §6.4 via GoneFilter (M16 §3): non-target (or toggled-off) package; only its window changes matter.
-        if (pkg !in settings.enabledPackages()) {
-            if (!isWindowChange) return
-            val decision = GoneFilter.forVisibility( // L2: no RECHECK while Shorts is not visible
-                GoneFilter.onForeignWindowChange(
-                    pkg, event.className?.toString(), packageName, MAIN_ACTIVITY, currentImePackage(),
-                ),
-                lastVisible,
-            )
-            goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending)
-            when (decision) {
-                ForeignWindowDecision.IGNORE -> Unit
-                ForeignWindowDecision.GONE_NOW -> { // opening ShortsHunter = leaving Shorts
-                    main.removeCallbacks(classifyRunnable)
-                    classifyPending = false
-                    emit(false)
-                }
-                // Maybe only a floating window over Shorts: check the active window now (leaving right before the
-                // warning deadline must not turn into a siren) and again after the throttle (root not switched yet).
-                ForeignWindowDecision.RECHECK -> {
-                    classifyActiveWindow(immediate = true)
-                    scheduleClassify()
-                }
-            }
-            return
-        }
-
-        if (isWindowChange) lastWindowClass[pkg] = event.className?.toString().orEmpty()
-        scheduleClassify()
+        val className = event.className?.toString()
+        // §6 pipeline in VisibilityTracker (settings gate, screen-off guard, GoneFilter, throttle, dedup).
+        if (vis.onEvent(pkg, isWindowChange, className) && isWindowChange) lastWindowClass[pkg] = className.orEmpty()
     }
 
-    /** §6.2: trailing throttle for target events (and the RECHECK follow-up), at most one per [THROTTLE_MS]. */
-    private fun scheduleClassify() {
-        if (classifyPending) return
-        classifyPending = true
-        main.postDelayed(classifyRunnable, THROTTLE_MS)
-    }
-
-    /** [immediate]: the unthrottled RECHECK classification (L1: it clears `goneCheckPending` only on Gone). */
-    private fun classifyActiveWindow(immediate: Boolean) {
-        if (controller == null) return
+    /** [ActiveWindowPort] on `rootInActiveWindow`; the root is recycled once [decide] returned. */
+    private fun readActiveWindow(decide: (String?, (String) -> Boolean) -> Boolean?): Boolean? {
         val root = rootInActiveWindow
         try {
-            val s = settings
-            // §6.4 via GoneFilter: system UI / keyboard / own package never emit ShortsGone here. The root carries no
-            // activity class, so opening our MainActivity is handled by the event path (GONE_NOW).
-            val decision = GoneFilter.onActiveRoot(
-                root?.packageName?.toString(), s.enabledPackages(), packageName, currentImePackage(), goneCheckPending,
-            )
-            goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending, immediate)
-            when (decision) {
-                RootDecision.Keep -> Unit
-                RootDecision.Gone -> emit(false)
-                is RootDecision.Classify -> if (root != null) {
-                    val pkg = decision.pkg
-                    // D7: debug builds only; P2: opt-in only. Whole-app targets (D9) have nothing to learn: no dump.
-                    if (BuildConfig.DEBUG && s.debugDump && ShortFormRules.DEFAULT[pkg]?.wholeApp != true) {
-                        val d = dumper ?: ScreenDumper(this).also { dumper = it }
-                        d.dump(root, pkg, lastWindowClass[pkg])
-                    }
-                    emit(ShortFormClassifier.isShortForm(pkg, AccessibilityUiNode(root)))
-                }
-            }
+            return decide(root?.packageName?.toString()) { pkg -> root != null && classify(root, pkg) }
         } finally {
             root?.recycleCompat()
         }
+    }
+
+    /** Runs the classifier for target [pkg] on [root] (and the debug dump, D7). */
+    private fun classify(root: AccessibilityNodeInfo, pkg: String): Boolean {
+        val s = settings
+        // D7: debug builds only; P2: opt-in only. Whole-app targets (D9) have nothing to learn: no dump.
+        if (BuildConfig.DEBUG && s.debugDump && ShortFormRules.DEFAULT[pkg]?.wholeApp != true) {
+            val d = dumper ?: ScreenDumper(this).also { dumper = it }
+            d.dump(root, pkg, lastWindowClass[pkg])
+        }
+        return ShortFormClassifier.isShortForm(pkg, AccessibilityUiNode(root))
     }
 
     /**
@@ -252,15 +212,6 @@ class ShortsHunterService : AccessibilityService() {
             null
         } ?: return null
         return ComponentName.unflattenFromString(id)?.packageName
-    }
-
-    /** §6.3: forward only changes of the classifier boolean; the watch checkpoint (L3) runs while it is true. */
-    private fun emit(visible: Boolean) {
-        if (visible == lastVisible) return
-        lastVisible = visible
-        main.removeCallbacks(checkpointRunnable)
-        if (visible) main.postDelayed(checkpointRunnable, CHECKPOINT_MS)
-        controller?.dispatch(if (visible) AlertEvent.ShortsVisible else AlertEvent.ShortsGone)
     }
 
     override fun onInterrupt() = Unit
@@ -281,10 +232,7 @@ class ShortsHunterService : AccessibilityService() {
     private fun tearDown() {
         if (tornDown) return
         tornDown = true
-        main.removeCallbacks(classifyRunnable)
-        main.removeCallbacks(checkpointRunnable) // the teardown flush below records the open period
-        classifyPending = false
-        goneCheckPending = false
+        visibility?.reset() // throttle + checkpoint cancelled; the teardown flush below records the open period
         try {
             controller?.shutdown()
         } finally {
@@ -294,6 +242,8 @@ class ShortsHunterService : AccessibilityService() {
             vibration?.cancel()
             steps?.stop()
             timer?.cancel()
+            classifyTimer?.cancel()
+            checkpointTimer?.cancel()
             screenMonitor?.stop()
             callMonitor?.stop()
             dumper?.shutdown()
@@ -303,12 +253,14 @@ class ShortsHunterService : AccessibilityService() {
             val statsTracker = tracker
             scope = null
             controller = null
+            visibility = null
+            classifyTimer = null
+            checkpointTimer = null
             screenMonitor = null
             callMonitor = null
             dumper = null
             stats = null
             tracker = null
-            lastVisible = false
             // Stats last: close a visible period that is still open (the ScreenOff from shutdown() normally closed
             // it already), then persist the pending deltas now instead of after the coalescing delay.
             if (statsRepo != null && statsTracker != null) {
@@ -326,8 +278,5 @@ class ShortsHunterService : AccessibilityService() {
     private companion object {
         const val TAG = "ShortsHunterService"
         const val MAIN_ACTIVITY = "com.shortshunter.app.MainActivity"
-        const val THROTTLE_MS = 300L
-        /** L3: watch-time checkpoint interval while Shorts is visible. */
-        const val CHECKPOINT_MS = 60_000L
     }
 }

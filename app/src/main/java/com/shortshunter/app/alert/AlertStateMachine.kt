@@ -17,7 +17,12 @@ object AlertStateMachine {
     fun reduce(s: AlertSnapshot, e: AlertEvent, env: AlertEnv, cfg: AlertConfig): Transition {
         // ---- Global first (E1 / E2) ----
         if (e == AlertEvent.ScreenOff) {
-            return Transition(s.copy(state = AlertState.Idle, shortsVisible = false), stop(s.state))
+            // FIX1 L-A1: ScreenOff also clears the re-arm (strict window kept). The service sends no ShortsGone after a
+            // screen off, so a kept re-arm would silence the next Shorts session; this keeps rearmRequired => visible.
+            return Transition(
+                s.copy(state = AlertState.Idle, shortsVisible = false, rearmRequired = false),
+                stop(s.state),
+            )
         }
         if (e == AlertEvent.CallStarted) {
             return Transition(s.copy(state = AlertState.Idle), stop(s.state))
@@ -69,10 +74,15 @@ object AlertStateMachine {
 
             is AlertState.Allowed -> when (e) {
                 AlertEvent.ShortsGone -> Transition(base.copy(state = AlertState.Idle), stop(state))
-                // D8: free time used up while watching -> normal detection with no free time left. Strict cannot
-                // apply here (strict skips free time, so Allowed is never entered inside a strict window).
-                AlertEvent.AllowanceElapsed ->
-                    detect(base.copy(state = AlertState.Idle), env.copy(allowanceLeftMs = 0L), cfg)
+                // D8: free time used up while watching -> normal detection with no free time left. FIX1 L-A4: at least
+                // ALLOWANCE_JITTER_MS left means a new day began while watching (Allowed crossed local midnight) ->
+                // detection with today's free time, which re-enters Allowed (the sleep window still beats it, as on
+                // every detection); less is early-timer jitter -> free time 0. Strict cannot apply here (strict skips
+                // free time, so Allowed is never entered inside a strict window).
+                AlertEvent.AllowanceElapsed -> {
+                    val left = if (env.allowanceLeftMs >= ALLOWANCE_JITTER_MS) env.allowanceLeftMs else 0L
+                    detect(base.copy(state = AlertState.Idle), env.copy(allowanceLeftMs = left), cfg)
+                }
                 else -> noOp(base) // ShortsVisible, Step, EmergencyUnlock, StepsUnavailable, WarningElapsed.
             }
         }
@@ -90,7 +100,7 @@ object AlertStateMachine {
             if (rem > 0) {
                 Transition(
                     s.copy(state = AlertState.Siren(rem)),
-                    listOf(AlertEffect.ShowOverlay(OverlayModel.Siren(rem, left(env, cfg)))),
+                    listOf(AlertEffect.ShowOverlay(sirenOverlay(rem, env.emergencyUsedToday, cfg))),
                 )
             } else {
                 val idle = s.copy(state = AlertState.Idle)
@@ -136,8 +146,8 @@ object AlertStateMachine {
     }
 
     /**
-     * What happens when Shorts is seen while Idle. [s] must already have `shortsVisible = true`.
-     * Order (D8): re-arm -> sleep window -> strict -> free time -> zero delay -> warning.
+     * What happens when Shorts is seen while Idle (also D3 re-detect and AllowanceElapsed). [s] must already have
+     * `shortsVisible = true`. Order (D8): re-arm -> sleep window -> strict -> free time -> zero delay -> warning.
      */
     private fun detect(s: AlertSnapshot, env: AlertEnv, cfg: AlertConfig): Transition {
         val vibrate = AlertEffect.Vibrate(cfg.vibrationCount)
@@ -188,7 +198,7 @@ object AlertStateMachine {
                 s.copy(state = AlertState.Siren(cfg.unlockSteps)),
                 prefix + listOf(
                     AlertEffect.StartSiren(cfg.sirenVolume),
-                    AlertEffect.ShowOverlay(OverlayModel.Siren(cfg.unlockSteps, left(env, cfg))),
+                    AlertEffect.ShowOverlay(sirenOverlay(cfg.unlockSteps, env.emergencyUsedToday, cfg)),
                     AlertEffect.StartSteps,
                 ),
             )
@@ -205,10 +215,25 @@ object AlertStateMachine {
         is AlertState.Allowed -> listOf(AlertEffect.CancelAllowanceEnd, AlertEffect.HideOverlay)
     }
 
+    /**
+     * The Siren card for [stepsRemaining] steps with the emergency unlocks left today
+     * (`max(0, emergencyDailyLimit - emergencyUsedToday)`). Also used by [AlertController.refreshOverlay].
+     */
+    fun sirenOverlay(stepsRemaining: Int, emergencyUsedToday: Int, cfg: AlertConfig): OverlayModel.Siren =
+        OverlayModel.Siren(stepsRemaining, emergencyLeft(emergencyUsedToday, cfg))
+
+    /**
+     * FIX1 L-A4: an AllowanceElapsed that still sees at least this much free time left re-enters free time (a new day
+     * began while watching); anything less is timer jitter and counts as used up.
+     */
+    const val ALLOWANCE_JITTER_MS = 1_000L
+
     private fun noOp(s: AlertSnapshot) = Transition(s, emptyList())
 
-    private fun left(env: AlertEnv, cfg: AlertConfig): Int =
-        maxOf(0, cfg.emergencyDailyLimit - env.emergencyUsedToday)
+    private fun left(env: AlertEnv, cfg: AlertConfig): Int = emergencyLeft(env.emergencyUsedToday, cfg)
+
+    private fun emergencyLeft(emergencyUsedToday: Int, cfg: AlertConfig): Int =
+        maxOf(0, cfg.emergencyDailyLimit - emergencyUsedToday)
 
     /** `ceil(warningDelayMs / 1000)`; Double->Int conversion saturates, so this never throws. */
     private fun secs(cfg: AlertConfig): Int = ceil(cfg.warningDelayMs / 1000.0).toInt()

@@ -87,15 +87,12 @@ class StatsRepository private constructor(context: Context) {
             } catch (e: IOException) {
                 emptyPreferences()
             }
-            val today = epochDayOf(System.currentTimeMillis())
-            savedFirst = prefs[KEY_FIRST_DAY]
-            savedUnclean = prefs[KEY_LAST_UNCLEAN]
-            savedBest = prefs[KEY_BEST_STREAK] ?: 0
-            // First load without a stored first day = first run (this precedes or coincides with the first add).
-            // A stored first day after today (clock was ahead) moves back to today; it never moves later.
-            _firstEpochDay.value = minOf(savedFirst ?: today, today)
+            val stored = prefs.toValues()
+            savedFirst = stored.firstEpochDay
+            savedUnclean = stored.lastUncleanEpochDay
+            savedBest = stored.bestStreakEver
             // Merge with deltas added before the load finished. None of them is persisted yet: writes wait for load.
-            update(StatsMath.decode(prefs[KEY_DAYS]), savedUnclean, savedBest, pending, today)
+            setMemory(StatsMerge.onLoad(stored, pending, epochDayOf(System.currentTimeMillis())))
             _loaded.value = true
             if (needsWrite()) scheduleWrite()
         }
@@ -104,10 +101,7 @@ class StatsRepository private constructor(context: Context) {
     /** Main thread: applies [deltas] to memory now (synchronously); persistence is coalesced. */
     fun add(deltas: List<StatsDelta>) {
         if (deltas.isEmpty()) return
-        update(
-            _days.value, _lastUncleanEpochDay.value, _bestStreakEver.value, deltas,
-            epochDayOf(System.currentTimeMillis()),
-        )
+        setMemory(StatsMerge.applyDeltas(memory(), deltas, epochDayOf(System.currentTimeMillis())))
         pending = pending + deltas
         scheduleWrite()
     }
@@ -125,23 +119,22 @@ class StatsRepository private constructor(context: Context) {
         scope.launch { write() }
     }
 
-    /** Sets memory to [baseDays] + [deltas] and updates the derived values (unclean day, best streak). */
-    private fun update(
-        baseDays: List<DailyStats>,
-        baseUnclean: Long?,
-        baseBest: Int,
-        deltas: List<StatsDelta>,
-        today: Long,
-    ) {
-        val prevUnclean = StatsMath.latestUnclean(baseUnclean, baseDays, today)
-        val newDays = StatsMath.apply(baseDays, deltas, today)
-        val newUnclean = StatsMath.latestUnclean(prevUnclean, newDays, today)
-        _days.value = newDays
-        _lastUncleanEpochDay.value = newUnclean
-        val first = _firstEpochDay.value ?: return // before the load: streaks are computed once it finishes
-        _bestStreakEver.value =
-            StatsMath.bestStreakAfter(baseBest, baseDays, prevUnclean, newDays, newUnclean, today, first)
+    private fun memory() =
+        StatsValues(_days.value, _firstEpochDay.value, _lastUncleanEpochDay.value, _bestStreakEver.value)
+
+    private fun setMemory(v: StatsValues) {
+        _days.value = v.days
+        _firstEpochDay.value = v.firstEpochDay
+        _lastUncleanEpochDay.value = v.lastUncleanEpochDay
+        _bestStreakEver.value = v.bestStreakEver
     }
+
+    private fun Preferences.toValues() = StatsValues(
+        days = StatsMath.decode(this[KEY_DAYS]),
+        firstEpochDay = this[KEY_FIRST_DAY],
+        lastUncleanEpochDay = this[KEY_LAST_UNCLEAN],
+        bestStreakEver = this[KEY_BEST_STREAK] ?: 0,
+    )
 
     private fun needsWrite(): Boolean =
         pending.isNotEmpty() || savedFirst != _firstEpochDay.value ||
@@ -162,44 +155,27 @@ class StatsRepository private constructor(context: Context) {
         _loaded.first { it }
         writeLock.withLock {
             if (!needsWrite()) return
-            val first = _firstEpochDay.value ?: return
-            val unclean = _lastUncleanEpochDay.value
-            val best = _bestStreakEver.value
+            val mem = memory()
+            if (mem.firstEpochDay == null) return
             val batch = pending
             pending = emptyList()
             try {
+                // Merge memory into what DataStore holds (StatsMerge.toDisk); write only the keys that change.
                 val saved = store.edit { prefs ->
-                    val today = epochDayOf(System.currentTimeMillis())
-                    if (batch.isNotEmpty()) {
-                        prefs[KEY_DAYS] =
-                            StatsMath.encode(StatsMath.apply(StatsMath.decode(prefs[KEY_DAYS]), batch, today))
+                    val disk = prefs.toValues()
+                    val merged = StatsMerge.toDisk(disk, mem, batch, epochDayOf(System.currentTimeMillis()))
+                    if (batch.isNotEmpty()) prefs[KEY_DAYS] = StatsMath.encode(merged.days)
+                    merged.firstEpochDay?.let { if (it != disk.firstEpochDay) prefs[KEY_FIRST_DAY] = it }
+                    merged.lastUncleanEpochDay?.let {
+                        if (it != disk.lastUncleanEpochDay) prefs[KEY_LAST_UNCLEAN] = it
                     }
-                    // First day: min-merge (it never moves later).
-                    val storedFirst = prefs[KEY_FIRST_DAY]
-                    if (storedFirst == null || first < storedFirst) prefs[KEY_FIRST_DAY] = first
-                    // Unclean day: max-merge, except that a broken-clock value (> today + MAX_FUTURE_DAYS) is
-                    // clamped to today, which lets this edit lower it.
-                    val storedUnclean = prefs[KEY_LAST_UNCLEAN]
-                    val mergedUnclean =
-                        StatsMath.latestUnclean(listOfNotNull(storedUnclean, unclean).maxOrNull(), emptyList(), today)
-                    if (mergedUnclean != null && mergedUnclean != storedUnclean) {
-                        prefs[KEY_LAST_UNCLEAN] = mergedUnclean
-                    }
-                    // Best streak: max-merge.
-                    if (best > (prefs[KEY_BEST_STREAK] ?: 0)) prefs[KEY_BEST_STREAK] = best
-                }
-                savedFirst = saved[KEY_FIRST_DAY]
-                savedUnclean = saved[KEY_LAST_UNCLEAN]
-                savedBest = saved[KEY_BEST_STREAK] ?: 0
-                // Memory = disk + deltas added during the edit. A no-op normally; after a failed initial read it
-                // brings the stored rows (and the stored first/unclean/best values, where further along) back.
-                val today = epochDayOf(System.currentTimeMillis())
-                _days.value = StatsMath.apply(StatsMath.decode(saved[KEY_DAYS]), pending, today)
-                _firstEpochDay.value = listOfNotNull(_firstEpochDay.value, savedFirst).minOrNull()
-                _lastUncleanEpochDay.value = StatsMath.latestUnclean(
-                    listOfNotNull(_lastUncleanEpochDay.value, savedUnclean).maxOrNull(), _days.value, today,
-                )
-                _bestStreakEver.value = maxOf(_bestStreakEver.value, savedBest)
+                    if (merged.bestStreakEver > disk.bestStreakEver) prefs[KEY_BEST_STREAK] = merged.bestStreakEver
+                }.toValues()
+                savedFirst = saved.firstEpochDay
+                savedUnclean = saved.lastUncleanEpochDay
+                savedBest = saved.bestStreakEver
+                // Memory = disk + deltas added during the edit (StatsMerge.afterWrite).
+                setMemory(StatsMerge.afterWrite(memory(), saved, pending, epochDayOf(System.currentTimeMillis())))
             } catch (e: IOException) {
                 // Edit is transactional: nothing was written. Keep the batch for the next write; memory has it.
                 pending = batch + pending
@@ -224,5 +200,84 @@ class StatsRepository private constructor(context: Context) {
             instance ?: synchronized(this) {
                 instance ?: StatsRepository(context.applicationContext).also { instance = it }
             }
+    }
+}
+
+/** The four persisted stats values (D10: plain numbers only), also [StatsRepository]'s in-memory view. */
+internal data class StatsValues(
+    /** Daily rows, ascending. */
+    val days: List<DailyStats>,
+    /** First day ShortsHunter ran; null until known. */
+    val firstEpochDay: Long?,
+    /** Latest day with a siren or emergency unlock; null if none. */
+    val lastUncleanEpochDay: Long?,
+    /** Longest streak observed so far. */
+    val bestStreakEver: Int,
+)
+
+/**
+ * The merge steps of [StatsRepository] as pure functions (FIX1 A13: unit-tested; the repository only adds DataStore
+ * I/O and write coalescing around them). `today` is the local epoch day of "now".
+ */
+internal object StatsMerge {
+
+    /**
+     * Memory after [deltas] were added to [base]: rows merged ([StatsMath.apply]), the latest unclean day moved
+     * forward and, once [StatsValues.firstEpochDay] is known, the best streak raised ([StatsMath.bestStreakAfter]).
+     * Before the load (first day unknown) the best streak is left alone: [onLoad] computes it.
+     */
+    fun applyDeltas(base: StatsValues, deltas: List<StatsDelta>, today: Long): StatsValues {
+        val prevUnclean = StatsMath.latestUnclean(base.lastUncleanEpochDay, base.days, today)
+        val newDays = StatsMath.apply(base.days, deltas, today)
+        val newUnclean = StatsMath.latestUnclean(prevUnclean, newDays, today)
+        val first = base.firstEpochDay
+        val best = if (first == null) {
+            base.bestStreakEver
+        } else {
+            StatsMath.bestStreakAfter(base.bestStreakEver, base.days, prevUnclean, newDays, newUnclean, today, first)
+        }
+        return StatsValues(newDays, first, newUnclean, best)
+    }
+
+    /**
+     * Memory once the initial read returned [stored]: the stored values plus the [pending] deltas added before the
+     * load finished (memory from before the load is replaced; those deltas are all in [pending]). No stored first
+     * day = first run -> today; a stored first day after today (clock was ahead) moves back to today, never later.
+     */
+    fun onLoad(stored: StatsValues, pending: List<StatsDelta>, today: Long): StatsValues =
+        applyDeltas(stored.copy(firstEpochDay = minOf(stored.firstEpochDay ?: today, today)), pending, today)
+
+    /**
+     * What one write stores: [disk] (current DataStore content) merged with [memory] and the not-yet-written
+     * [batch], never a blind overwrite. Rows = disk rows + [batch] (disk rows untouched when [batch] is empty);
+     * first day min-merged (never moves later); latest unclean day max-merged, except that a broken-clock value
+     * (> today + [StatsMath.MAX_FUTURE_DAYS]) is clamped to today, which lets a write lower it; best streak
+     * max-merged.
+     */
+    fun toDisk(disk: StatsValues, memory: StatsValues, batch: List<StatsDelta>, today: Long): StatsValues =
+        StatsValues(
+            days = if (batch.isEmpty()) disk.days else StatsMath.apply(disk.days, batch, today),
+            firstEpochDay = listOfNotNull(disk.firstEpochDay, memory.firstEpochDay).minOrNull(),
+            lastUncleanEpochDay = StatsMath.latestUnclean(
+                listOfNotNull(disk.lastUncleanEpochDay, memory.lastUncleanEpochDay).maxOrNull(), emptyList(), today,
+            ),
+            bestStreakEver = maxOf(disk.bestStreakEver, memory.bestStreakEver),
+        )
+
+    /**
+     * Memory after a successful write: what DataStore now holds ([saved]) plus the [pending] deltas added during the
+     * edit; first day min-merged, unclean day max-merged, best streak max-merged with [memory]. A no-op normally;
+     * after a failed initial read it brings the stored rows (and stored values that are further along) back.
+     */
+    fun afterWrite(memory: StatsValues, saved: StatsValues, pending: List<StatsDelta>, today: Long): StatsValues {
+        val days = StatsMath.apply(saved.days, pending, today)
+        return StatsValues(
+            days = days,
+            firstEpochDay = listOfNotNull(memory.firstEpochDay, saved.firstEpochDay).minOrNull(),
+            lastUncleanEpochDay = StatsMath.latestUnclean(
+                listOfNotNull(memory.lastUncleanEpochDay, saved.lastUncleanEpochDay).maxOrNull(), days, today,
+            ),
+            bestStreakEver = maxOf(memory.bestStreakEver, saved.bestStreakEver),
+        )
     }
 }
