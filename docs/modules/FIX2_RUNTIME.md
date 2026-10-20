@@ -1,8 +1,9 @@
 # FIX2 — fixes from the emulator runtime pass (`docs/reports/RUNTIME_EMULATOR_report.md` §4)
 
 ## Lead decisions
-- L-R1 (B1, PiP) A Short shown in **picture-in-picture** (or any non-full-screen floating window) is **not** "watching
-  Shorts": pressing HOME / switching away while YouTube auto-PiPs counts as leaving. Rationale: the user's action is
+- L-R1 (B1, PiP) A Short shown in **picture-in-picture** is **not** "watching Shorts" (after FY1 review: PiP only —
+  a freeform / pop-up-view window is a deliberate choice and counts as watching; known limitation: YouTube home inside
+  a dialog-sized freeform window keeps the last result): pressing HOME / switching away while YouTube auto-PiPs counts as leaving. Rationale: the user's action is
   leaving; a siren for an auto-PiP would read as a bug (design = function), and the strict mode/D1 still cover
   deliberate re-entry.
 - L-R2 (B3, in-app dialogs) A dialog / sheet of the **same target app** over Shorts does not mean "left": Shorts stays
@@ -34,3 +35,10 @@ U6 onboarding progress colors; audit of green (secondary) defaults in M17 screen
 ## FY4 — release docs (M18)
 O4 runtime plan (TikTok is a whole-app target), accessibility declaration §4 sync with the new debug-dump disclosure
 (FX3), runtime-plan rows for FIX1/FIX2 from the FX1-FX3/FY reports, ja/zh re-review of every key added since M18.
+
+## After the FY1 review (PASS, 6 minors)
+- FY1 follow-up: rule 5 must not turn a system/IME/overlay-only list into Gone (shade exemption), `getRoot(0)` on
+  API 33+ for non-inspected windows, B3 sheet runtime rows, test gaps.
+- Disclosure widening (M18): "which app is open" → "which apps are on screen (incl. picture-in-picture)" in
+  `a11y_service_description`, `onb_a11y_read`, `onb_a11y_other_apps` (5 locales; Lead re-assigns en/ko of these keys
+  to M18 for this change), accessibility declaration §2/§3/§4 and the privacy policies.
