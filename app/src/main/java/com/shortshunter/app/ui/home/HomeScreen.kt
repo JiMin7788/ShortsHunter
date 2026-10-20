@@ -1,6 +1,7 @@
 package com.shortshunter.app.ui.home
 
-import androidx.compose.foundation.clickable
+import android.icu.text.ListFormatter
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,59 +9,73 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shortshunter.app.R
 import com.shortshunter.app.alert.AlertConfig
+import com.shortshunter.app.detect.ServiceStatus
 import com.shortshunter.app.settings.AppSettings
+import com.shortshunter.app.settings.EmergencyLog
 import com.shortshunter.app.settings.EmergencyLogRepository
-import com.shortshunter.app.settings.SettingsRepository
+import com.shortshunter.app.stats.StatsMath
+import com.shortshunter.app.stats.StatsRepository
 import com.shortshunter.app.ui.Permissions
-import kotlinx.coroutines.launch
+import com.shortshunter.app.ui.components.HeroStatusCard
+import com.shortshunter.app.ui.components.NavRow
+import com.shortshunter.app.ui.components.SectionHeader
+import com.shortshunter.app.ui.components.StatTile
+import com.shortshunter.app.ui.components.StatusCard
+import com.shortshunter.app.ui.components.formatDuration
+import com.shortshunter.app.ui.stats.StatTileGrid
+import com.shortshunter.app.ui.stats.TileSpec
+import com.shortshunter.app.ui.stats.formatCount
+import java.time.Instant
+import java.time.ZoneId
 
 /**
- * Status dashboard: accessibility service, step permission, battery-optimization exemption, today's emergency
- * unlocks and the current D1 siren mode. Problem cards are tappable and open the matching system screen.
- * [resumeTick] changes on every activity resume and triggers a re-read of permission status.
- * [onRerunOnboarding] is invoked after `onboardingDone = false` has been persisted.
+ * Home (04 §1.4 status first): protection hero (live alert state from [ServiceStatus]), setup problems only when
+ * there are any, today's numbers, the streak, and links to Stats and Settings.
+ * [resumeTick] changes on every activity resume and re-reads permission status and the current day.
  */
 @Composable
-fun HomeScreen(resumeTick: Int, onOpenSettings: () -> Unit, onRerunOnboarding: () -> Unit) {
+fun HomeScreen(
+    settings: AppSettings,
+    resumeTick: Int,
+    onOpenStats: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val settingsRepo = remember(context) { SettingsRepository.get(context) }
+    val locale = LocalConfiguration.current.locales[0]
+    val statsRepo = remember(context) { StatsRepository.get(context) }
     val emergencyRepo = remember(context) { EmergencyLogRepository.get(context) }
 
-    val settingsFlow = remember(settingsRepo) { settingsRepo.settings }
-    val settings by settingsFlow.collectAsState(initial = AppSettings())
+    val alert by ServiceStatus.alert.collectAsState()
+    val statsLoaded by statsRepo.loaded.collectAsState()
+    val days by statsRepo.days.collectAsState()
+    val firstEpochDay by statsRepo.firstEpochDay.collectAsState()
+    val lastUncleanEpochDay by statsRepo.lastUncleanEpochDay.collectAsState()
     val emergencyEntries by emergencyRepo.entries.collectAsState()
-    // True while the onboardingDone=false write is in flight; prevents double submission.
-    var saving by remember { mutableStateOf(false) }
+    val emergencyLoaded by emergencyRepo.loaded.collectAsState()
 
     val a11yOn = remember(resumeTick) { Permissions.isAccessibilityEnabled(context) }
     val activityOn = remember(resumeTick) { Permissions.hasActivityRecognition(context) }
     val batteryOn = remember(resumeTick) { Permissions.isIgnoringBatteryOptimizations(context) }
-    // Keyed on entries (live updates) and resumeTick (day rollover while the app was in background).
-    val usedToday = remember(emergencyEntries, resumeTick) {
-        emergencyRepo.usedToday(System.currentTimeMillis())
-    }
-    val dailyLimit = AlertConfig().emergencyDailyLimit
+    // Re-read on resume (day rollover while in the background) and whenever the data changes.
+    val nowMs = remember(resumeTick, days, emergencyEntries) { System.currentTimeMillis() }
+    val zone = ZoneId.systemDefault()
+    val todayEpochDay = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().toEpochDay()
+
     val openA11y: () -> Unit = { Permissions.open(context, Permissions.accessibilitySettingsIntent()) }
     val openAppDetails: () -> Unit = {
         Permissions.open(context, Permissions.appDetailsSettingsIntent(context.packageName))
@@ -72,83 +87,134 @@ fun HomeScreen(resumeTick: Int, onOpenSettings: () -> Unit, onRerunOnboarding: (
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            stringResource(R.string.home_title),
+            stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
         )
-        Text(stringResource(R.string.home_status_header), style = MaterialTheme.typography.titleMedium)
 
-        StatusCard(
-            label = stringResource(R.string.home_a11y_label),
-            value = stringResource(if (a11yOn) R.string.home_a11y_on else R.string.home_a11y_off),
-            ok = a11yOn,
-            onClick = openA11y,
-        )
-        StatusCard(
-            label = stringResource(R.string.home_activity_label),
-            value = stringResource(if (activityOn) R.string.home_activity_on else R.string.home_activity_off),
-            ok = activityOn,
-            onClick = if (activityOn) null else openAppDetails,
-        )
-        StatusCard(
-            label = stringResource(R.string.home_battery_label),
-            value = stringResource(if (batteryOn) R.string.home_battery_on else R.string.home_battery_off),
-            ok = batteryOn,
-            onClick = if (batteryOn) null else openBattery,
-        )
-        StatusCard(
-            label = stringResource(R.string.home_emergency_label),
-            value = stringResource(R.string.home_emergency_value, usedToday, dailyLimit),
-            ok = usedToday < dailyLimit,
-            onClick = null,
-        )
-        StatusCard(
-            label = stringResource(R.string.home_siren_mode_label),
-            value = stringResource(
-                if (settings.stopSirenOnExit) R.string.home_siren_mode_stop else R.string.home_siren_mode_continue
-            ),
-            ok = true,
-            onClick = null,
-        )
-
-        Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_open_settings))
+        // 1. Protection status.
+        val targets = watchedApps(settings)
+        when (val hero = heroStatus(a11yOn, targets, alert)) {
+            HeroStatus.Off -> HeroStatusCard(
+                active = false,
+                title = stringResource(R.string.home_hero_off_title),
+                body = stringResource(R.string.home_hero_off_body),
+                onClick = openA11y,
+            )
+            HeroStatus.NoTargets -> HeroStatusCard(
+                active = false,
+                title = stringResource(R.string.home_hero_no_targets_title),
+                body = stringResource(R.string.home_hero_no_targets_body),
+                onClick = onOpenSettings,
+            )
+            HeroStatus.Protected -> {
+                val names = targets.map { stringResource(it.nameRes()) }
+                HeroStatusCard(
+                    active = true,
+                    title = stringResource(R.string.home_hero_protected_title),
+                    body = stringResource(
+                        R.string.home_hero_protected_body,
+                        ListFormatter.getInstance(locale).format(names),
+                    ),
+                )
+            }
+            HeroStatus.Warning -> HeroStatusCard(
+                active = true,
+                title = stringResource(R.string.home_hero_warning_title),
+                body = stringResource(R.string.home_hero_warning_body),
+            )
+            HeroStatus.Allowed -> HeroStatusCard(
+                active = true,
+                title = stringResource(R.string.home_hero_allowed_title),
+                body = stringResource(R.string.home_hero_allowed_body),
+            )
+            is HeroStatus.Siren -> HeroStatusCard(
+                active = true,
+                title = stringResource(R.string.home_hero_siren_title),
+                body = pluralStringResource(R.plurals.home_hero_siren_body, hero.stepsLeft, hero.stepsLeft),
+            )
         }
-        OutlinedButton(
-            onClick = {
-                saving = true
-                scope.launch {
-                    // Navigation follows onboardingDone from the settings Flow; Home may leave composition (and
-                    // cancel this scope) once the write lands, so nothing after the write is relied upon.
-                    try {
-                        settingsRepo.update { it.copy(onboardingDone = false) }
-                        onRerunOnboarding()
-                    } finally {
-                        saving = false
-                    }
-                }
-            },
-            enabled = !saving,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.home_rerun_onboarding)) }
+
+        // 2. Setup problems only.
+        if (!activityOn) {
+            StatusCard(
+                label = stringResource(R.string.home_problem_activity_label),
+                value = stringResource(R.string.home_problem_activity_value),
+                ok = false,
+                onClick = openAppDetails,
+            )
+        }
+        if (!batteryOn) {
+            StatusCard(
+                label = stringResource(R.string.home_problem_battery_label),
+                value = stringResource(R.string.home_problem_battery_value),
+                ok = false,
+                onClick = openBattery,
+            )
+        }
+
+        // 3. Today + 4. streak, once the stored stats are read (no zeros flash at cold start).
+        if (statsLoaded) {
+            SectionHeader(stringResource(R.string.home_today_header))
+            val today = remember(days, nowMs) { statsRepo.today(nowMs) }
+            val tiles = mutableListOf(
+                TileSpec(formatDuration(today.watchMs), stringResource(R.string.stats_tile_watch_time)),
+                TileSpec(
+                    formatCount(today.sessions, locale),
+                    pluralStringResource(R.plurals.stats_tile_sessions, today.sessions),
+                ),
+                TileSpec(
+                    formatCount(today.resisted, locale),
+                    pluralStringResource(R.plurals.stats_tile_resisted, today.resisted),
+                    positive = true,
+                ),
+                TileSpec(
+                    formatCount(today.sirens, locale),
+                    pluralStringResource(R.plurals.stats_tile_sirens, today.sirens),
+                ),
+                TileSpec(
+                    formatCount(today.stepsWalked, locale),
+                    pluralStringResource(R.plurals.stats_tile_steps, today.stepsWalked),
+                ),
+            )
+            if (settings.dailyAllowanceMin > 0) {
+                tiles += TileSpec(
+                    formatDuration(freeTimeLeftMs(settings.dailyAllowanceMin, today.watchMs)),
+                    stringResource(R.string.home_tile_free_time_left),
+                )
+            }
+            if (emergencyLoaded) {
+                // Display count from the log entries (never the fail-closed usedToday()).
+                val used = EmergencyLog.countOnDay(emergencyEntries, nowMs, zone)
+                tiles += TileSpec(
+                    stringResource(R.string.home_fraction, used, AlertConfig().emergencyDailyLimit),
+                    stringResource(R.string.home_tile_emergency_today),
+                )
+            }
+            StatTileGrid(tiles)
+
+            firstEpochDay?.let { first ->
+                val streak = StatsMath.currentStreak(days, todayEpochDay, first, lastUncleanEpochDay)
+                StatTile(
+                    value = pluralStringResource(R.plurals.home_streak_value, streak, streak),
+                    label = stringResource(R.string.home_streak_label),
+                    positive = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        // 5. Navigation.
+        Column {
+            NavRow(label = stringResource(R.string.home_nav_stats), onClick = onOpenStats)
+            NavRow(label = stringResource(R.string.home_nav_settings), onClick = onOpenSettings)
+        }
     }
 }
 
-@Composable
-private fun StatusCard(label: String, value: String, ok: Boolean, onClick: (() -> Unit)?) {
-    val colors = if (ok) {
-        CardDefaults.cardColors()
-    } else {
-        CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        )
-    }
-    val base = Modifier.fillMaxWidth()
-    Card(modifier = if (onClick != null) base.clickable(onClick = onClick) else base, colors = colors) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
-            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        }
-    }
+@StringRes
+private fun WatchedApp.nameRes(): Int = when (this) {
+    WatchedApp.SHORTS -> R.string.home_app_shorts
+    WatchedApp.REELS -> R.string.home_app_reels
+    WatchedApp.TIKTOK -> R.string.home_app_tiktok
 }

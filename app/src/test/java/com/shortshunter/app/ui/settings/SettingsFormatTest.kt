@@ -1,0 +1,61 @@
+package com.shortshunter.app.ui.settings
+
+import com.shortshunter.app.settings.AppSettings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/** Pure Settings helpers: volume percent mapping and the localized emergency log (M17 §4). */
+class SettingsFormatTest {
+
+    @Test
+    fun volumePercentRange_followsAppSettingsRange() {
+        assertEquals(10..100, volumePercentRange())
+        assertEquals(10..100, volumePercentRange(AppSettings.VOLUME_RANGE))
+        assertEquals(0..50, volumePercentRange(0f..0.5f))
+    }
+
+    @Test
+    fun volumePercent_roundTrips() {
+        for (p in volumePercentRange() step 10) assertEquals(p, volumeToPercent(percentToVolume(p)))
+        assertEquals(70, volumeToPercent(0.7f)) // 0.7f * 100 = 69.99999 → rounded, not truncated
+        assertEquals(100, volumeToPercent(1.0f))
+    }
+
+    @Test
+    fun emergencyEntries_newestFirst_inLocaleShortStyle() {
+        val zone = ZoneId.of("Asia/Seoul")
+        val older = LocalDateTime.of(2026, 10, 20, 9, 5).atZone(zone).toInstant().toEpochMilli()
+        val newer = LocalDateTime.of(2026, 10, 21, 21, 30).atZone(zone).toInstant().toEpochMilli()
+        val expected = { locale: Locale, ms: Long ->
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale).withZone(zone)
+                .format(Instant.ofEpochMilli(ms))
+        }
+
+        val en = formatEmergencyEntries(listOf(older, newer), zone, Locale.US)
+        assertEquals(listOf(expected(Locale.US, newer), expected(Locale.US, older)), en)
+
+        val ko = formatEmergencyEntries(listOf(older, newer), zone, Locale.KOREA)
+        assertEquals(listOf(expected(Locale.KOREA, newer), expected(Locale.KOREA, older)), ko)
+        assertNotEquals(en, ko) // localized, not one fixed pattern
+    }
+
+    @Test
+    fun emergencyEntries_useTheGivenZone() {
+        val ms = LocalDateTime.of(2026, 10, 21, 23, 30).atZone(ZoneId.of("UTC")).toInstant().toEpochMilli()
+        val utc = formatEmergencyEntries(listOf(ms), ZoneId.of("UTC"), Locale.US).single()
+        val seoul = formatEmergencyEntries(listOf(ms), ZoneId.of("Asia/Seoul"), Locale.US).single()
+        assertNotEquals(utc, seoul) // 23:30 UTC = 08:30 next day in Seoul
+    }
+
+    @Test
+    fun emergencyEntries_empty() {
+        assertEquals(emptyList<String>(), formatEmergencyEntries(emptyList(), ZoneId.of("UTC"), Locale.US))
+    }
+}

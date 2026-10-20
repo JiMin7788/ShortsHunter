@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hero: protection status -->
+    <string name="home_hero_protected_title">보호 중</string>
+    <string name="home_hero_protected_body">%1$s 감지 중이에요</string>
+    <string name="home_hero_off_title">보호 꺼짐</string>
+    <string name="home_hero_off_body">접근성 서비스가 꺼져 있어 아무것도 감지하지 않아요. 눌러서 접근성 설정 열기</string>
+    <string name="home_hero_no_targets_title">감지할 앱 없음</string>
+    <string name="home_hero_no_targets_body">모든 앱이 꺼져 있어요. 눌러서 설정에서 앱을 고르세요.</string>
+    <string name="home_hero_warning_title">경고 중</string>
+    <string name="home_hero_warning_body">지금 숏폼에서 나가면 사이렌이 울리지 않아요.</string>
+    <string name="home_hero_allowed_title">자유 시간 사용 중</string>
+    <string name="home_hero_allowed_body">오늘의 자유 시간을 쓰고 있어요. 다 쓰면 경고가 시작돼요.</string>
+    <string name="home_hero_siren_title">사이렌 울리는 중</string>
+    <plurals name="home_hero_siren_body">
+        <item quantity="other">%1$d걸음 남았어요</item>
+    </plurals>
+    <string name="home_app_shorts">쇼츠</string>
+    <string name="home_app_reels">릴스</string>
+    <string name="home_app_tiktok">TikTok</string>
+
+    <!-- Setup problems -->
+    <string name="home_problem_activity_label">신체 활동 권한</string>
+    <string name="home_problem_activity_value">허용 안 됨 — 걸음을 셀 수 없어 사이렌이 울리지 않아요. 눌러서 허용하기</string>
+    <string name="home_problem_battery_label">배터리 최적화</string>
+    <string name="home_problem_battery_value">예외 아님 — 백그라운드에서 감지가 멈출 수 있어요. 눌러서 변경하기</string>
+
+    <!-- Today -->
+    <string name="home_today_header">오늘</string>
+    <string name="home_tile_free_time_left">남은 자유 시간</string>
+    <string name="home_tile_emergency_today">사용한 긴급 해제</string>
+    <plurals name="home_streak_value">
+        <item quantity="other">🔥 %1$d일 연속 기록</item>
+    </plurals>
+    <string name="home_streak_label">사이렌·긴급 해제 없이 보낸 연속 일수</string>
+
+    <!-- Navigation -->
+    <string name="home_nav_stats">통계</string>
+    <string name="home_nav_settings">설정</string>
+</resources>

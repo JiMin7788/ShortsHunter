@@ -1,6 +1,7 @@
 package com.shortshunter.app.ui
 
 import android.Manifest
+import android.app.LocaleManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -9,8 +10,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.annotation.RequiresApi
+import java.util.Locale
 
-/** Permission / system-setting status checks and settings intents used by onboarding and home (android tier). */
+/** Permission / system-setting status checks and settings intents used by onboarding, home and settings. */
 object Permissions {
     /** Fully-qualified class of the detection accessibility service (M07). */
     const val SERVICE_CLASS = "com.shortshunter.app.detect.ShortsHunterService"
@@ -66,6 +69,24 @@ object Permissions {
     /** This app's system "App info" screen (used when a runtime permission was permanently denied). */
     fun appDetailsSettingsIntent(packageName: String): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+
+    /**
+     * System per-app language screen (Android 13+) for [packageName], opened with a `package:` Uri. The Settings row
+     * that uses it is shown on API 33+ only (05 §1).
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun appLocaleSettingsIntent(packageName: String): Intent =
+        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", packageName, null))
+
+    /**
+     * The app language picked in the system per-app language screen (Android 13+), or null when the app follows the
+     * system language.
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun appLocale(context: Context): Locale? {
+        val locales = context.getSystemService(LocaleManager::class.java)?.applicationLocales ?: return null
+        return if (locales.isEmpty) null else locales[0]
+    }
 
     /**
      * Starts [intent]; if no activity handles it, falls back to the main system settings screen.

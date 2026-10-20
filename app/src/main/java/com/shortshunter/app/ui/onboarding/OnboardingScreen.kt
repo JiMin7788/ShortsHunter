@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import com.shortshunter.app.BuildConfig
 import com.shortshunter.app.R
 import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.Permissions
+import com.shortshunter.app.ui.components.StatusCard
 import kotlinx.coroutines.launch
 
 private const val STEP_INTRO = 0
@@ -46,10 +48,10 @@ private const val STEP_DONE = 4
 private const val STEP_COUNT = 5
 
 /**
- * Five-step onboarding, one step visible at a time (다음/이전). Step 2 is the Play-policy prominent disclosure for
- * the accessibility service; "다음" there is enabled only once the service is on. The last step persists
+ * Five-step onboarding, one step visible at a time (Next / Back). Step 2 is the Play-policy prominent disclosure for
+ * the accessibility service; "Next" there is enabled only once the service is on. The last step persists
  * `onboardingDone = true` and then calls [onDone]. [resumeTick] changes on every activity resume and triggers a
- * re-read of permission status.
+ * re-read of permission status. Styled with the theme and `StatusCard` (04 §3, §5).
  */
 @Composable
 fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
@@ -77,10 +79,17 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            stringResource(R.string.onb_step_progress, step + 1, STEP_COUNT),
-            style = MaterialTheme.typography.labelLarge,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.onb_step_progress, step + 1, STEP_COUNT),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LinearProgressIndicator(
+                progress = { (step + 1) / STEP_COUNT.toFloat() },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -104,11 +113,10 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                         onClick = { Permissions.open(context, Permissions.accessibilitySettingsIntent()) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.onb_a11y_consent_button)) }
-                    Status(
-                        stringResource(
-                            R.string.onb_a11y_status,
-                            stringResource(if (a11yOn) R.string.onb_status_on else R.string.onb_status_off),
-                        )
+                    StatusCard(
+                        label = stringResource(R.string.onb_a11y_status),
+                        value = stringResource(if (a11yOn) R.string.onb_status_on else R.string.onb_status_off),
+                        ok = a11yOn,
                     )
                     if (!a11yOn) Body(stringResource(R.string.onb_a11y_need_enable))
                 }
@@ -133,14 +141,12 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                                 ) { Text(stringResource(R.string.onb_activity_open_app_settings)) }
                             }
                         }
-                        Status(
-                            stringResource(
-                                R.string.onb_activity_status,
-                                stringResource(
-                                    if (activityGranted) R.string.onb_activity_granted
-                                    else R.string.onb_activity_denied
-                                ),
-                            )
+                        StatusCard(
+                            label = stringResource(R.string.onb_activity_status),
+                            value = stringResource(
+                                if (activityGranted) R.string.onb_activity_granted else R.string.onb_activity_denied
+                            ),
+                            ok = activityGranted,
                         )
                         if (!activityGranted) Warning(stringResource(R.string.onb_activity_skip_warning))
                     } else {
@@ -156,13 +162,12 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(stringResource(R.string.onb_battery_button)) }
                     }
-                    Status(
-                        stringResource(
-                            R.string.onb_battery_status,
-                            stringResource(
-                                if (batteryExempt) R.string.onb_battery_exempt else R.string.onb_battery_not_exempt
-                            ),
-                        )
+                    StatusCard(
+                        label = stringResource(R.string.onb_battery_status),
+                        value = stringResource(
+                            if (batteryExempt) R.string.onb_battery_exempt else R.string.onb_battery_not_exempt
+                        ),
+                        ok = batteryExempt,
                     )
                     if (!batteryExempt) Body(stringResource(R.string.onb_battery_skip_note))
                 }
@@ -211,9 +216,10 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
     }
 }
 
+/** 04 §3 screen title: `headlineMedium` Bold. */
 @Composable
 private fun Title(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -221,11 +227,7 @@ private fun Body(text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge)
 }
 
-@Composable
-private fun Status(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-}
-
+/** Consequence of skipping a permission: `bodyMedium` in `error` (text on the background surface). */
 @Composable
 private fun Warning(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)

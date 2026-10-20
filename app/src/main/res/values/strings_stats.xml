@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stats screen (M17) -->
+    <string name="stats_title">Stats</string>
+    <string name="stats_week_header">Last 7 days</string>
+    <string name="stats_chart_title">Watch time per day</string>
+    <!-- TalkBack description of the chart. %1$s = localized list of stats_chart_day items, oldest day first. -->
+    <string name="stats_chart_description">Watch time, last 7 days: %1$s</string>
+    <!-- One day in the chart description. %1$s = weekday name, %2$s = watch time (e.g. "45 minutes"). -->
+    <string name="stats_chart_day">%1$s: %2$s</string>
+    <string name="stats_empty">No stats yet. Once ShortsHunter detects short-form videos, your watch time and wins show up here.</string>
+
+    <!-- Tile labels (Home "Today" and Stats totals). The number is shown above the label; quantity = that number. -->
+    <string name="stats_tile_watch_time">Watch time</string>
+    <plurals name="stats_tile_sessions">
+        <item quantity="one">Shorts session</item>
+        <item quantity="other">Shorts sessions</item>
+    </plurals>
+    <plurals name="stats_tile_resisted">
+        <item quantity="one">Time resisted</item>
+        <item quantity="other">Times resisted</item>
+    </plurals>
+    <plurals name="stats_tile_sirens">
+        <item quantity="one">Siren</item>
+        <item quantity="other">Sirens</item>
+    </plurals>
+    <plurals name="stats_tile_steps">
+        <item quantity="one">Step walked</item>
+        <item quantity="other">Steps walked</item>
+    </plurals>
+    <plurals name="stats_tile_emergency">
+        <item quantity="one">Emergency unlock</item>
+        <item quantity="other">Emergency unlocks</item>
+    </plurals>
+
+    <!-- Streak (D10) -->
+    <string name="stats_streak_header">Streak</string>
+    <string name="stats_streak_current">Current streak</string>
+    <string name="stats_streak_best">Best streak</string>
+    <plurals name="stats_streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="stats_streak_caption">A day counts toward your streak when it has no siren and no emergency unlock.</string>
+</resources>

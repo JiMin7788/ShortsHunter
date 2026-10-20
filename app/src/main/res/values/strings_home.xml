@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home (M17). Tile labels shared with Stats are in strings_stats.xml. -->
+
+    <!-- Hero: protection status (live alert state while the service runs) -->
+    <string name="home_hero_protected_title">Protected</string>
+    <!-- %1$s = localized list of the watched apps, e.g. "Shorts, Reels, and TikTok" -->
+    <string name="home_hero_protected_body">Watching %1$s</string>
+    <string name="home_hero_off_title">Protection is off</string>
+    <string name="home_hero_off_body">The accessibility service is off, so nothing is detected. Tap to open accessibility settings.</string>
+    <string name="home_hero_no_targets_title">Nothing to watch</string>
+    <string name="home_hero_no_targets_body">All apps are switched off. Tap to choose apps in Settings.</string>
+    <string name="home_hero_warning_title">Warning on</string>
+    <string name="home_hero_warning_body">Leave the short-form video now and the siren won\'t start.</string>
+    <string name="home_hero_allowed_title">Free time on</string>
+    <string name="home_hero_allowed_body">You\'re using today\'s free time. When it runs out, the warning starts.</string>
+    <string name="home_hero_siren_title">Siren on</string>
+    <plurals name="home_hero_siren_body">
+        <item quantity="one">%1$d step left</item>
+        <item quantity="other">%1$d steps left</item>
+    </plurals>
+    <string name="home_app_shorts">Shorts</string>
+    <string name="home_app_reels">Reels</string>
+    <string name="home_app_tiktok">TikTok</string>
+
+    <!-- Setup problems (shown only when something is missing) -->
+    <string name="home_problem_activity_label">Physical activity permission</string>
+    <string name="home_problem_activity_value">Not allowed — steps can\'t be counted, so no siren can start. Tap to allow.</string>
+    <string name="home_problem_battery_label">Battery optimization</string>
+    <string name="home_problem_battery_value">Not exempt — your phone may stop detection in the background. Tap to change.</string>
+
+    <!-- Today -->
+    <string name="home_today_header">Today</string>
+    <string name="home_tile_free_time_left">Free time left</string>
+    <string name="home_tile_emergency_today">Emergency unlocks used</string>
+    <string name="home_fraction" translatable="false">%1$d / %2$d</string>
+    <plurals name="home_streak_value">
+        <item quantity="one">🔥 %1$d-day streak</item>
+        <item quantity="other">🔥 %1$d-day streak</item>
+    </plurals>
+    <string name="home_streak_label">Days in a row without a siren or emergency unlock</string>
+
+    <!-- Navigation -->
+    <string name="home_nav_stats">Stats</string>
+    <string name="home_nav_settings">Settings</string>
+</resources>
