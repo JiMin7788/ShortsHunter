@@ -37,6 +37,8 @@ Detection order in `detect()` (Idle + ShortsVisible, D3 re-detect, and after All
   - `ShortsGone` → Idle, effects `stop(Allowed)` = `[CancelAllowanceEnd, HideOverlay]`.
   - `AllowanceElapsed` → run `detect()` from Idle with `allowanceLeftMs` forced to 0 (sleep window may now apply;
     strict cannot because strict skips free time). Effects = whatever `detect()` returns (vibrate + warning, etc.).
+    FIX1 L-A4: if `env.allowanceLeftMs >= 1 000` (a new local day began) detection runs with that new free time
+    (re-enters Allowed, or SleepAlert inside the sleep window).
   - `ShortsVisible`, `Step`, `EmergencyUnlock`, `StepsUnavailable`, `WarningElapsed` → no-op.
   - Global rows (ScreenOff, CallStarted, in-call) already use `stop(state)` → must include the Allowed teardown.
 - `AllowanceElapsed` in any other state → no-op (stale timer).

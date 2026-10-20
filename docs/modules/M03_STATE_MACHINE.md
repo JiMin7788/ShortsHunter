@@ -76,3 +76,7 @@ EmergencyUnlock outside Siren = no-op (no record).
 - AC11 `warningDelayMs=0` → straight to siren with Vibrate.
 - AC12 Overlay models carry correct `stepsRemaining` / `emergencyLeft` / `seconds` (e.g. 2500 ms → 3).
 - AC13 Stale WarningElapsed in Idle/Siren is a no-op.
+
+## v1 note (FIX1 L-A1, 2026-10-21)
+ScreenOff now also clears `rearmRequired` (strict window unchanged), restoring the invariant `rearmRequired ⇒
+shortsVisible`; see `docs/modules/FIX1_FINAL_V1.md`.
