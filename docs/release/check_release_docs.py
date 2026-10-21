@@ -25,6 +25,7 @@ B = chr(92)
 
 def unescape(s):
     """Android string escapes -> displayed text."""
+    s = re.sub(re.escape(B) + 'u([0-9A-Fa-f]{4})', lambda m: chr(int(m.group(1), 16)), s)
     return s.replace(B + 'n', '\n').replace(B + "'", "'").replace(B + '"', '"')
 
 
@@ -112,7 +113,7 @@ def ios_text(loc):
 def check_glossary():
     bad = 0
     for loc, d in CJK[1:]:
-        s, ios = '\n'.join(load(d).values()), ios_text(loc)
+        s, ios = '\n'.join(load(d).values()).replace('\u2060', ''), ios_text(loc)  # word joiners are invisible
         policy = os.path.join(DOCS, f'privacy_policy_{loc}.md')
         doc = open(policy, encoding='utf-8').read() if os.path.exists(policy) else ''
         print(f'glossary {loc} (count in Android strings | iOS catalogs | privacy_policy_{loc}.md)')
