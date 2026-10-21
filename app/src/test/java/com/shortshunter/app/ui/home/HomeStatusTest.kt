@@ -3,8 +3,6 @@ package com.shortshunter.app.ui.home
 import com.shortshunter.app.alert.AlertState
 import com.shortshunter.app.settings.AppSettings
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Pure Home logic: hero state, watched apps, free time left (M17 §2). */
@@ -108,14 +106,18 @@ class HomeStatusTest {
         assertEquals(120 * 60_000L, freeTimeLeftMs(120, -1_000L))
     }
 
-    // ---- stepSensorMissing (L-B1) ----
+    // ---- stepProblem (L-B1, FINAL_V1 A2 #2) ----
 
     @Test
-    fun stepSensorMissing_onlyWhenPermittedButNoDetector() {
-        assertTrue(stepSensorMissing(activityAllowed = true, hasStepDetector = false))
-        assertFalse(stepSensorMissing(activityAllowed = true, hasStepDetector = true))
-        // Permission missing: the permission card is shown instead.
-        assertFalse(stepSensorMissing(activityAllowed = false, hasStepDetector = false))
-        assertFalse(stepSensorMissing(activityAllowed = false, hasStepDetector = true))
+    fun stepProblem_noDetector_isSensorCardOnly_whateverThePermission() {
+        assertEquals(StepProblem.SENSOR, stepProblem(activityAllowed = true, hasStepDetector = false))
+        // Denied + no detector: granting cannot help, so the permission card is hidden.
+        assertEquals(StepProblem.SENSOR, stepProblem(activityAllowed = false, hasStepDetector = false))
+    }
+
+    @Test
+    fun stepProblem_withDetector_permissionCardOnlyWhenDenied() {
+        assertEquals(StepProblem.PERMISSION, stepProblem(activityAllowed = false, hasStepDetector = true))
+        assertEquals(StepProblem.NONE, stepProblem(activityAllowed = true, hasStepDetector = true))
     }
 }
