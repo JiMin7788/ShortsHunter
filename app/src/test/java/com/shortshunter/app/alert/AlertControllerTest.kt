@@ -28,6 +28,8 @@ class AlertControllerTest {
         var playing = false
         override fun start(volume: Float) { playing = true; log += "siren.start($volume)" }
         override fun stop() { playing = false; log += "siren.stop" }
+        override fun progress(stepsRemaining: Int, totalSteps: Int) { log += "siren.progress($stepsRemaining/$totalSteps)" }
+        override fun playUnlock(volume: Float) { log += "siren.unlock($volume)" }
     }
 
     private inner class FakeOverlay : OverlayPort {
@@ -175,7 +177,7 @@ class AlertControllerTest {
         assertEquals(OverlayModel.Siren(1, 3), overlay.shown)
         log.clear()
         onStep()
-        assertEquals(listOf("siren.stop", "steps.stop", "vibrate.cancel", "overlay.hide"), log)
+        assertEquals(listOf("siren.stop", "steps.stop", "vibrate.cancel", "overlay.hide", "siren.unlock(0.5)"), log)
         assertEquals(AlertState.Idle, c.snapshot.state)
         assertFalse(siren.playing)
     }
@@ -963,5 +965,74 @@ class AlertControllerTest {
         env.now = midnight + 60 * 60_000L // the new day's free time is used up too -> normal warning
         timer.fire()
         assertEquals(AlertState.Warning(midnight + 60 * 60_000L + 3_000L), ctl.snapshot.state)
+    }
+
+    // ---- M19 FS1: sound v1 (D15) ----
+
+    @Test
+    fun fs1_eachStepReportsProgressAfterTheCard_lastStepPlaysUnlockAfterTheStop() {
+        toSiren()
+        c.dispatch(AlertEvent.ShortsGone) // D1: no re-detect after the unlock
+        val onStep = steps.onStep!!
+        log.clear()
+        onStep()
+        assertEquals(listOf("overlay.show(${OverlayModel.Siren(2, 3)})", "siren.progress(2/3)"), log)
+        log.clear()
+        onStep()
+        assertEquals(listOf("overlay.show(${OverlayModel.Siren(1, 3)})", "siren.progress(1/3)"), log)
+        log.clear()
+        onStep()
+        assertEquals(listOf("siren.stop", "steps.stop", "vibrate.cancel", "overlay.hide", "siren.unlock(0.5)"), log)
+    }
+
+    @Test
+    fun fs1_d3RedetectRunsAfterTheUnlockSound() {
+        toSiren()
+        val onStep = steps.onStep!!
+        repeat(2) { onStep() }
+        log.clear()
+        onStep()
+        assertEquals(
+            listOf(
+                "siren.stop", "steps.stop", "vibrate.cancel", "overlay.hide", "siren.unlock(0.5)",
+                "vibrate(3)", "overlay.show(${OverlayModel.Warning(3)})", "timer.schedule(3000)",
+            ),
+            log,
+        )
+    }
+
+    @Test
+    fun fs1_strictRedetectStartsTheNewSirenAfterTheUnlockSound() {
+        // A new siren cuts the fanfare: siren.start must come after siren.unlock.
+        c.seedStrictWindow(env.now)
+        c.dispatch(AlertEvent.ShortsVisible) // strict: straight to siren
+        assertEquals(AlertState.Siren(3), c.snapshot.state)
+        val onStep = steps.onStep!!
+        repeat(2) { onStep() }
+        log.clear()
+        onStep()
+        assertEquals(AlertState.Siren(3), c.snapshot.state)
+        assertTrue(log.indexOf("siren.unlock(0.5)") in 0 until log.indexOf("siren.start(0.5)"))
+    }
+
+    @Test
+    fun fs1_emergencyScreenOffCallAndStepsUnavailableNeverPlayTheUnlockSound() {
+        val exits = listOf<() -> Unit>(
+            { overlay.onTap!!() },
+            { c.dispatch(AlertEvent.ScreenOff) },
+            { c.dispatch(AlertEvent.CallStarted) },
+            { env.call = true; steps.onStep!!() }, // the last step walked during a call
+            { c.dispatch(AlertEvent.StepsUnavailable) },
+        )
+        for ((i, exit) in exits.withIndex()) {
+            setUp()
+            toSiren()
+            repeat(2) { steps.onStep!!() }
+            log.clear()
+            exit()
+            assertEquals("exit $i", AlertState.Idle, c.snapshot.state)
+            assertTrue("exit $i: $log", log.contains("siren.stop"))
+            assertFalse("exit $i: $log", log.any { it.startsWith("siren.unlock") || it.startsWith("siren.progress") })
+        }
     }
 }

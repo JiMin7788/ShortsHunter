@@ -21,6 +21,8 @@ class AlertPreviewTest {
         var playing = false
         override fun start(volume: Float) { calls += "start($volume)"; playing = true }
         override fun stop() { calls += "stop"; playing = false } // SirenPlayer.stop restores the alarm volume (D6)
+        override fun progress(stepsRemaining: Int, totalSteps: Int) { calls += "progress" }
+        override fun playUnlock(volume: Float) { calls += "unlock" }
     }
 
     private class FakeVibration : VibrationPort {
@@ -173,5 +175,14 @@ class AlertPreviewTest {
         assertTrue(isCallAudioMode(42)) // unknown OEM / future mode
         assertFalse(isCallAudioMode(-1)) // MODE_CURRENT
         assertFalse(isCallAudioMode(-2)) // MODE_INVALID
+    }
+
+    @Test
+    fun fs1_previewNeverChangesSpeedOrPlaysTheUnlockSound() {
+        preview.play(0.6f, 1)
+        preview.play(0.6f, 1)
+        timer.fire()
+        preview.stop()
+        assertEquals(listOf("start(0.6)", "stop", "start(0.6)", "stop"), siren.calls)
     }
 }

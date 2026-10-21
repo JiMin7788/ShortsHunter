@@ -4,7 +4,7 @@ import kotlin.math.ceil
 
 /**
  * Pure reducer for the alert flow (M03, v2 M14). Implements the core flow plus exceptions E1-E6 and decisions
- * D1/D3/D8 (daily free time, [AlertState.Allowed]) from `00_PROJECT_OVERVIEW.md`.
+ * D1/D3/D8 (daily free time, [AlertState.Allowed]) and the D15 sound effects from `00_PROJECT_OVERVIEW.md`.
  *
  * Pure: no clocks, no randomness, no I/O. Never throws. All time comes from [AlertEnv.nowMs].
  */
@@ -100,11 +100,17 @@ object AlertStateMachine {
             if (rem > 0) {
                 Transition(
                     s.copy(state = AlertState.Siren(rem)),
-                    listOf(AlertEffect.ShowOverlay(sirenOverlay(rem, env.emergencyUsedToday, cfg))),
+                    listOf(
+                        AlertEffect.ShowOverlay(sirenOverlay(rem, env.emergencyUsedToday, cfg)),
+                        // D15: walking progress; total never below rem (unlockSteps may shrink mid-siren).
+                        AlertEffect.UpdateSiren(rem, maxOf(cfg.unlockSteps, rem)),
+                    ),
                 )
             } else {
                 val idle = s.copy(state = AlertState.Idle)
-                val stopEffects = stop(state)
+                // D15: the unlock sound only on a walked unlock, after the siren is stopped and before the D3 re-detect
+                // (a siren the re-detect starts cuts it).
+                val stopEffects = stop(state) + AlertEffect.PlayUnlockSound(cfg.sirenVolume)
                 if (s.shortsVisible) {
                     // D3: walking clears the siren, not the right to watch -> re-detect immediately.
                     val again = detect(idle, env, cfg)
