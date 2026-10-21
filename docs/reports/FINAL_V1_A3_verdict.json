@@ -1,0 +1,64 @@
+{
+ "module": "FINAL_V1_A",
+ "attempt": 3,
+ "verdict": "PASS",
+ "hard_rule_violations": [],
+ "criteria": {
+  "attempt2_issue1": "fixed: SettingsScreen.kt:300-306 + 318-323. listenModeChanges returns RunOnce { removeOnModeChangedListener(listener) } (SettingsFormat.kt:321-330), and onStopOrDispose calls unregister?.run(). lifecycle-runtime-compose 2.8.3 runs the stop block on ON_STOP and again on dispose on the same result object, so the second call is a no-op. Each ON_START re-runs the effect, which creates a new listener with its own RunOnce, so live call detection comes back after a restart. Test: SettingsFormatTest.runOnce_runsTheActionOnlyOnce. FZ1 checked the other M17 cleanup sites (PreviewButton DisposableEffect / ON_STOP -> idempotent AlertPreview.stop). CallStateMonitor and AlertPreview still guard their own removal. Rotation, dark mode, language and don't-keep-activities checks are runtime row CLAUDE_CODE_TODO:72.",
+  "attempt2_issue2": "fixed: HomeStatus.stepProblem(activityAllowed, hasStepDetector) returns SENSOR whenever there is no detector, PERMISSION when there is one but the permission is denied, NONE otherwise. HomeScreen.kt:140 shows exactly one card. Onboarding step 3 without a detector shows only the sensor line and 'Next' (OnboardingScreen.kt:133-140, 220). This now matches the overlay hint (stepsHintBody(hasStepDetector)). Tests: HomeStatusTest.stepProblem_* x2. Residual, runtime-only: FZ1 assumes getDefaultSensor(TYPE_STEP_DETECTOR) still lists the sensor when ACTIVITY_RECOGNITION is denied on API 29+. AOSP SensorService::getSensorList no longer filters by permission, but this has not been checked on a device, so a phone with a sensor and the permission denied must still show the permission card and grant flow. That case is covered by TODO row 73.",
+  "attempt2_issue3": "fixed (Lead decision a): RearmPersistence (pure) + PrefsRearmStore (rearm_guard, commit) + AlertController.seedRearm + VisibilityTracker.onFirstClassification. Save and clear happen in onTransition, on main, before effects. That is before RecordEmergency, so a death between the two still re-arms. seedRearm only runs from Idle with nothing visible, within [rearmAt, rearmAt + strictWindowMs), and right before the ShortsVisible of the first post-connect classification. emit() cannot refuse that ShortsVisible after the seed: classify already returned early if the screen was off, and !lastVisible is checked. So rearmRequired => shortsVisible holds once it is reduced. Teardown nulls rearm before shutdown(), so the fake ScreenOff keeps the value. A real ScreenOff, a ShortsGone (including in-call) and a stale or out-of-window value all clear it. Tests: VisibilityTrackerTest.fz5_* x7 with the real controller and stats. They cover the strict seed before and after the classification, E6, the stale value, a first result without Shorts, a real screen off and the seedRearm guards. New edge: issue 1.",
+  "attempt2_issue4": "fixed (mostly): 01 §6 rewritten around VisibilityTracker + GoneFilter.onWindows with A3/A6/L-R4/A11/A2. §3 ownership now lists VisibilityTracker and AlarmVolumeGuard. M03:38 was corrected. M14:40 has the L-A4 note. 00 E6/D3 now say 'or a screen off', and D14 was added. Leftovers: the §1 diagram still has no VisibilityTracker, and FZ5 is not mentioned in §6 or the M16 note (issue 2).",
+  "fz1_settings_runonce_lifecycle": "pass: see attempt2_issue1. Not thread-safe by design (main only: the mainExecutor listener and the composition). Below API 31 no listener is registered, so there is nothing to remove.",
+  "fz1_home_onboarding_sensor": "pass: see attempt2_issue2. Below Q without a detector, the sensor line replaces 'not needed'. The 'Next' label logic is consistent.",
+  "fz3_brandpalette_alert_warning": "pass: ALERT_WARNING = #B35C00 (04 §2:47 matches). OverlayPresenter only reads BrandPalette and draws title, body, countdown and button stroke in opaque ON_ALERT white. BrandPaletteTest.whiteBodyText_isAtLeast4_5to1_onEveryAlertCard computes WCAG 2 contrast for all 6 cards (warning about 4.72). The progress track is translucent by design (non-text).",
+  "fz5_prefs_timing_main": "pass: commit() on main only when rearmRequired flips (emergency / E6 / the following leave or screen off), same pattern as alarm_guard. Lint is clean (no ApplySharedPref).",
+  "fz5_clear_paths": "pass with minor: cleared on ShortsGone, ScreenOff (L-A1), a first classification without Shorts (also Keep, as decided), seed refused (outside the window or clock moved back). Gap: a real screen off before the first post-connect classification (issue 1).",
+  "fz5_first_classification_only": "pass: the firstClassification flag is set only by a classify that passed the settings and screen-on gates. The RECHECK immediate path cannot be first (L2: lastVisible is false at connect).",
+  "fz5_seedStrictWindow_interaction": "pass: the window check uses the persisted rearmAt, not strictUntilMs, so the result does not depend on whether the emergency log loads before or after the classification (tests strictSeedFirst / strictSeedAfterTheClassification). After leaving Shorts, the strict window gives a siren straight away.",
+  "fz5_e6_30min_expiry": "pass (documented): an E6 value older than one strict window is dropped. The same Short then gets the warning and hint again, which is harmless (FZ5 report assumption, test e6RearmSurvivesAReconnect).",
+  "fz5_process_death_reconnect_twice": "pass: seeding does not trigger onTransition, so the original rearmAt stays stored. A second reconnect inside the window re-seeds, and after it the value is dropped. A reconnect without unbind tears down first (rearm nulled), then wires a new RearmPersistence. The old controller gets no further events because its timers, monitors and scope are cancelled.",
+  "fz5_backup_P1_P2": "pass: app-private prefs with allowBackup=false, fullBackupContent=false, and data_extraction_rules excluding sharedpref (and every other domain) from cloud backup and device transfer. Only one epoch-ms long is stored: no package names, no screen content.",
+  "alert_pipeline_invariants": "pass: rearmRequired is set only by EmergencyUnlock/StepsUnavailable (= s.shortsVisible), by E6 enterSiren (reachable only while visible), and by seedRearm (always followed straight away by ShortsVisible). It is cleared by ScreenOff and ShortsGone (including in-call). ShortsVisible/ShortsGone are deduplicated in VisibilityTracker.emit (lastVisible); ScreenOff and teardown reset both lastVisible and the snapshot. There is a single TimerPort slot, and the scheduling paths did not change in FIX3. The controller FIFO queue and onTransition-before-effects are unchanged.",
+  "P1": "pass: no INTERNET permission and no network or analytics code (grep app/src/main). Merged release manifest permissions: VIBRATE, ACTIVITY_RECOGNITION, DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. Initializers: ProcessLifecycle + ProfileInstaller only. Backup excluded.",
+  "P2": "pass: FIX3 adds only one timestamp. The classifier and window path are unchanged since attempt 2. The debug dump is still gated by BuildConfig.DEBUG && opt-in, and whole-app targets are never dumped.",
+  "P3": "pass: no performAction / dispatchGesture / performGlobalAction in app/src (only the KDoc that says so).",
+  "P4": "pass: CallStarted/in-call/ScreenOff still reduce to Idle + stop from every state. seedRearm only keeps Idle and starts nothing. A screen off still clears the live re-arm.",
+  "test_quality": "pass: 407 JVM tests (+10 since attempt 2), no @Ignore. The FZ5 scenarios drive the real VisibilityTracker + AlertController + StatsTracker across two 'connections' that share the emergency log and the store. Not tested: the service wiring (rearm = null before shutdown) is android tier only, covered by code review and runtime row TODO:74. No test for a screen off before the first post-connect classification (issue 1).",
+  "build_lint": "pass: see verify"
+ },
+ "verify": {
+  "command": "bash tools/verify/local_verify.sh testDebugUnitTest assembleDebug assembleRelease lintDebug lintRelease (C:\\dev\\ShortsHunter-wt\\verify @ 6957ddb, Git Bash, JDK 21.0.12)",
+  "result": "BUILD SUCCESSFUL in 7s",
+  "clean_rebuild": "same tasks with 'clean' first: BUILD SUCCESSFUL in 44s",
+  "unit_tests": "407/407 passed, 0 failures, 0 errors, 0 skipped",
+  "lint": "debug + release: 0 errors, 7 warnings (AGP/Gradle/dependency version notices)",
+  "kotlin_warnings": 0,
+  "apks": "app-debug.apk, app-release-unsigned.apk (7.3 MB)",
+  "merged_release_manifest_permissions": [
+   "android.permission.VIBRATE",
+   "android.permission.ACTIVITY_RECOGNITION",
+   "com.shortshunter.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "contracts": "AlertContracts.kt, UiNode.kt, TargetApps.kt match docs/reports/contract_hashes.txt",
+  "design_audit": "clean",
+  "l10n": "162 translatable keys, ko/ja/zh-Hans/zh-Hant: 0 errors, 0 warnings (--strict-identical)",
+  "reports_read": "FIX3_FINAL_V1_2.md, FZ1_report.md, FZ3_report.md, FZ5_report.md, FINAL_V1_A2_verdict.json; source diff 9d18d49..6957ddb (app/src, docs)",
+  "unverified_runtime": "FZ1 lifecycle rows (TODO:72), the sensor listing with the permission denied on API 29+ (TODO:73), the FZ5 reconnect on a device (TODO:74), and the earlier FIX1/FIX2 device rows"
+ },
+ "issues": [
+  {
+   "severity": "minor",
+   "file": "app/src/main/java/com/shortshunter/app/detect/VisibilityTracker.kt",
+   "line": 111,
+   "problem": "FZ5 vs L-A1 seam. The persisted re-arm is cleared only through controller transitions or the first post-connect classification. A real screen off before that classification does not clear it, and neither does a connect with the screen already off. In both cases the fresh controller has rearmRequired=false, so ScreenOff changes nothing and RearmPersistence.onTransition never clears the value. onSettings also skips the L-R4 classification while the screen is off. Repro: emergency unlock while staying on a Short (value saved) -> the process dies with the screen on (crash/LMK) -> power off before the system rebinds the service -> onServiceConnected with isInteractive=false -> power on within 30 min with YouTube Shorts still in front -> the first classification sees Shorts -> seedRearm -> Idle, no alert for this whole session. Same result if the screen goes off in the short window between connect and the first settings emission plus the 300 ms throttle. Expected (D3/E6 '...or a screen off', L-A1, and FX1 row TODO:64): strict siren at once. Narrow: it needs a death plus a screen off before the rebind. Silent failure only, no P-rule impact.",
+   "fix": "Drop the persisted value on a real screen off seen before the first classification. In VisibilityTracker.onScreenOff, if firstClassification is still true, set it to false and call onFirstClassification(false), which clears the value. Do the same in init when the tracker is constructed with screenOn=false, or let RearmPersistence expose onScreenOff() wired from ScreenStateMonitor. Add a VisibilityTrackerTest: emergency -> death -> new Rig(screenOn=false or onScreenOff before the throttle fires) -> screen on -> Shorts -> strict siren, store cleared."
+  },
+  {
+   "severity": "minor",
+   "file": "docs/01_SYSTEM_ARCHITECTURE.md",
+   "line": 22,
+   "problem": "Doc leftovers. The §1 v1 diagram still goes from service events straight to GoneFilter and has no VisibilityTracker. §6 step 7 and the M16 FIX1/FIX2 note do not mention FZ5: the persisted re-arm (rearm_guard prefs, applied only to the first post-connect classification within one strict window, kept by teardown). A future change to the teardown order or the L-R4 classification, written from these docs, could silently break it.",
+   "fix": "Lead: add VisibilityTracker between service events and GoneFilter in the §1 diagram. Append to §6 step 7: 'the re-arm is persisted (FZ5, RearmPersistence) and re-applied only to the first post-connect classification inside one strict window; teardown must not clear it'. Add one line to the M16 note."
+  }
+ ]
+}

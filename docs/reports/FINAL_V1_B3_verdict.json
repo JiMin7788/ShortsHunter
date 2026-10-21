@@ -1,0 +1,80 @@
+{
+  "module": "FINAL_V1_B",
+  "attempt": 3,
+  "verdict": "PASS",
+  "scope": "design <-> function (G2) + parity (G1), Android + iOS, tree C:/dev/ShortsHunter-wt/verify @ 6957ddb (FIX3 FZ1..FZ5 merged). Static review: no device run of the FIX3 build was available (runtime2 screenshots are from before FIX3).",
+  "hard_rule_violations": [],
+  "criteria": {
+    "attempt2_issue1": {
+      "status": "fixed",
+      "evidence": "SettingsScreen.kt:300-305 + 318-323: listenModeChanges now returns a RunOnce (SettingsFormat.kt:124-133), and onStopOrDispose calls unregister?.run(). lifecycle-runtime-compose 2.8.3 runs the stored effect result on ON_STOP and again on dispose. The second call is now a no-op, and each ON_START gets a new listener with its own guard. No other LifecycleStartEffect/onStopOrDispose exists in app/src/main. preview.stop() runs twice (ON_STOP + dispose) and is idempotent. Unit test SettingsFormatTest.runOnce_runsTheActionOnlyOnce. Device check is logged in CLAUDE_CODE_TODO.md:72 (rotate, dark mode, language, don't-keep-activities)."
+    },
+    "attempt2_issue2": {
+      "status": "fixed",
+      "evidence": "L-Z2 has two parts. (a) Core: LockStateMachine.strictEnded (same day, .monitoring, strictUntil passed), and armLimit forgets an ended strictUntil, so the check fires once. (b) AppModel.onForeground sends .resync after .dayRolled when strictEnded is true. With no free time left, resync -> armLimit gives the standing shield (applyShield, startMonitoring 0). Otherwise it re-arms the rest of the free time. HomeView .monitoring order: strict line while the window runs; bedtime only when LockEnv.make(...).inSleepWindow; 'Daily free time' only while freeTimeMin > usageMin; otherwise the new home_state_limit_next. Walking through the reducer, home_state_limit_next can now only show while the app stays in the foreground across the end of the window, or when a bedtime shield carries over without sleepEnded. In both cases it is true: the 1-minute threshold is still armed. 5 new core tests (testStrictEnded..., testResyncAfterStrictEnded... x2, testResyncInsideStrictWindowKeepsIt, constants). Device row is in CLAUDE_CODE_TODO.md:116."
+    },
+    "attempt2_issue3": {
+      "status": "fixed",
+      "evidence": "alertWarning is #B35C00 in 04 §2 (line 47), BrandPalette.ALERT_WARNING and iOS Theme.Alert.warning. Recomputed white-text contrast: warning 4.72, siren 4.98, siren flash 12.44, sleep 13.24, info 6.61, hint 10.05. All are >= 4.5:1. BrandPaletteTest asserts the hex values and the contrast."
+    },
+    "attempt2_issue4": {
+      "status": "fixed",
+      "evidence": "runtime_test_plan.md now matches the code. FIX1-6 says '0m' (stats_chart_value_m = %1$dm). iOS-5 quotes walk_done_body and home_state_granted exactly as the en catalog has them. FIX1-7 checks the shield_close 'Close' button. M12-R2 describes the M3 clock dialog. The new FIX1-19 row covers Days resisted: the tile text matches stats_tile_resisted_days, the caption matches stats_resisted_caption_ios with N=1, and the counting rule matches startDay (resisted when the day ends in .warned)."
+    },
+    "attempt2_issue5": {
+      "status": "fixed",
+      "evidence": "Android values-ko home_hero_off_title = '보호가 꺼져 있어요', same as iOS. Shared-key compare (escapes and placeholders normalized): 50 shared keys, 257/257 locale units identical."
+    },
+    "attempt2_issue6": {
+      "status": "fixed",
+      "evidence": "iOS copy now takes its numbers from core constants through placeholders. settings_emergency_caption_ios %lld %lld %lld (EmergencyLog.dailyLimit, LockStateMachine.strictWindowMin, strictThresholdMin). home_state_strict %@ %lld. notif_warning_body, home_state_warned, notif_denied_body, onb_notif_body and stats_resisted_caption_ios take ThresholdPlan.warningLeadMin. onb_intro_body_ios takes the HunterSettings() default steps. Every call site's argument count and types match its catalog key, and every view parameter that receives them is LocalizedStringKey or LocalizationValue, so the keys resolve. Scanning the en catalog for leftover digits finds only '30 days' (shared Android key), '7 days' (chart length) and '0 =' (a setting value)."
+    },
+    "fix3_settings_stability": "Pass (static). The double-removal path is gone. The other Settings lifecycle hooks (DisposableEffect preview.stop, LifecycleEventEffect ON_STOP / ON_RESUME) are idempotent. Runtime confirmation is pending (TODO:72).",
+    "fix3_sensor_card": "Pass. stepProblem() is SENSOR whenever there is no detector, PERMISSION only when there is a detector and the permission is denied, NONE otherwise. Home shows exactly one card, and the sensor card has no tap action (nothing to fix). Onboarding step 3 without a detector shows the sensor StatusCard (same strings as Home), no grant button and no skip consequence, and the button reads 'Next'. The overlay hint (stepsHintBody(hasStepDetector)) uses the same priority, so all three surfaces agree. Tests are in HomeStatusTest.",
+    "fix3_alert_colors": "Pass. 04 §2 = BrandPalette = iOS Theme.Alert for all 6 alert tokens. OverlayPresenter reads only BrandPalette.",
+    "fix3_ios_home_state_lines": "Pass. See attempt2_issue2. Each branch was checked against the reducer rows (emergency, armLimit, sleepEnded, settingsChanged, resync) for free time 0 and > 0, daytime and bedtime. One minor copy edge remains (issue 1).",
+    "fix3_ios_copy_numbers": "Pass. 124 catalog keys, all with 5 locales marked translated. Placeholder counts match the key in every unit; plural variants appear only in en. Unused keys: 0, keys used in Swift but missing from the catalog: 0.",
+    "fix3_days_resisted_copy": "Pass. stats_empty_ios en lists 'sirens, steps and days resisted', matching the iOS totals tiles, and the caption formats the warning lead time.",
+    "fix3_play_sleep_copy": "Pass. Play listing (5 languages) says 'just a vibration and a bedtime card, no siren', which matches settings_sleep_caption on Android in all locales and the AlertController sleep path.",
+    "fix3_runtime_plan_copy": "Pass with a minor gap (issue 2). The rows B2 asked for are corrected. The FIX3 runtime checks exist only in CLAUDE_CODE_TODO.md.",
+    "fix3_fz5_ux": "No UX surface. The re-arm persistence only stops a strict siren on the Short that an emergency unlock just released, after a reconnect. No new copy or controls. The detection logic itself is reviewer A's scope.",
+    "feature_control_matrix": "Re-checked all 21 attempt-2 rows against the FIX3 diff (39 files). The 4 rows marked blocker or issue in attempt 2 are now ok: F7 preview (RunOnce), F8 dark mode (same crash path), E4 iOS (strict-ended resync + Home line), iOS Home status (state-derived line). The rows marked 'see issue 1' (E3 sleep time picker rotation, F9 language change) are ok. Walk to unlock / no step detector and E6 now hold whether or not the permission is granted. No regressions: the other rows' code was untouched (Detection, F3 TikTok, warning, siren volume, D1, F4, F5, streak, onboarding, run setup again, iOS notifications off, D7, About).",
+    "audit_04_8": "design_audit.sh clean (exit 0). Alert palette contrast recomputed (all >= 4.5:1).",
+    "parity_G1": "Shared keys 257/257 identical (the attempt-2 difference is resolved). iOS-only rule copy now formats the same constants Android formats from AlertConfig (3/day, 30 min, 1 min)."
+  },
+  "verify": {
+    "design_audit_sh": "== design audit: clean (exit 0)",
+    "l10n_check": "== l10n: 162 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings (also with --strict-identical)",
+    "ios_catalog_crosscheck": "Localizable.xcstrings 124 keys, 5 locales each, all units 'translated'; placeholder count per unit = key; Swift call-site argument counts = key placeholders for all 48 interpolated keys; unused 0, missing 0",
+    "shared_key_android_ios_compare": "50 shared keys, 257 locale units, 257 identical",
+    "contrast": "white on #B35C00 4.72, #D32F2F 4.98, #6A0F0F 12.44, #1A237E 13.24, #00695C 6.61, #424242 10.05",
+    "gradle_local_verify": "not run (read-only tree). Reports: FZ1 400/400, FZ5 405/405 unit tests, lint 0 errors, 0 Kotlin warnings, BUILD SUCCESSFUL",
+    "ios_core_tests": "not run here (no Swift on host). FZ2 report: WSL Swift 6.4.1, 91 tests, 0 failures",
+    "verify_sh": "not run (no bare kotlinc on this host)",
+    "ios_app_build": "UNVERIFIED (Mac required), logged in CLAUDE_CODE_TODO.md",
+    "runtime_evidence": "none for the FIX3 build; runtime2 screenshots predate FIX3. FIX3 device rows: CLAUDE_CODE_TODO.md:72-74, 116-117"
+  },
+  "issues": [
+    {
+      "severity": "minor",
+      "file": "ios/ShortsHunter/HomeView.swift",
+      "line": 75,
+      "problem": "Copy edge cases on the new iOS state lines. (a) While the strict window runs at bedtime, the strict line comes first. This happens after an emergency unlock of a usage shield that stayed up into bedtime. The ko/ja/zh-Hans/zh-Hant text of home_state_strict says '1 more minute of use blocks again' (e.g. ko '%2$lld분만 써도 다시 차단돼요'), but at bedtime the reducer only posts the sleep notification (reached -> .sleepNotified). The en text ('the next limit comes after 1 min') is accurate. (b) en home_state_limit_next with 1 reads 'The next 1 minute of use brings the shield back'.",
+      "fix": "Optional. (a) Check model.inSleepWindow before the strict line, or align ko/ja/zh with the neutral en wording 'the next limit comes after N min'. (b) Use en plural 'one' = 'The next minute of use brings the shield back'."
+    },
+    {
+      "severity": "minor",
+      "file": "docs/release/runtime_test_plan.md",
+      "line": 262,
+      "problem": "The tester-facing plan has no FIX3 section. The FZ1 config-change rows (rotate, dark mode, language, don't-keep-activities on Settings), the FZ1 'sensor card without permission' row, the iOS L-Z2 row (emergency unlock, 31 min idle, open the app -> standing shield, never the bedtime line) and the FZ5 reconnect row exist only in CLAUDE_CODE_TODO.md:72-74/116-117. Row FIX1-4 still has the precondition 'Physical activity allowed', although the sensor card now also shows when the permission is denied. Attempt 2 asked for these as runtime rows.",
+      "fix": "M18: add a 'v1.10 FIX3' table that mirrors the TODO rows, and widen FIX1-4 to 'allowed or denied'."
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/java/com/shortshunter/app/ui/onboarding/OnboardingScreen.kt",
+      "line": 131,
+      "problem": "On a phone without a step detector, onboarding step 3 still shows onb_activity_body ('ShortsHunter counts them with your phone's step sensor, which needs the \"Physical activity\" permission') above the card that says this phone can't count steps. It has no grant button. The card makes the outcome clear, but the body text and the card contradict each other.",
+      "fix": "Optional: without a detector, show only the title + sensor card, or a short body like 'This phone has no step sensor'."
+    }
+  ]
+}

@@ -111,3 +111,5 @@ gate) lives in the pure `detect/VisibilityTracker.kt`; decisions in the pure `de
 7. `onTransition` feeds StatsTracker + ServiceStatus; a 60 s checkpoint records watch time while Shorts is visible
    (L3); free time is 0 until stats are loaded (fail-closed); the strict window is re-seeded from the emergency log
    after a reconnect (A11); `AlarmVolumeGuard.restorePending` runs on connect (A2).
+   The re-arm is persisted (FZ5, `RearmPersistence`, `rearm_guard` prefs) and re-applied only to the first
+   post-connect classification inside one strict window; teardown must not clear it; a real screen off clears it.

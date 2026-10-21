@@ -104,3 +104,4 @@ UI (M17), stats internals (M13), state machine (M14).
 ## FIX1/FIX2 note
 The service bookkeeping moved to `detect/VisibilityTracker.kt` (FIX1 A13) and classification to
 `GoneFilter.onWindows` over the window list (FIX2 L-R1..L-R4); see 01 §6 for the current pipeline.
+FIX3 FZ5: the re-arm survives a reconnect via `RearmPersistence` (01 §6 step 7).
