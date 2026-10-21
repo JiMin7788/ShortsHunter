@@ -2,8 +2,10 @@ package com.shortshunter.app.ui.stats
 
 import android.icu.text.ListFormatter
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,8 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.shortshunter.app.R
 import com.shortshunter.app.stats.DailyStats
@@ -113,16 +117,25 @@ private fun WeekSection(week: List<DailyStats>) {
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    WeeklyBarChart(
-        values = chart.minutes,
-        labels = weekdayNames(chart.epochDays, TextStyle.NARROW, locale),
-        highlightLast = chart.highlightLast,
-        contentDescription = stringResource(
-            R.string.stats_chart_description,
-            ListFormatter.getInstance(locale).format(dayDescriptions),
-        ),
-        valueLabels = chart.watchMs.map { chartValue(it) },
-    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // N4: each value must fit its 1/7 slot (the chart's label row uses equal weights) with a gap to its
+        // neighbours, at the current font scale, in every locale.
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelSmall
+        val slots = chart.watchMs.size.coerceAtLeast(1)
+        val maxPx = with(LocalDensity.current) { (maxWidth / slots - VALUE_GAP).roundToPx() }
+        val fits = { text: String -> measurer.measure(text, style, softWrap = false, maxLines = 1).size.width <= maxPx }
+        WeeklyBarChart(
+            values = chart.minutes,
+            labels = weekdayNames(chart.epochDays, TextStyle.NARROW, locale),
+            highlightLast = chart.highlightLast,
+            contentDescription = stringResource(
+                R.string.stats_chart_description,
+                ListFormatter.getInstance(locale).format(dayDescriptions),
+            ),
+            valueLabels = chart.watchMs.map { chartValue(it, fits) },
+        )
+    }
     StatTileGrid(
         listOf(
             TileSpec(formatDuration(totals.watchMs), stringResource(R.string.stats_tile_watch_time)),
@@ -152,15 +165,20 @@ private fun WeekSection(week: List<DailyStats>) {
 }
 
 /**
- * Compact watch time above a chart bar ("45m", "1h 5m"; seconds truncated like [formatDuration]): a bar slot is
- * one seventh of the width, too narrow for "45 minutes".
+ * Compact watch time above a chart bar (seconds truncated like [formatDuration]); the form follows [chartValueForm]:
+ * "45m", "1h 42m" when [fits] says it fits the slot, else "1h" over "42m", and "10h" from 10 hours.
  */
 @Composable
-private fun chartValue(ms: Long): String {
+private fun chartValue(ms: Long, fits: (String) -> Boolean): String {
     val (hours, minutes) = durationParts(ms)
-    return if (hours > 0) {
-        stringResource(R.string.stats_chart_value_hm, hours, minutes)
-    } else {
-        stringResource(R.string.stats_chart_value_m, minutes)
+    val oneLine = stringResource(R.string.stats_chart_value_hm, hours, minutes)
+    return when (chartValueForm(hours, fits(oneLine))) {
+        ChartValueForm.MINUTES -> stringResource(R.string.stats_chart_value_m, minutes)
+        ChartValueForm.HOURS_MINUTES -> oneLine
+        ChartValueForm.HOURS_MINUTES_STACKED -> stringResource(R.string.stats_chart_value_hm_stacked, hours, minutes)
+        ChartValueForm.HOURS -> stringResource(R.string.stats_chart_value_h, hours)
     }
 }
+
+/** Minimum free space between two neighbouring chart values (N4). */
+private val VALUE_GAP = 4.dp

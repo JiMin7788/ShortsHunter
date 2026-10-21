@@ -97,4 +97,21 @@ class StatsFormatTest {
         assertEquals("1,234", formatCount(1_234, Locale.KOREA))
         assertEquals("1.234", formatCount(1_234, Locale.GERMANY))
     }
+
+    // ---- chart value form (N4) ----
+
+    @Test
+    fun chartValueForm_minutesUnderAnHour_hoursOnlyFromTen() {
+        assertEquals(ChartValueForm.MINUTES, chartValueForm(0, oneLineFits = false))
+        assertEquals(ChartValueForm.MINUTES, chartValueForm(0, oneLineFits = true))
+        assertEquals(ChartValueForm.HOURS, chartValueForm(HOURS_THRESHOLD, oneLineFits = true))
+        assertEquals(ChartValueForm.HOURS, chartValueForm(23, oneLineFits = false))
+    }
+
+    @Test
+    fun chartValueForm_oneToNineHours_oneLineOnlyWhenItFits() {
+        assertEquals(ChartValueForm.HOURS_MINUTES, chartValueForm(1, oneLineFits = true))
+        assertEquals(ChartValueForm.HOURS_MINUTES_STACKED, chartValueForm(1, oneLineFits = false))
+        assertEquals(ChartValueForm.HOURS_MINUTES_STACKED, chartValueForm(HOURS_THRESHOLD - 1, oneLineFits = false))
+    }
 }
