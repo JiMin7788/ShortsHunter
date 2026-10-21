@@ -50,7 +50,7 @@ Paths under `app/src/main/java/com/shortshunter/app/` unless absolute; `res/` = 
 | M13 Stats | `stats/**`, tests `stats/**` |
 | M14 Core logic v2 | `detect/ShortFormRules.kt`, `detect/ShortFormClassifier.kt`, `alert/AlertStateMachine.kt`, `settings/**`, tests `detect/ShortFormClassifierTest.kt`, `alert/AlertStateMachineTest.kt`, `settings/**` |
 | M15 iOS | `ios/**` |
-| M16 Integration v2 | `alert/AlertController.kt`, `alert/HandlerTimer.kt`, `detect/AccessibilityUiNode.kt`, `detect/ShortsHunterService.kt`, `detect/ScreenDumper.kt`, `detect/GoneFilter.kt`, `detect/ServiceStatus.kt`, `detect/VisibilityTracker.kt`, tests `alert/AlertControllerTest.kt`, `detect/GoneFilterTest.kt`; manifest `<service>` element only |
+| M16 Integration v2 | `alert/AlertController.kt`, `alert/HandlerTimer.kt`, `detect/AccessibilityUiNode.kt`, `detect/ShortsHunterService.kt`, `detect/ScreenDumper.kt`, `detect/GoneFilter.kt`, `detect/ServiceStatus.kt`, `detect/VisibilityTracker.kt`, `detect/RearmPersistence.kt`, tests `alert/AlertControllerTest.kt`, `detect/GoneFilterTest.kt`, `detect/VisibilityTrackerTest.kt`; manifest `<service>` element only |
 | M17 App UI v2 | `MainActivity.kt`, `ui/home/**`, `ui/onboarding/**`, `ui/settings/**`, `ui/stats/**`, `ui/Permissions.kt`, `res/values*/strings_onboarding.xml`, `res/values*/strings_home.xml`, `res/values*/strings_settings.xml`, `res/values*/strings_stats.xml` |
 | M18 Localization + release docs | `res/values-ja/**`, `res/values-b+zh+Hans/**`, `res/values-b+zh+Hant/**` (translations of every string file), `docs/release/**` |
 | Frozen since MVP (edit only via Lead re-assignment) | `env/**` (M06), `effects/SirenPlayer.kt`, `effects/VibrationController.kt` (M05) |

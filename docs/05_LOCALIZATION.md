@@ -62,6 +62,8 @@ translate every statement faithfully, never drop or soften one.
 | free time (daily allowance) | free time | 자유 시간 | フリータイム | 自由时间 | 自由時間 |
 | resisted (left during warning) | resisted | 참았어요 | 我慢できた | 忍住了 | 忍住了 |
 | days resisted (iOS only: days closed after the warning) | days resisted | 참은 날 | 我慢できた日数 | 忍住了的天数 | 忍住了的天數 |
+| strict mode (30 min after an emergency unlock) | strict mode | 엄격 모드 | 厳格モード | 严格模式 | 嚴格模式 |
+| shield (iOS block screen) | shield | 차단 | ブロック | 屏蔽 | 封鎖 |
 | streak | streak | 연속 기록 | 連続記録 | 连续天数 | 連續天數 |
 | watch time | watch time | 시청 시간 | 視聴時間 | 观看时长 | 觀看時間 |
 | Stats | Stats | 통계 | 統計 | 统计 | 統計 |

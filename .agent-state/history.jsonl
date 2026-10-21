@@ -58,3 +58,8 @@
 {"ts": "2026-10-21T10:07:43+09:00", "event": "lead_fix", "module": "LEAD", "note": "C2 minors: 01 §6 rewritten for VisibilityTracker + window list, ownership of VisibilityTracker/AlarmVolumeGuard, 05 §2, M16 note, 00 D3/E6 + D14 (PiP/dialog), CLAUDE.md map, tools/runtime README, M15:88, 04 alertWarning, TODO hygiene"}
 {"ts": "2026-10-21T10:14:52+09:00", "event": "lead_fix", "module": "FIX3", "note": "FZ1-FZ5 merged; main 407/407, lint 0/7, l10n 162 strict 0, design clean, docs 0, iOS core 91"}
 {"ts": "2026-10-21T10:14:52+09:00", "event": "assign", "module": "FINAL_V1", "note": "attempt 3: reviewers A/B/C on main"}
+{"ts": "2026-10-21T10:08:55+09:00", "event": "verdict", "module": "FINAL_V1_A", "verdict": "FAIL", "attempt": 2, "note": "(backfilled) Settings crash (=FZ1), sensor card (FZ1 addition), re-arm across reconnect (FZ5)"}
+{"ts": "2026-10-21T10:08:55+09:00", "event": "decision", "module": "LEAD", "note": "(backfilled) FZ5 decision (a): persist re-arm, apply only to the first post-connect classification"}
+{"ts": "2026-10-21T10:08:55+09:00", "event": "assign", "module": "FZ5", "note": "(backfilled)"}
+{"ts": "2026-10-21T10:23:54+09:00", "event": "verdict", "module": "FINAL_V1", "verdict": "PASS", "attempt": 3, "note": "A3 PASS (2 minor), B3 PASS (3 minor), C3 PASS (5 minor, 2 nit); FIX4 polishes minors"}
+{"ts": "2026-10-21T10:23:54+09:00", "event": "assign", "module": "FW1-FW4", "note": "FIX4 polish of attempt-3 minors"}
