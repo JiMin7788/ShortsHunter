@@ -47,13 +47,18 @@ internal fun heroStatus(serviceOn: Boolean, targets: List<WatchedApp>, alert: Al
     else -> HeroStatus.Protected
 }
 
+/** Which step-counting problem Home shows (L-B1, E6): none, the permission card, or the step-sensor card. */
+internal enum class StepProblem { NONE, PERMISSION, SENSOR }
+
 /**
- * L-B1: step counting is permitted ([activityAllowed]) but the phone has no step detector, so no siren can start
- * (E6). Shown as a problem card on Home and a line on onboarding step 3. While the permission is missing, the
- * permission card is shown instead (granting it is the user's next step).
+ * L-B1 / FINAL_V1 A2 #2: without a step detector no siren can start whatever the permission says, so the sensor card
+ * wins and the permission card is hidden (granting cannot help). Otherwise a missing permission shows its card.
  */
-internal fun stepSensorMissing(activityAllowed: Boolean, hasStepDetector: Boolean): Boolean =
-    activityAllowed && !hasStepDetector
+internal fun stepProblem(activityAllowed: Boolean, hasStepDetector: Boolean): StepProblem = when {
+    !hasStepDetector -> StepProblem.SENSOR
+    !activityAllowed -> StepProblem.PERMISSION
+    else -> StepProblem.NONE
+}
 
 /**
  * Free time left today (D8): `max(0, allowance − today's watch time)`. Exact on Home because opening ShortsHunter

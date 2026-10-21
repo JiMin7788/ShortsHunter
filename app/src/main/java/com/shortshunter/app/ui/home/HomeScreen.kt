@@ -137,21 +137,20 @@ fun HomeScreen(
         }
 
         // 2. Setup problems only.
-        if (!activityOn) {
-            StatusCard(
+        when (stepProblem(activityOn, stepDetector)) {
+            StepProblem.PERMISSION -> StatusCard(
                 label = stringResource(R.string.home_problem_activity_label),
                 value = stringResource(R.string.home_problem_activity_value),
                 ok = false,
                 onClick = openAppDetails,
             )
-        }
-        if (stepSensorMissing(activityOn, stepDetector)) {
             // Hardware: nothing to fix, so no tap action (04 §1 design = function).
-            StatusCard(
+            StepProblem.SENSOR -> StatusCard(
                 label = stringResource(R.string.home_problem_sensor_label),
                 value = stringResource(R.string.home_problem_sensor_value),
                 ok = false,
             )
+            StepProblem.NONE -> Unit
         }
         if (!batteryOn) {
             StatusCard(

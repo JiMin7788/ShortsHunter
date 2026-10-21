@@ -36,11 +36,32 @@ No `LifecycleResumeEffect`, and no other `DisposableEffect` / `LifecycleStartEff
 - API 31+, Settings open: rotate the device → no crash, Settings is still shown, and the Preview button state is right
   (enabled when idle, "Not available during a call." while a call rings).
 - API 31+, Settings open: toggle dark mode from Quick Settings → no crash, Settings redraws in the new theme.
-- API 33+, Settings open: change the app language (Settings → Language row → system screen → back) → no crash, strings
-  in the new language.
+- API 33+, Settings open: Settings → Language row → pick another language → back → no crash, strings in the new
+  language. FINAL_V1 A2 confirmed with javap that LifecycleStartEffectImpl does not clear the result on ON_STOP, so
+  dispose runs the cleanup again.
 - API 31+, Developer options "Don't keep activities" on, Settings open → Home → reopen the app → no crash.
 - After each of the above, an incoming call still disables the Preview button live (the listener is registered again
   on ON_START).
+
+## Addition — sensor card independent of the permission (FINAL_V1 A2 issue 2)
+- `ui/home/HomeStatus.kt`: `stepSensorMissing` is replaced by the pure `stepProblem(activityAllowed, hasStepDetector)`,
+  which returns `SENSOR` whenever there is no detector, `PERMISSION` when the detector exists but the permission is
+  denied, and `NONE` otherwise.
+- `ui/home/HomeScreen.kt`: shows exactly one card from it. Without a detector that is the sensor card (no tap); the
+  permission card is hidden, because granting cannot help.
+- `ui/onboarding/OnboardingScreen.kt` step 3: without a detector it shows the body plus the sensor line, and the
+  bottom button is a plain "Next". There is no grant button, permission status, skip warning or "Skip" label.
+- Tests: `HomeStatusTest.stepProblem_noDetector_isSensorCardOnly_whateverThePermission` (no detector + denied → sensor
+  only) and `stepProblem_withDetector_permissionCardOnlyWhenDenied`.
+- Assumption: `getDefaultSensor(TYPE_STEP_DETECTOR)` does not depend on ACTIVITY_RECOGNITION. Android 10+ lists
+  permission-guarded sensors and checks the permission when a listener registers. A device with the sensor and a
+  denied permission therefore still gets the permission card.
+- Runtime row: on the emulator (no step detector), `adb shell pm revoke com.shortshunter.app
+  android.permission.ACTIVITY_RECOGNITION` → Home shows only the "Step sensor" card; re-running setup, step 3 shows
+  the sensor line and "Next". On a phone with the sensor and the permission denied → permission card + grant flow as
+  before.
+- Verify: `== unit tests: 400/400 passed` · `== lint: 0 errors, 7 warnings` (version notices only) ·
+  `== kotlin warnings: 0` · `BUILD SUCCESSFUL`; l10n strict 0 errors; design audit clean.
 
 ## blocked_by
 - none

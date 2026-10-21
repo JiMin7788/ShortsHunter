@@ -38,7 +38,6 @@ import com.shortshunter.app.R
 import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.Permissions
 import com.shortshunter.app.ui.components.StatusCard
-import com.shortshunter.app.ui.home.stepSensorMissing
 import kotlinx.coroutines.launch
 
 private const val STEP_INTRO = 0
@@ -131,7 +130,15 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                 STEP_ACTIVITY -> {
                     Title(stringResource(R.string.onb_activity_title))
                     Body(stringResource(R.string.onb_activity_body))
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    if (!stepDetector) {
+                        // L-B1 / FINAL_V1 A2 #2: no step detector, so granting cannot make sirens work: only the
+                        // sensor line (the same strings as the Home card) and a plain Next.
+                        StatusCard(
+                            label = stringResource(R.string.home_problem_sensor_label),
+                            value = stringResource(R.string.home_problem_sensor_value),
+                            ok = false,
+                        )
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         if (!activityGranted) {
                             Button(
                                 onClick = { activityLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION) },
@@ -159,14 +166,6 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                         if (!activityGranted) Warning(stringResource(R.string.onb_activity_skip_warning))
                     } else {
                         Body(stringResource(R.string.onb_activity_not_needed))
-                    }
-                    if (stepSensorMissing(activityGranted, stepDetector)) {
-                        // L-B1: the same line as the Home problem card (one string for both screens).
-                        StatusCard(
-                            label = stringResource(R.string.home_problem_sensor_label),
-                            value = stringResource(R.string.home_problem_sensor_value),
-                            ok = false,
-                        )
                     }
                 }
                 STEP_BATTERY -> {
@@ -218,7 +217,7 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                     enabled = !saving,
                 ) { Text(stringResource(R.string.onb_done_button)) }
                 STEP_ACTIVITY -> Button(onClick = { step++ }) {
-                    Text(stringResource(if (activityGranted) R.string.onb_next else R.string.onb_skip))
+                    Text(stringResource(if (activityGranted || !stepDetector) R.string.onb_next else R.string.onb_skip))
                 }
                 STEP_BATTERY -> Button(onClick = { step++ }) {
                     Text(stringResource(if (batteryExempt) R.string.onb_next else R.string.onb_skip))
