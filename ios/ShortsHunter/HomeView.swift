@@ -71,10 +71,11 @@ struct HomeView: View {
             case .sleepNotified:
                 stateLine(Text("home_state_bedtime"), "moon.zzz.fill")
             case .monitoring:
-                if let until = model.strictUntil {
-                    stateLine(strictText(until), "bolt.shield.fill")
-                } else if model.inSleepWindow {
+                if model.inSleepWindow {
+                    // Bedtime first: a limit reached now only posts the sleep notification, even in strict mode.
                     stateLine(Text("home_state_bedtime"), "moon.zzz.fill")
+                } else if let until = model.strictUntil {
+                    stateLine(strictText(until), "bolt.shield.fill")
                 } else if model.settings.freeTimeMin > model.snapshot.usageMin {
                     stateLine(Text("home_state_free_time \(model.settings.freeTimeMin)"), "hourglass")
                 } else {

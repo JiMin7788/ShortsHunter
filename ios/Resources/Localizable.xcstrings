@@ -267,7 +267,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The next %lld minute of use brings the shield back"
+                  "value" : "The next minute of use brings the shield back"
                 }
               },
               "other" : {
@@ -352,25 +352,25 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@까지 엄격 모드: %2$lld분만 써도 다시 차단돼요"
+            "value" : "%1$@까지 엄격 모드: %2$lld분만 써도 다음 한도에 도달해요"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@まで厳格モード：%2$lld分使うと再びブロックされます"
+            "value" : "%1$@まで厳格モード：%2$lld分使うと次の上限に達します"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "严格模式持续到%1$@：使用%2$lld分钟就会再次屏蔽"
+            "value" : "严格模式持续到%1$@：使用%2$lld分钟就会达到下一个上限"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "嚴格模式持續到%1$@：使用%2$lld分鐘就會再次封鎖"
+            "value" : "嚴格模式持續到%1$@：使用%2$lld分鐘就會達到下一個上限"
           }
         }
       }
