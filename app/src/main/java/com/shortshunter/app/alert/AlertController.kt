@@ -71,6 +71,22 @@ class AlertController(
     }
 
     /**
+     * FZ5: re-applies a re-arm persisted before a reconnect (started at [rearmAtMs]). Call it only right before
+     * dispatching the ShortsVisible of the first post-connect classification (see `RearmPersistence`), so
+     * `rearmRequired => shortsVisible` holds once that event is reduced (it stays Idle, no effects). Applied only from
+     * Idle with nothing visible yet and only within one strict window of [rearmAtMs] (the emergency unlock's strict
+     * window; an E6 re-arm uses the same bound, so a stale flag is dropped). Returns whether it was applied. Not an
+     * event: no effects, no [onTransition].
+     */
+    fun seedRearm(rearmAtMs: Long): Boolean {
+        if (snapshot.state != AlertState.Idle || snapshot.shortsVisible) return false
+        val now = env.nowMs()
+        if (now < rearmAtMs || now >= rearmAtMs + config().strictWindowMs) return false
+        snapshot = snapshot.copy(rearmRequired = true)
+        return true
+    }
+
+    /**
      * FIX1 A16: re-renders the Siren card with the current emergency count, e.g. once the emergency log finished
      * loading during a siren (until then the fail-closed log makes the card show no unlocks left). No-op unless the
      * state is [AlertState.Siren]. Not an event: snapshot, timers and [onTransition] are untouched. Failures go to

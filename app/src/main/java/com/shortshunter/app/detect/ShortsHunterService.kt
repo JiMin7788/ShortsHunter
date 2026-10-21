@@ -2,6 +2,7 @@ package com.shortshunter.app.detect
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
@@ -14,6 +15,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.core.content.edit
 import com.shortshunter.app.BuildConfig
 import com.shortshunter.app.alert.AlertController
 import com.shortshunter.app.alert.AlertEvent
@@ -81,6 +83,9 @@ class ShortsHunterService : AccessibilityService() {
     private var tracker: StatsTracker? = null
     private var tornDown = false
 
+    /** FZ5: re-arm kept across reconnects; null from the start of [tearDown] (its ScreenOff must not clear it). */
+    private var rearm: RearmPersistence? = null
+
     /** Last TYPE_WINDOW_STATE_CHANGED class name per target package (debug dump header only). */
     private val lastWindowClass = HashMap<String, String>()
 
@@ -127,12 +132,15 @@ class ShortsHunterService : AccessibilityService() {
             }
         }
 
+        val rearmPersistence = RearmPersistence(PrefsRearmStore(this)) { at -> controller?.seedRearm(at) ?: false }
+            .also { rearm = it }
         val ctl = AlertController(
             vib, sir, ovl, stp, tmr, emergencyLog, env,
             config = { settings.toAlertConfig() },
             onError = { Log.w(TAG, "alert effect or observer failed", it) },
             onTransition = { prev, event, next, now ->
                 ServiceStatus.publish(next.state)
+                rearm?.onTransition(prev, next, now) // FZ5: persist / clear the re-arm (synchronous)
                 statsRepo.add(statsTracker.onTransition(prev, event, next, now)) // memory now, writes coalesced
             },
         ).also { controller = it }
@@ -157,6 +165,8 @@ class ShortsHunterService : AccessibilityService() {
             onCheckpoint = { statsRepo.add(statsTracker.checkpoint(System.currentTimeMillis())) },
             // A3: start in the real screen state; the monitor below keeps it current.
             screenOn = (getSystemService(POWER_SERVICE) as? PowerManager)?.isInteractive ?: true,
+            // FZ5: a re-arm from before the reconnect applies only to the first classification after connect.
+            onFirstClassification = rearmPersistence::onFirstClassification,
         ).also { visibility = it }
 
         val sc = CoroutineScope(SupervisorJob() + Dispatchers.Main).also { scope = it }
@@ -292,6 +302,7 @@ class ShortsHunterService : AccessibilityService() {
     private fun tearDown() {
         if (tornDown) return
         tornDown = true
+        rearm = null // FZ5: the shutdown() ScreenOff below is not a real screen off; keep the persisted re-arm
         visibility?.reset() // throttle + checkpoint cancelled; the teardown flush below records the open period
         try {
             controller?.shutdown()
@@ -347,8 +358,21 @@ class ShortsHunterService : AccessibilityService() {
         if (Build.VERSION.SDK_INT < 33) recycle()
     }
 
+    /**
+     * FZ5 [RearmStore] in app-private SharedPreferences `rearm_guard` (one long: when the re-arm started). Synchronous
+     * (commit) so a process death right after the emergency unlock still finds it. Excluded from backup and device
+     * transfer (data_extraction_rules, allowBackup=false: P1); no content (P2).
+     */
+    private class PrefsRearmStore(context: Context) : RearmStore {
+        private val prefs = context.applicationContext.getSharedPreferences("rearm_guard", Context.MODE_PRIVATE)
+        override fun load(): Long? = if (prefs.contains(KEY_REARM_AT)) prefs.getLong(KEY_REARM_AT, 0L) else null
+        override fun save(atMs: Long) = prefs.edit(commit = true) { putLong(KEY_REARM_AT, atMs) }
+        override fun clear() = prefs.edit(commit = true) { remove(KEY_REARM_AT) }
+    }
+
     private companion object {
         const val TAG = "ShortsHunterService"
+        const val KEY_REARM_AT = "rearm_at_ms"
         const val MAIN_ACTIVITY = "com.shortshunter.app.MainActivity"
     }
 }
