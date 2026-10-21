@@ -19,7 +19,8 @@ iOS app: `ios/` (Swift/SwiftUI, Screen Time API, D11) — see `docs/modules/M15_
 
   SettingsRepository (M14, DataStore) ── Flow<AppSettings> ──► service (config cache) + UI (M17)
 
-  v1: service events ─► GoneFilter (M16, pure: IGNORE / GONE_NOW / RECHECK; Keep / Gone / Classify) ─► classifier
+  v1: service events ─► VisibilityTracker (M16, pure: gates, throttle, re-check, checkpoint, FZ5 re-arm seed)
+          ─► GoneFilter.onWindows over getWindows() (PiP = not watching, same-app dialog keeps) ─► classifier
       AlertController.onTransition(prev, event, next, now) ──► StatsTracker (M13, pure) ── deltas ──► StatsRepository
                                                           └─► ServiceStatus (M16) ──► Home hero / preview gating (M17)
       60 s watch checkpoint (L3) while Shorts visible ──► StatsTracker.checkpoint ──► StatsRepository
