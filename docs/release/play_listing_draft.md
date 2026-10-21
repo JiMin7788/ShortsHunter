@@ -48,7 +48,7 @@ ShortsHunter는 YouTube 쇼츠, Instagram 릴스, TikTok을 보기 시작하면 
 ■ 원하는 대로 설정
 - 감지할 앱 선택: YouTube 쇼츠, Instagram 릴스, TikTok
 - 진동 횟수, 대기 시간, 사이렌 음량, 해제 걸음 수
-- 취침 모드(기본 23:00–07:00): 사이렌 없이 진동·경고만
+- 취침 모드(기본 23:00–07:00): 사이렌 없이 진동과 취침 시간 카드만
 - 숏폼을 나가면 사이렌도 멈출지 선택
 
 ■ 안전 장치
@@ -102,7 +102,7 @@ Not a block — a siren. And the only way to turn the siren off is to get up and
 ■ Make it yours
 - Choose what to detect: YouTube Shorts, Instagram Reels, TikTok
 - Vibration, wait time, siren volume, steps to unlock
-- Sleep mode (default 23:00–07:00): vibration and warning only, no siren
+- Sleep mode (default 23:00–07:00): just a vibration and a bedtime card, no siren
 - Choose whether the siren stops when you leave short-form videos
 
 ■ Safety first
@@ -156,7 +156,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 ■ 自分好みに設定
 - 検出する対象を選択：YouTube ショート、Instagram リール、TikTok
 - バイブレーションの回数、待ち時間、サイレンの音量、解除に必要な歩数
-- おやすみモード（デフォルト 23:00〜7:00）：サイレンなしで、バイブレーションと警告だけ
+- おやすみモード（デフォルト 23:00〜7:00）：サイレンなしで、バイブレーションと就寝時間のカードだけ
 - ショート動画を離れたらサイレンも止めるかどうかを選択
 
 ■ 安全のために
@@ -210,7 +210,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 ■ 按你的方式设置
 - 选择检测对象：YouTube Shorts、Instagram Reels、TikTok（抖音）
 - 振动次数、等待时间、警报音量、解锁所需步数
-- 睡眠模式（默认 23:00–07:00）：不响警报，只有振动和警告
+- 睡眠模式（默认 23:00–07:00）：不响警报，只有振动和就寝时间卡片
 - 选择离开短视频时是否同时停止警报
 
 ■ 安全第一
@@ -264,7 +264,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 ■ 依你的方式設定
 - 選擇偵測對象：YouTube Shorts、Instagram Reels、TikTok
 - 震動次數、等待時間、警報音量、解鎖所需步數
-- 睡眠模式（預設 23:00–07:00）：不響警報，只有震動和警告
+- 睡眠模式（預設 23:00–07:00）：不響警報，只有震動和就寢時間卡片
 - 選擇離開短影音時是否同時停止警報
 
 ■ 安全第一
