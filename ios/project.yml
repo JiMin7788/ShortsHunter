@@ -40,6 +40,11 @@ targets:
         buildPhase: resources
       - path: Resources/siren.wav
         buildPhase: resources
+      # Sound v1 (D15, docs/06_SOUND.md): walking-screen loop + unlock fanfare (app only; notifications use siren.wav).
+      - path: Resources/siren_loop.wav
+        buildPhase: resources
+      - path: Resources/unlock_fanfare.wav
+        buildPhase: resources
       - path: Resources/Assets.xcassets
         buildPhase: resources
       - path: Resources/PrivacyInfo.xcprivacy

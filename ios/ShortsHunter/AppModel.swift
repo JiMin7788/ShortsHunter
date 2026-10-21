@@ -241,6 +241,7 @@ final class AppModel: ObservableObject {
         store.saveWalk(progress)
         // No siren that cannot be walked off (E6); the shield itself stays (Lead decision Q4).
         guard !motionUnavailable else { return }
+        updateSirenRate()
         siren.play()
         pedometer.start(from: progress.startedAt) { [weak self] cumulative in
             self?.counted(cumulative)
@@ -262,7 +263,10 @@ final class AppModel: ObservableObject {
         guard delta > 0 else { return }
         let next = engine.send(.stepsWalked(delta))
         reload()
-        guard next.stepsRemaining == nil else { return }
+        guard next.stepsRemaining == nil else {
+            updateSirenRate()
+            return
+        }
         if case .granted(let until) = next.state {
             lastGrantMin = until - next.usageMin
         }
@@ -270,6 +274,14 @@ final class AppModel: ObservableObject {
         walk = nil
         store.saveWalk(nil)
         pedometer.stop()
-        siren.stop()
+        // Only a completed walk earns the fanfare (D15); emergency unlocks, day rolls and interruptions just stop.
+        siren.playUnlock()
+    }
+
+    /// D15: the siren slows down and drops in pitch with the walking-screen progress (same total as "n of N").
+    private func updateSirenRate() {
+        guard let remaining = snapshot.stepsRemaining,
+              let total = snapshot.walkTotal(fallback: settings.unlockSteps) else { return }
+        siren.setProgress(walked: total - remaining, total: total)
     }
 }

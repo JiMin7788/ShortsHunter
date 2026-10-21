@@ -19,7 +19,7 @@ third-party packages.
 | `ShieldConfiguration/` | `ShieldConfigurationDataSource`: siren card (alert palette, SF Symbol) |
 | `ShieldAction/` | `ShieldActionDelegate`: primary "Walk to unlock" → notification + close; secondary → emergency unlock |
 | `ActivityMonitor/` | `DeviceActivityMonitor`: day roll, bedtime, 1-minute warning, thresholds |
-| `Resources/` | `Localizable.xcstrings` + `InfoPlist.xcstrings` (en, ko, ja, zh-Hans, zh-Hant), `siren.wav` (copy of the Android `res/raw/siren.wav`, 2 s), `Assets.xcassets` (AppIcon), `PrivacyInfo.xcprivacy` |
+| `Resources/` | `Localizable.xcstrings` + `InfoPlist.xcstrings` (en, ko, ja, zh-Hans, zh-Hant), `siren.wav` (notification sound: whoop + loop ×3, 7 s), `siren_loop.wav` (walking-screen loop, 2 s), `unlock_fanfare.wav` (once when the walk completes) — sound v1, `docs/06_SOUND.md`, `Assets.xcassets` (AppIcon), `PrivacyInfo.xcprivacy` |
 | `SupportingFiles/` | Entitlements (Family Controls, App Group `group.com.shortshunter.app`, time-sensitive notifications); XcodeGen writes the Info.plists here |
 
 ## Build on a Mac
