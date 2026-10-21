@@ -68,6 +68,19 @@ streak broken). The E6 re-arm was lost the same way.
 - The "within the strict window" check uses the persisted re-arm time, not the seeded `strictUntilMs`. That way it does
   not depend on whether the emergency log loads before or after the first classification.
 
+## FW1 follow-up (FINAL_V1_A3 issue 1)
+- Seam: a real screen off before the first post-connect classification, or a connect with the screen already off, did
+  not clear the persisted re-arm. The fresh controller has nothing to clear, and L-R4 skips the classification while
+  the screen is off. Result: a later Short within 30 min got no alert instead of the strict siren.
+- Fix: `VisibilityTracker` resolves `onFirstClassification(false)` on a screen off seen before the first
+  classification, and in `init` when it is constructed with `screenOn = false`. This drops the value (`resolveFirstClassification`
+  makes sure the callback runs once per connection). A screen off after the first classification is still handled by
+  the controller transition (L-A1 → `RearmPersistence.onTransition`).
+- Tests: `fw1_connectWithTheScreenOff_dropsThePersistedRearm_thenShortsWithinTheWindow_strictSiren`,
+  `fw1_screenOffBeforeTheFirstClassification_dropsThePersistedRearm_thenStrictSiren`,
+  `fw1_screenOffAfterTheFirstClassification_isHandledByTheControllerTransition`.
+- Verify: `local_verify.sh` → 410/410 tests, lint 0 errors / 7 warnings, 0 Kotlin warnings, BUILD SUCCESSFUL.
+
 ## blocked_by
 - none
 

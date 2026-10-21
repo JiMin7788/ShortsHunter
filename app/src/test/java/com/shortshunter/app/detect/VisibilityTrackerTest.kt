@@ -342,6 +342,7 @@ class VisibilityTrackerTest {
         /** Emergency log shared across connections. */
         val records: ArrayList<Long> = ArrayList(),
         var stepsOk: Boolean = true,
+        screenOn: Boolean = true,
     ) {
         var now = startNow
         val log = ArrayList<String>()
@@ -392,11 +393,11 @@ class VisibilityTrackerTest {
         val tracker = VisibilityTracker(
             own, main, window, { ime }, throttle, checkpoint, controller::dispatch,
             onCheckpoint = { deltas += stats.checkpoint(now) },
-            screenOn = true,
+            screenOn = screenOn,
             onFirstClassification = { visible -> rearm?.onFirstClassification(visible) },
         ).apply {
             onSettings(targets)
-            if (settle) throttle.fire() // L-R4 initial classification
+            if (settle && screenOn) throttle.fire() // L-R4 initial classification
         }
 
         /** Shorts -> warning -> siren -> emergency unlock while still on Shorts. */
@@ -790,5 +791,50 @@ class VisibilityTrackerTest {
         val idle = Rig()
         assertTrue(idle.controller.seedRearm(idle.now - 60_000L))
         assertTrue(idle.controller.snapshot.rearmRequired)
+    }
+
+    // ==== FW1: a real screen off before the first post-connect classification ends a persisted re-arm ====
+
+    @Test
+    fun fw1_connectWithTheScreenOff_dropsThePersistedRearm_thenShortsWithinTheWindow_strictSiren() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store) // dies with the screen on, Short in front
+        val rig = Rig(store = store, startNow = old.now + 60_000L, records = old.records, screenOn = false)
+        assertNull(store.at) // the screen went off before the rebind
+        rig.controller.seedStrictWindow(old.records.last())
+        rig.tracker.onScreenOn()
+        rig.tracker.onEvent(youtube, isWindowChange = false, className = null) // YouTube Shorts still in front
+        throttle.fire()
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        assertEquals(listOf("vibrate", "siren.start"), rig.log)
+    }
+
+    @Test
+    fun fw1_screenOffBeforeTheFirstClassification_dropsThePersistedRearm_thenStrictSiren() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store)
+        val rig = reconnect(store, old) // settings loaded, the L-R4 classification is still waiting for the throttle
+        rig.controller.seedStrictWindow(old.records.last())
+        rig.tracker.onScreenOff()
+        assertNull(store.at)
+        assertNull(throttle.pending) // the pending first classification was cancelled with the screen off
+        rig.now += 60_000L
+        rig.tracker.onScreenOn()
+        rig.tracker.onEvent(youtube, isWindowChange = false, className = null)
+        throttle.fire()
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        assertEquals(listOf("vibrate", "siren.start"), rig.log)
+    }
+
+    @Test
+    fun fw1_screenOffAfterTheFirstClassification_isHandledByTheControllerTransition() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store)
+        val rig = reconnect(store, old)
+        throttle.fire() // first classification: re-arm applied on the released Short
+        assertTrue(rig.controller.snapshot.rearmRequired)
+        rig.tracker.onScreenOff() // ScreenOff clears rearmRequired (L-A1) -> onTransition clears the value
+        assertNull(store.at)
+        assertFalse(rig.controller.snapshot.rearmRequired)
     }
 }

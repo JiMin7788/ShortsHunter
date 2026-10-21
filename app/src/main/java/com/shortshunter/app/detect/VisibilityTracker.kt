@@ -50,7 +50,9 @@ interface ScreenPort {
  * @param onCheckpoint records the open watch period (every [CHECKPOINT_MS] while Shorts is visible)
  * @param screenOn screen state when the service connects (`PowerManager.isInteractive`)
  * @param onFirstClassification called once, with the result of the first classification that runs after connect,
- *   before anything is dispatched (FZ5: `RearmPersistence.onFirstClassification`)
+ *   before anything is dispatched (FZ5: `RearmPersistence.onFirstClassification`). A real screen off seen before that
+ *   classification, or a connect with the screen off, resolves it with `false` instead (FW1: a screen off ends a
+ *   re-arm, L-A1, so a persisted one must not survive it).
  */
 class VisibilityTracker(
     private val ownPackage: String,
@@ -70,6 +72,11 @@ class VisibilityTracker(
     /** Enabled target packages from the latest settings; null until the first settings emission (A6). */
     private var targets: Set<String>? = null
     private var screenOn = screenOn
+
+    init {
+        if (!screenOn) resolveFirstClassification(false) // FW1: connected with the screen off
+    }
+
     private var classifyPending = false
 
     /** Last classifier result emitted to the controller (§6.3: only changes are forwarded). */
@@ -109,6 +116,7 @@ class VisibilityTracker(
 
     /** E1: screen went off: drop pending work, forget visibility and stop the alert ([AlertEvent.ScreenOff]). */
     fun onScreenOff() {
+        resolveFirstClassification(false) // FW1: a real screen off before the first classification ends the re-arm
         screenOn = false
         clear()
         dispatch(AlertEvent.ScreenOff)
@@ -184,15 +192,19 @@ class VisibilityTracker(
             )
         }
         goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending, immediate)
-        if (firstClassification) {
-            firstClassification = false
-            onFirstClassification(decision == ScreenDecision.Classified(true) && !lastVisible)
-        }
+        resolveFirstClassification(decision == ScreenDecision.Classified(true) && !lastVisible)
         when (decision) {
             ScreenDecision.Keep -> Unit
             ScreenDecision.Gone -> emit(false)
             is ScreenDecision.Classified -> emit(decision.shortsVisible)
         }
+    }
+
+    /** FZ5/FW1: [onFirstClassification] once per connection (first classification, screen off, or off at connect). */
+    private fun resolveFirstClassification(shortsVisible: Boolean) {
+        if (!firstClassification) return
+        firstClassification = false
+        onFirstClassification(shortsVisible)
     }
 
     /** §6.3: forward only changes of the classifier boolean; the watch checkpoint (L3) runs while it is true. */
