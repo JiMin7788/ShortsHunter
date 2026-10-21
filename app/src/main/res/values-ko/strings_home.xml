@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Hero: protection status -->
-    <string name="home_hero_protected_title">보호 중</string>
+    <string name="home_hero_protected_title">보호 중이에요</string>
     <string name="home_hero_protected_body">%1$s 감지 중이에요</string>
     <string name="home_hero_off_title">보호가 꺼져 있어요</string>
     <string name="home_hero_off_body">접근성 서비스가 꺼져 있어 아무것도 감지하지 않아요. 눌러서 접근성 설정 열기</string>
-    <string name="home_hero_no_targets_title">감지할 앱 없음</string>
+    <string name="home_hero_no_targets_title">감지할 앱이 없어요</string>
     <string name="home_hero_no_targets_body">모든 앱이 꺼져 있어요. 눌러서 설정에서 앱을 고르세요.</string>
     <string name="home_hero_warning_title">경고 중</string>
     <string name="home_hero_warning_body">지금 숏폼에서 나가면 사이렌이 울리지 않아요.</string>

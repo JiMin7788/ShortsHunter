@@ -129,10 +129,11 @@ fun OnboardingScreen(resumeTick: Int, onDone: () -> Unit) {
                 }
                 STEP_ACTIVITY -> {
                     Title(stringResource(R.string.onb_activity_title))
-                    Body(stringResource(R.string.onb_activity_body))
+                    // FINAL_V1 B3 #3: the body asks for the permission, which cannot help without a step detector.
+                    if (stepDetector) Body(stringResource(R.string.onb_activity_body))
                     if (!stepDetector) {
-                        // L-B1 / FINAL_V1 A2 #2: no step detector, so granting cannot make sirens work: only the
-                        // sensor line (the same strings as the Home card) and a plain Next.
+                        // L-B1 / FINAL_V1 A2 #2: no step detector, so granting cannot make sirens work: only the title,
+                        // the sensor line (the same strings as the Home card) and a plain Next.
                         StatusCard(
                             label = stringResource(R.string.home_problem_sensor_label),
                             value = stringResource(R.string.home_problem_sensor_value),
