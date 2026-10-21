@@ -291,7 +291,7 @@ Mirrors the FIX3 rows of `CLAUDE_CODE_TODO.md` (FZ1, FZ2, FZ5; verdict issues in
 
 - §6 still holds (MVP). P4 rows are blocking: E1/E2/F7, M12-R1 (touch pass-through), M17-R7 (preview stops on screen
   off), iOS-7, FIX1-1 (no alert while the screen is off) and FIX1-3 (alarm volume restored after a force
-  stop, D6) — any FAIL = no release.
+  stop, D6) — any FAIL = no release. FIX3-1 (no crash on configuration changes in Settings) is also blocking.
 - No false "left Shorts" in M16-1/M16-3/FIX2-2/FIX2-4 and every M16-2 cancel within ~0.3 s; a Short in PiP never
   alerts (FIX2-1).
 - Stats rows (M13-*, M16-5, M16-8) lose at most 60 s of watch time; streak values match the definition (no siren and
