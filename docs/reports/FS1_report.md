@@ -18,7 +18,9 @@ Branch: `sound/FS1` · Spec: `docs/modules/M19_SOUND_V1.md` §FS1 · Binding: `d
   expectation updated, 4 new `fs1_*` tests.
 - `app/src/test/java/com/shortshunter/app/effects/AlertPreviewTest.kt` — the fake records progress/unlock; 1 new test.
 - `app/src/test/java/com/shortshunter/app/effects/SirenPlayerTest.kt` — new, the speed curve (4 tests).
-- `CLAUDE_CODE_TODO.md` — 5 device rows (Runtime checks).
+- `app/src/main/java/com/shortshunter/app/detect/ShortsHunterService.kt` — (Lead re-assignment, P4) screen off and
+  call start also call `siren.stop()` so the unlock fanfare is cut.
+- `CLAUDE_CODE_TODO.md` — 6 device rows (Runtime checks).
 
 `AlarmVolumeGuard.kt` did not need to change: the unlock sound uses the same acquire/release pair as the siren.
 
@@ -84,18 +86,17 @@ BUILD SUCCESSFUL in 45s
 | FS1-R6 | During a siren: emergency unlock; screen off; incoming call; "stop siren on exit" on + leave Shorts | Siren stops, no fanfare, alarm volume restored |
 | FS1-R7 | Last step while still on Shorts with warning delay 0 / in the strict window | New siren starts and cuts the fanfare at once |
 | FS1-R8 | Force-stop the app during the fanfare, reopen | Alarm volume repaired to the pre-siren level |
+| FS1-R9 | Walk the last step (fanfare starts), then at once press power; repeat and receive a call during the fanfare | Fanfare stops immediately both times; alarm volume restored |
 
 ## Open questions / assumptions
-1. **P4 residual (Lead decision):** once the last step is walked the state is no longer `Siren`, so a screen off or a
-   call that arrives *while the ≤ 5 s fanfare plays* emits no `StopSiren` (`stop(Idle/Warning/SleepAlert/Allowed)`
-   has none) and the fanfare finishes on its own. The fanfare is never *started* in a call (in-call → no
-   `PlayUnlockSound`), service teardown still calls `siren.stop()`, and the volume is restored on completion. I kept
-   the spec literal instead of adding unspecified effects. If Lead wants a hard cut, the smallest change is to append
-   `StopSiren` (idempotent) to the ScreenOff / CallStarted / in-call transitions when the state is not `Siren`
-   (changes ~10 existing effect-list expectations).
+1. **P4 residual — resolved (Lead decision, attempt 1b):** after the last step the state is no longer `Siren`, so a
+   screen off or call during the ≤ 5 s fanfare emitted no `StopSiren`. Lead re-assigned `detect/ShortsHunterService.kt`
+   for this change only: the screen-off handler and the call monitor's call-start callback now also call
+   `siren.stop()` (idempotent; cuts the fanfare and releases `AlarmVolumeGuard`), after the normal event dispatch. No
+   state-machine change. Runtime row FS1-R9.
 2. Order on a step with steps left: `ShowOverlay` first, then `UpdateSiren` (the spec only says "also emit").
-3. With the default 3 s warning, the D3 re-detect's next siren cuts the ko/en unlock voice (~4 s) — per the contract
-   ("a new siren cuts it"); noted as a device row so the human can judge whether the asset should be shorter.
+3. With the default 3 s warning, the D3 re-detect's next siren cuts the ko/en unlock voice (~4 s) when the user keeps
+   watching — per the contract ("a new siren cuts it"). **Accepted by Lead.**
 4. Between the siren's release and the fanfare's acquire the alarm volume is briefly restored to the baseline (same
    main-thread call, inaudible); this keeps one acquire/release pair per sound, as the spec asks.
 

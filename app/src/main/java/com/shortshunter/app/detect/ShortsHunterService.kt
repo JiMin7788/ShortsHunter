@@ -108,7 +108,12 @@ class ShortsHunterService : AccessibilityService() {
         val tmr = HandlerTimer(main).also { timer = it }
 
         val calls = CallStateMonitor(this) { inCall ->
-            if (inCall) controller?.dispatch(AlertEvent.CallStarted) else controller?.onCallEnded()
+            if (inCall) {
+                controller?.dispatch(AlertEvent.CallStarted)
+                sir.stop() // P4/D15: also cuts an unlock fanfare (state already Idle -> no StopSiren); idempotent
+            } else {
+                controller?.onCallEnded()
+            }
         }
         callMonitor = calls
 
@@ -186,7 +191,10 @@ class ShortsHunterService : AccessibilityService() {
 
         screenMonitor = ScreenStateMonitor(
             context = this,
-            onScreenOff = { vis.onScreenOff() }, // E1: resets visibility, closes the watch period, stops the alert
+            onScreenOff = {
+                vis.onScreenOff() // E1: resets visibility, closes the watch period, stops the alert
+                sir.stop() // P4/D15: also cuts an unlock fanfare (state already Idle -> no StopSiren); idempotent
+            },
             onScreenOn = { vis.onScreenOn() },
         ).also { it.start() }
         // start() does not report the initial state; EnvPort.inCall() samples it per event instead.
