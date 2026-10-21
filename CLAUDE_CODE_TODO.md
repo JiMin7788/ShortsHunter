@@ -8,7 +8,7 @@ Items that need the human, a real device, a Mac or an account (originally: what 
 ## Build + test (local Gradle)
 Local toolchain (2026-10-21): JDK 21 at `%USERPROFILE%\.jdks\jdk-21.0.12.1+1` (Gradle 8.11.1 cannot run on the system JDK 24/25), SDK at `%LOCALAPPDATA%\Android\Sdk`, `local.properties` created.
 Run: `$env:JAVA_HOME="$env:USERPROFILE\.jdks\jdk-21.0.12.1+1"; .\gradlew.bat testDebugUnitTest assembleDebug lintDebug`
-Confirmed 2026-10-21 (main @ 6957ddb, `bash tools/verify/local_verify.sh`): BUILD SUCCESSFUL, 407/407 unit tests, lint 0 errors / 7 warnings (dependency-version notices only), 0 Kotlin warnings; `assembleRelease` + `bundleRelease` build (unsigned). iOS core: `swift test` 91/91 on WSL Swift 6.4.1. Emulator runtime pass 1: `docs/reports/RUNTIME_EMULATOR_report.md`.
+Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD SUCCESSFUL, 412/412 unit tests, lint 0 errors / 7 warnings (dependency-version notices only), 0 Kotlin warnings; `assembleRelease` + `bundleRelease` build (unsigned). iOS core: `swift test` 91/91 on WSL Swift 6.4.1. Emulator runtime passes: `docs/reports/RUNTIME_EMULATOR_report.md`, `RUNTIME_EMULATOR_report2.md`.
 <!-- append -->
 
 ## Data / assets

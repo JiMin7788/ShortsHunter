@@ -1,5 +1,5 @@
 {
- "phase": "v1_final3",
+ "phase": "v1_done",
  "current_wave": 8,
  "modules": {
   "M01": {
@@ -87,8 +87,9 @@
    "note": "merged 252ed88; 14 minors fixed"
   },
   "FINAL_V1": {
-   "status": "in_progress",
-   "attempt": 3
+   "status": "pass",
+   "attempt": 3,
+   "note": "A3/B3/C3 PASS; minors fixed in FIX4/FIX5"
   },
   "FX1": {
    "status": "merged",
@@ -164,7 +165,37 @@
    "status": "merged",
    "attempt": 1,
    "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
+  },
+  "FW1": {
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates"
+  },
+  "FW2": {
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates"
+  },
+  "FW3": {
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates"
+  },
+  "FW4": {
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates"
+  },
+  "FV1": {
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates"
+  },
+  "FV2": {
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates"
   }
  },
- "updated": "2026-10-21T10:14:52+09:00"
+ "updated": "2026-10-21T10:35:40+09:00"
 }

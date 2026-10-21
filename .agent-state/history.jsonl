@@ -63,3 +63,5 @@
 {"ts": "2026-10-21T10:08:55+09:00", "event": "assign", "module": "FZ5", "note": "(backfilled)"}
 {"ts": "2026-10-21T10:23:54+09:00", "event": "verdict", "module": "FINAL_V1", "verdict": "PASS", "attempt": 3, "note": "A3 PASS (2 minor), B3 PASS (3 minor), C3 PASS (5 minor, 2 nit); FIX4 polishes minors"}
 {"ts": "2026-10-21T10:23:54+09:00", "event": "assign", "module": "FW1-FW4", "note": "FIX4 polish of attempt-3 minors"}
+{"ts": "2026-10-21T10:35:40+09:00", "event": "report", "module": "RUNTIME", "note": "emulator pass 2 (pre-FIX3 build): 28 PASS / 3 FAIL (=N1, fixed by FZ1, Lead re-checked on final build: no crash on dark mode / rotation / language) / 3 BLOCKED; N2-N4 fixed in FIX5"}
+{"ts": "2026-10-21T10:35:40+09:00", "event": "verdict", "module": "V1", "verdict": "PASS", "note": "release_checklist \u00a7v1 ticked; phase v1_done; main 412/412, lint 0/7, l10n 164 strict 0, design clean, docs 0, iOS core 91"}
