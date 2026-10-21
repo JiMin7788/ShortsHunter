@@ -44,7 +44,7 @@ Alert palette (overlay, identical in light and dark because it is drawn over oth
 
 | Token | Value | Used for |
 |---|---|---|
-| `alertWarning` | `#E68A00` | Warning card (countdown) |
+| `alertWarning` | `#B35C00` | Warning card (countdown) |
 | `alertSiren` / `alertSirenFlash` | `#D32F2F` / `#6A0F0F` | Siren card, alternating every 500 ms |
 | `alertSleep` | `#1A237E` | Sleep-window card |
 | `alertInfo` | `#00695C` | Free-time (allowance) info card |

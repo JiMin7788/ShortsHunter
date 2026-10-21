@@ -47,3 +47,12 @@
 {"ts": "2026-10-21T06:45:41+09:00", "event": "assign", "module": "FY1,FY2,FY3", "note": "docs/modules/FIX2_RUNTIME.md"}
 {"ts": "2026-10-21T07:23:49+09:00", "event": "lead_fix", "module": "FIX2", "note": "FY1 (delta review PASS) + FY2-FY5 merged; main 397/397, lint 0/7, l10n 162 strict 0, design clean, docs 0, iOS core 86"}
 {"ts": "2026-10-21T07:23:49+09:00", "event": "assign", "module": "FINAL_V1", "note": "attempt 2: reviewers A/B/C + emulator runtime pass 2 on main 0ac7cfa"}
+{"ts": "2026-10-21T06:24:43+09:00", "event": "lead_fix", "module": "LEAD", "note": "(backfilled) d4b567f: versionName 1.0.0, EmojiCompatInitializer removed, 00/01/02/03/M13/M15/CLAUDE.md consistency, TODO hygiene + release section"}
+{"ts": "2026-10-21T06:25:16+09:00", "event": "lead_fix", "module": "LEAD", "note": "(backfilled) ec1f5e0: tools:ignore MissingClass on the startup provider"}
+{"ts": "2026-10-21T07:10:00+09:00", "event": "assign", "module": "FY4,FY5", "note": "(backfilled) M18: ja/zh re-review + declaration sync (FY4), disclosure widening for the window list (FY5)"}
+{"ts": "2026-10-21T07:19:30+09:00", "event": "verdict", "module": "FY1", "verdict": "PASS", "attempt": 1, "note": "(backfilled) delta review PASS, 6 minors -> follow-up 902021b"}
+{"ts": "2026-10-21T07:19:30+09:00", "event": "decision", "module": "LEAD", "note": "(backfilled) Lead decisions L-A1..L-C1 in docs/modules/FIX1_FINAL_V1.md; L-R1..L-R4 (L-R1 = PiP only) in docs/modules/FIX2_RUNTIME.md"}
+{"ts": "2026-10-21T10:07:43+09:00", "event": "verdict", "module": "FINAL_V1", "verdict": "FAIL", "attempt": 2, "note": "B2 FAIL (blocker: Settings crash on config change API 31+; major: iOS Home state line after strict), C2 PASS (7 minors); A2 resumed after rate limit"}
+{"ts": "2026-10-21T10:07:43+09:00", "event": "decision", "module": "LEAD", "note": "L-Z1 alertWarning #B35C00 (contrast), L-Z2 iOS Home state from real state + resync after strict; docs/modules/FIX3_FINAL_V1_2.md"}
+{"ts": "2026-10-21T10:07:43+09:00", "event": "assign", "module": "FZ1-FZ4", "note": "FIX3"}
+{"ts": "2026-10-21T10:07:43+09:00", "event": "lead_fix", "module": "LEAD", "note": "C2 minors: 01 §6 rewritten for VisibilityTracker + window list, ownership of VisibilityTracker/AlarmVolumeGuard, 05 §2, M16 note, 00 D3/E6 + D14 (PiP/dialog), CLAUDE.md map, tools/runtime README, M15:88, 04 alertWarning, TODO hygiene"}

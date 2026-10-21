@@ -13,5 +13,7 @@ Screens (launch with `adb shell am start -n <pkg>/<activity>`):
 - Instagram: `.FeedActivity` (no marker), `.ReelsActivity` (full-screen marker → triggers).
 - TikTok: `.MainActivity` (whole app → triggers, D9).
 
-Limits: real marker IDs are still PROVISIONAL (M02) — this proves the pipeline, not the IDs; the emulator has no step
-detector sensor, so siren unlock by walking stays a device check (use emergency unlock or E6 behavior instead).
+Limits: YouTube marker IDs are confirmed on the emulator's real YouTube (runtime report §3); Instagram stays
+PROVISIONAL. The emulator has no step detector, so every siren becomes the E6 hint (no siren, no emergency button):
+siren, walking and emergency unlock stay device checks. Never run `uiautomator dump` during a warning test (it
+unbinds the accessibility service).

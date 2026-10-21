@@ -16,3 +16,6 @@ L-Z1 iOS Theme.alertWarning.
 ## FZ4 — M18: B2-4 runtime plan copy, B2-5 ko home_hero_off_title one wording on both platforms, C2-4 Play sleep copy.
 ## Lead: C2-1 (01 §1/§3/§6, 05 §2, M16 note), C2-2 (00 D3/E6/L-R rules, CLAUDE.md map, tools/runtime README),
 C2-3 (M15:88), C2-6 (TODO hygiene), C2-7 (history/state), 04 §2 L-Z1.
+
+## FZ5 — re-arm across a reconnect (FINAL_V1 A2 issue 3, Lead decision (a))
+Persist the re-arm (synchronous prefs, set/cleared from onTransition); after connect apply it only to the first post-connect classification inside the strict window; otherwise drop it. Owner: FX1 agent (detect/**, alert/AlertController.kt, tests).
