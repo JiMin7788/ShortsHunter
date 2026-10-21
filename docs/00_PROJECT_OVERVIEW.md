@@ -48,6 +48,7 @@ D1 toggle, daily free time (D8). v1 adds stats/streaks (D10), alert preview, 5 l
 | D12 | compileSdk/targetSdk 36, AGP 8.10.1, Gradle 8.11.1, JDK 17-21 for Gradle. | Play requires target 36 for new apps/updates since 2026-08-31. |
 | D13 | Brand theme with light/dark, dynamic color off; one design system (`04_DESIGN_SYSTEM.md`). | Consistent brand across devices, overlay and iOS. |
 | D14 | "Shorts visible" = a non-picture-in-picture app window of an enabled target classifies as short-form; a Short in PiP counts as left (FIX2 L-R1); a dialog of the same target app over Shorts is not leaving (L-R2). | HOME with YouTube auto-PiP must count as leaving; in-app dialogs must not reset the warning. |
+| D15 | Alarm sound v1 "Shorts Patrol" (temporary, will be replaced): voice/whoop intro → comic siren loop that slows and drops in pitch as you walk → unlock fanfare + voice only when the steps are done. Assets + rules in `docs/06_SOUND.md`; swap = same file names. | Meme-able, shareable alarm; progress you can hear; reward on unlock. |
 
 ## Principles (auto-FAIL)
 

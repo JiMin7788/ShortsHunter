@@ -43,6 +43,7 @@ The moment you hit something the sandbox can't do (Gradle build, androidx compil
 | v1 goals G1-G7, parity matrix, features, waves, loop rule | `docs/03_V1_GOALS.md` |
 | Design system (tokens, components, overlay, icon, audit) | `docs/04_DESIGN_SYSTEM.md` |
 | Localization (locales, rules, glossary, audit) | `docs/05_LOCALIZATION.md` |
+| Alarm sound assets + behaviour (swap guide) | `docs/06_SOUND.md` |
 | Architecture, threading, contracts, file ownership | `docs/01_SYSTEM_ARCHITECTURE.md` |
 | Loop, report/verdict formats, waves | `docs/02_DEVELOPMENT_WORKFLOW.md` |
 | Role guides | `docs/review/{LEAD,AGENT,REVIEWER}_GUIDE.md` |

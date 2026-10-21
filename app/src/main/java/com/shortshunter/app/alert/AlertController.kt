@@ -150,6 +150,8 @@ class AlertController(
             is AlertEffect.ScheduleAllowanceEnd ->
                 timer.schedule(effect.delayMs) { dispatch(AlertEvent.AllowanceElapsed) }
             AlertEffect.CancelAllowanceEnd -> timer.cancel()
+            is AlertEffect.UpdateSiren -> siren.progress(effect.stepsRemaining, effect.totalSteps)
+            is AlertEffect.PlayUnlockSound -> siren.playUnlock(effect.volume)
         }
     }
 }

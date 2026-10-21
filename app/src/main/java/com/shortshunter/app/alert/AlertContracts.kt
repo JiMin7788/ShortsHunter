@@ -92,6 +92,10 @@ sealed interface AlertEffect {
     /** D8: schedule AllowanceElapsed. Shares the single TimerPort slot with ScheduleWarning. */
     data class ScheduleAllowanceEnd(val delayMs: Long) : AlertEffect
     data object CancelAllowanceEnd : AlertEffect
+    /** Sound v1 (D15): a Step was walked during a Siren; the siren may change with progress (e.g. slow down). */
+    data class UpdateSiren(val stepsRemaining: Int, val totalSteps: Int) : AlertEffect
+    /** Sound v1 (D15): the steps were all walked; play the one-shot unlock sound (never on emergency / screen off / call). */
+    data class PlayUnlockSound(val volume: Float) : AlertEffect
 }
 
 data class Transition(val snapshot: AlertSnapshot, val effects: List<AlertEffect>)
@@ -101,7 +105,14 @@ data class Transition(val snapshot: AlertSnapshot, val effects: List<AlertEffect
 
 interface VibrationPort { fun pulse(count: Int); fun cancel() }
 
-interface SirenPort { fun start(volume: Float); fun stop() }
+interface SirenPort {
+    fun start(volume: Float)
+    fun stop()
+    /** D15: walking progress while the siren runs; default no-op keeps simple fakes valid. */
+    fun progress(stepsRemaining: Int, totalSteps: Int) {}
+    /** D15: one-shot unlock sound after the steps are walked; a later [start] or [stop] cuts it. Default no-op. */
+    fun playUnlock(volume: Float) {}
+}
 
 interface OverlayPort {
     /** Show or update in place. [onEmergencyTap] is only wired for OverlayModel.Siren. */

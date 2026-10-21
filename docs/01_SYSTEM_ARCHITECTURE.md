@@ -45,7 +45,7 @@ Paths under `app/src/main/java/com/shortshunter/app/` unless absolute; `res/` = 
 
 | Module | Owned paths |
 |---|---|
-| Lead (M11, contracts) | `alert/AlertContracts.kt`, `detect/UiNode.kt`, `detect/TargetApps.kt`, Gradle files, `AndroidManifest.xml` (except delegated attributes below), `res/xml/**`, `res/raw/siren.wav`, `res/values*/strings.xml`, `tools/**`, `docs/**` except `docs/release/**`, `CLAUDE*.md`, `.agent-state/**` |
+| Lead (M11, contracts) | `alert/AlertContracts.kt`, `detect/UiNode.kt`, `detect/TargetApps.kt`, Gradle files, `AndroidManifest.xml` (except delegated attributes below), `res/xml/**`, `res/raw*/siren*.wav`, `tools/sound/**`, `res/values*/strings.xml`, `tools/**`, `docs/**` except `docs/release/**`, `CLAUDE*.md`, `.agent-state/**` |
 | M12 Design system & overlay v2 | `ui/theme/**`, `ui/components/**`, `effects/OverlayPresenter.kt`, `effects/AlertPreview.kt`, `effects/AlarmVolumeGuard.kt` (+ tests), `res/values*/strings_overlay.xml`, `res/values*/strings_components.xml`, `res/values*/themes.xml` (incl. `values-night`, `values-v31`), `res/drawable/ic_launcher_*.xml`, `res/mipmap-anydpi/**`; manifest attributes `android:icon`, `android:roundIcon`, `android:theme` only |
 | M13 Stats | `stats/**`, tests `stats/**` |
 | M14 Core logic v2 | `detect/ShortFormRules.kt`, `detect/ShortFormClassifier.kt`, `alert/AlertStateMachine.kt`, `settings/**`, tests `detect/ShortFormClassifierTest.kt`, `alert/AlertStateMachineTest.kt`, `settings/**` |
