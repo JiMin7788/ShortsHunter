@@ -68,6 +68,8 @@ class SirenPlayer(
             return
         }
         loop = l
+        // Safety net: a device that drops isLooping after setNextMediaPlayer would otherwise go silent.
+        l.setOnCompletionListener { done -> if (loop === done) restartLoop(done) }
         intro = if (withIntro) prepareIntro(l) else null
         try {
             (intro ?: l).start()
@@ -157,6 +159,22 @@ class SirenPlayer(
         } catch (e: IllegalStateException) {
             Log.e(TAG, "siren loop failed after intro", e)
             stop()
+            return
+        }
+        if (speed != 1f) applySpeed(l)
+    }
+
+    /**
+     * The loop completed although it should loop (a device ignoring isLooping on a next player, or an error, which
+     * reports completion without an error listener): restart it from 0 with the current speed. A player that cannot
+     * restart (error state) is left as before; [stop] releases it.
+     */
+    private fun restartLoop(l: MediaPlayer) {
+        try {
+            l.seekTo(0)
+            l.start()
+        } catch (e: IllegalStateException) {
+            Log.e(TAG, "siren loop restart failed", e)
             return
         }
         if (speed != 1f) applySpeed(l)

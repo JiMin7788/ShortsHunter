@@ -50,6 +50,9 @@ Branch: `sound/FS1` · Spec: `docs/modules/M19_SOUND_V1.md` §FS1 · Binding: `d
   error listener → `stopUnlock()` and returns true (no completion follows); `start()`/`stop()` → cut + released.
 - Stale callbacks are ignored by identity checks (`intro === done`, `unlock === done`); a released MediaPlayer
   delivers no further events anyway.
+- Loop safety net (review minor): the loop player's completion listener restarts it (`seekTo(0)` + `start()`, current
+  speed re-applied) while it is still the current loop (identity-guarded), so a device that ignores `isLooping` after
+  `setNextMediaPlayer` cannot silence the siren; a restart failure is logged and `stop()` still releases it.
 - `halt()` = stop (IllegalStateException tolerated, e.g. error state) + release; never throws.
 
 ## Verify
