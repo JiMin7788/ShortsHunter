@@ -7,6 +7,8 @@
     <string name="stats_chart_day">%1$s %2$s</string>
     <string name="stats_chart_value_m">%1$d분</string>
     <string name="stats_chart_value_hm">%1$d시간 %2$d분</string>
+    <string name="stats_chart_value_hm_stacked">%1$d시간\n%2$d분</string>
+    <string name="stats_chart_value_h">%1$d시간</string>
     <string name="stats_empty">아직 통계가 없어요. ShortsHunter가 숏폼을 감지하면 시청 시간과 참은 기록이 여기에 표시돼요.</string>
 
     <string name="stats_tile_watch_time">시청 시간</string>

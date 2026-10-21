@@ -12,6 +12,10 @@
     <string name="stats_chart_value_m">%1$dm</string>
     <!-- %1$d = hours, %2$d = minutes within the hour -->
     <string name="stats_chart_value_hm">%1$dh %2$dm</string>
+    <!-- Two lines when the one-line form does not fit its bar slot. %1$d = hours, %2$d = minutes -->
+    <string name="stats_chart_value_hm_stacked">%1$dh\n%2$dm</string>
+    <!-- 10 hours or more: hours only. %1$d = hours -->
+    <string name="stats_chart_value_h">%1$dh</string>
     <string name="stats_empty">No stats yet. Once ShortsHunter detects short-form videos, your watch time and wins show up here.</string>
 
     <!-- Tile labels (Home "Today" and Stats totals). The number is shown above the label; quantity = that number. -->
