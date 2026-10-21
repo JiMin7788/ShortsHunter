@@ -35,7 +35,7 @@ Pure: no clocks, no randomness, no I/O. Never throws.
 
 ## Transition table
 **Global first (E1/E2):**
-- `ScreenOff` → Idle, `shortsVisible=false`, effects `stop(state)`. (rearm/strict unchanged)
+- `ScreenOff` → Idle, `shortsVisible=false`, effects `stop(state)`. (rearm cleared since FIX1 L-A1, strict unchanged)
 - `CallStarted` → Idle, effects `stop(state)`.
 - Any event while `env.inCall` → Idle, effects `stop(state)`; additionally `ShortsVisible` sets `shortsVisible=true`,
   `ShortsGone` sets `shortsVisible=false, rearmRequired=false`.
