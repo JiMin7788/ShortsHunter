@@ -300,7 +300,9 @@ private fun rememberCallAudioMode(): Boolean {
         LifecycleStartEffect(audio) {
             inCall = audio.inCallMode()
             val unregister = audio?.let { am -> listenModeChanges(context, am) { inCall = isCallAudioMode(it) } }
-            onStopOrDispose { unregister?.invoke() }
+            // lifecycle-runtime-compose runs this on ON_STOP and again on dispose (rotation, dark mode, language,
+            // activity destroyed while stopped): the removal is a RunOnce, so the second call is a no-op.
+            onStopOrDispose { unregister?.run() }
         }
     }
     return inCall
@@ -309,12 +311,15 @@ private fun rememberCallAudioMode(): Boolean {
 /** True when this AudioManager reports a call mode; no AudioManager counts as no call. */
 private fun AudioManager?.inCallMode(): Boolean = this != null && isCallAudioMode(mode)
 
-/** Adds an `OnModeChangedListener` called on the main thread (API 31+); returns the action that removes it. */
+/**
+ * Adds an `OnModeChangedListener` called on the main thread (API 31+); returns the removal as a [RunOnce], because
+ * `removeOnModeChangedListener` throws `IllegalArgumentException` for a listener that is no longer registered.
+ */
 @RequiresApi(Build.VERSION_CODES.S)
-private fun listenModeChanges(context: Context, audio: AudioManager, onMode: (Int) -> Unit): () -> Unit {
+private fun listenModeChanges(context: Context, audio: AudioManager, onMode: (Int) -> Unit): RunOnce {
     val listener = AudioManager.OnModeChangedListener { mode -> onMode(mode) }
     audio.addOnModeChangedListener(context.mainExecutor, listener)
-    return { audio.removeOnModeChangedListener(listener) }
+    return RunOnce { audio.removeOnModeChangedListener(listener) }
 }
 
 /**

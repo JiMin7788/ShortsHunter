@@ -31,6 +31,21 @@ internal fun previewBlock(alertActive: Boolean, inCall: Boolean): PreviewBlock =
     else -> PreviewBlock.NONE
 }
 
+/**
+ * Runs [action] on the first [run] only; later calls do nothing. Guards cleanup that a lifecycle effect may call twice
+ * (`LifecycleStartEffect.onStopOrDispose` runs on ON_STOP and again on dispose). Main thread, not synchronized.
+ */
+internal class RunOnce(private val action: () -> Unit) {
+    private var done = false
+
+    /** Runs the action unless it already ran. */
+    fun run() {
+        if (done) return
+        done = true
+        action()
+    }
+}
+
 /** Strict-mode window (E4, `AlertConfig.strictWindowMs`) in whole minutes, for the Settings captions. */
 internal fun strictWindowMinutes(strictWindowMs: Long): Int = (strictWindowMs.coerceAtLeast(0L) / 60_000L).toInt()
 

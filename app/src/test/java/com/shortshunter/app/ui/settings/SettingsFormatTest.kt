@@ -38,6 +38,21 @@ class SettingsFormatTest {
     }
 
     @Test
+    fun runOnce_runsTheActionOnlyOnce() {
+        // FINAL_V1 B2 #1: onStopOrDispose runs on ON_STOP and again on dispose; the listener removal must not repeat.
+        var calls = 0
+        val remove = RunOnce { calls++ }
+        assertEquals(0, calls)
+        remove.run()
+        remove.run()
+        remove.run()
+        assertEquals(1, calls)
+        val next = RunOnce { calls++ } // a new registration after ON_START gets its own guard
+        next.run()
+        assertEquals(2, calls)
+    }
+
+    @Test
     fun strictWindowMinutes_wholeMinutes_fromAlertConfig() {
         // L-B3: the emergency and free-time captions quote AlertConfig().strictWindowMs (E4: 30 min).
         assertEquals(30, strictWindowMinutes(AlertConfig().strictWindowMs))
