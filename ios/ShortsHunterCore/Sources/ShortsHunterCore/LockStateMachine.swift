@@ -190,7 +190,8 @@ public struct LockEnv: Equatable {
 /// drop and the full free time starts again.
 public enum LockStateMachine {
     /// Length of the strict window after an emergency unlock (E4).
-    public static let strictWindow: TimeInterval = 30 * 60
+    public static let strictWindowMin = 30
+    public static let strictWindow: TimeInterval = TimeInterval(strictWindowMin * 60)
     /// Threshold used in the strict window (and as the smallest threshold DeviceActivity supports).
     public static let strictThresholdMin = 1
 
@@ -410,6 +411,7 @@ public enum LockStateMachine {
     /// threshold of the remaining free time (1 minute in the strict window or at bedtime with none left).
     private static func armLimit(_ s: LockSnapshot, env: LockEnv, cfg: HunterSettings) -> (LockSnapshot, [LockEffect]) {
         var n = s
+        if !strictActive(s, env) { n.strictUntil = nil } // an ended window is forgotten once the normal flow resumes
         n.shieldCounted = false
         n.grantArmed = false
         let left = freeTimeLeft(s, cfg)
@@ -436,6 +438,14 @@ public enum LockStateMachine {
     }
 
     private static func freeTimeLeft(_ s: LockSnapshot, _ cfg: HunterSettings) -> Int { cfg.freeTimeMin - s.usageMin }
+
+    /// Lead decision L-Z2: the strict window has ended while today's state is still `.monitoring`, so its 1-minute
+    /// limit is still armed (DeviceActivity sends no event when the window ends). The app sends ``LockEvent/resync``
+    /// on foreground: the normal flow resumes (standing shield with no free time left, else the remaining free time).
+    public static func strictEnded(_ s: LockSnapshot, env: LockEnv) -> Bool {
+        guard s.day == env.today, s.state == .monitoring, let until = s.strictUntil else { return false }
+        return env.now >= until
+    }
 
     /// Whether the strict window is running at `env.now`.
     public static func strictActive(_ s: LockSnapshot, _ env: LockEnv) -> Bool {

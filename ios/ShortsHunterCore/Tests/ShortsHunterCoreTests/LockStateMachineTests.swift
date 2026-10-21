@@ -484,4 +484,52 @@ final class LockStateMachineTests: XCTestCase {
         XCTAssertEqual(legacy.walkTotal(fallback: 100), 100)
         XCTAssertEqual(legacy.walkTotal(fallback: 50), 70, "never below the steps left")
     }
+
+    // MARK: FIX3 L-Z2 — strict window ended without usage → foreground resync resumes the normal flow
+
+    func testStrictEndedOnlyAfterTheWindowWhileMonitoring() {
+        let unlock = at(11)
+        let (afterUnlock, _) = reduce(snap(.shielded(stepsRemaining: 100), on: unlock, counted: true), .emergencyUnlock,
+                                      cfg(freeTime: 0), at: unlock)
+        XCTAssertEqual(afterUnlock.armedThresholdMin, LockStateMachine.strictThresholdMin)
+        XCTAssertFalse(LockStateMachine.strictEnded(afterUnlock, env: env(at(11, 29))), "window still running")
+        XCTAssertTrue(LockStateMachine.strictEnded(afterUnlock, env: env(at(11, 31))))
+        XCTAssertFalse(LockStateMachine.strictEnded(afterUnlock, env: env(at(12, dayOffset: 1))), "a new day rolls instead")
+        var shielded = afterUnlock
+        shielded.state = .shielded(stepsRemaining: 100)
+        XCTAssertFalse(LockStateMachine.strictEnded(shielded, env: env(at(11, 31))))
+        XCTAssertFalse(LockStateMachine.strictEnded(snap(.monitoring, on: noon, armed: 30), env: env(noon)))
+    }
+
+    func testResyncAfterStrictEndedWithoutFreeTimeRaisesStandingShield() {
+        let start = snap(.monitoring, on: noon, usage: 0, armed: 1, strictUntil: at(11, 30))
+        let (s, fx) = reduce(start, .resync, cfg(freeTime: 0, steps: 100))
+        XCTAssertEqual(s.state, .shielded(stepsRemaining: 100))
+        XCTAssertFalse(s.shieldCounted, "a standing shield, not a siren")
+        XCTAssertNil(s.strictUntil, "the ended window is forgotten")
+        XCTAssertEqual(fx, [.applyShield, .startMonitoring(thresholdMin: 0)])
+        XCTAssertFalse(LockStateMachine.strictEnded(s, env: env(noon)))
+    }
+
+    func testResyncAfterStrictEndedWithFreeTimeLeftArmsTheRest() {
+        let start = snap(.monitoring, on: noon, usage: 5, armed: 1, strictUntil: at(11, 30))
+        let (s, fx) = reduce(start, .resync, cfg(freeTime: 20))
+        XCTAssertEqual(s.state, .monitoring)
+        XCTAssertEqual(s.armedThresholdMin, 15)
+        XCTAssertNil(s.strictUntil)
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 15)])
+        XCTAssertFalse(LockStateMachine.strictEnded(s, env: env(noon)), "fires once")
+    }
+
+    func testResyncInsideStrictWindowKeepsIt() {
+        let start = snap(.monitoring, on: noon, usage: 0, armed: 1, strictUntil: at(12, 20))
+        let (s, fx) = reduce(start, .resync, cfg(freeTime: 0))
+        XCTAssertEqual(s.strictUntil, at(12, 20))
+        XCTAssertEqual(fx, [.removeShield, .startMonitoring(thresholdMin: 1)])
+    }
+
+    func testStrictWindowConstantsAgree() {
+        XCTAssertEqual(LockStateMachine.strictWindow, TimeInterval(LockStateMachine.strictWindowMin * 60))
+        XCTAssertEqual(LockStateMachine.strictWindowMin, 30)
+    }
 }

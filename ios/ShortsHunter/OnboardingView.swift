@@ -1,4 +1,5 @@
 import FamilyControls
+import ShortsHunterCore
 import SwiftUI
 import UIKit
 
@@ -64,7 +65,7 @@ struct OnboardingView: View {
         switch step {
         case .intro:
             title("onb_intro_title")
-            paragraph("onb_intro_body_ios")
+            paragraph("onb_intro_body_ios \(HunterSettings().unlockSteps)")
         case .screenTime:
             title("onb_screentime_title")
             paragraph("onb_screentime_intro")
@@ -96,7 +97,7 @@ struct OnboardingView: View {
             }
         case .notifications:
             title("onb_notif_title")
-            paragraph("onb_notif_body")
+            paragraph("onb_notif_body \(ThresholdPlan.warningLeadMin)")
             if model.notificationStatus == .notDetermined {
                 Button("onb_notif_button") { Task { await model.requestNotifications() } }
                     .buttonStyle(PrimaryButtonStyle())
@@ -107,7 +108,7 @@ struct OnboardingView: View {
                 .font(Theme.Typography.label)
             if !model.notificationsAllowed {
                 // Same consequence text as the Home card (FIX1 B2/B11).
-                Caption(text: "notif_denied_body")
+                Caption(text: "notif_denied_body \(ThresholdPlan.warningLeadMin)")
             }
         case .apps:
             title("onb_apps_title")

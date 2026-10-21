@@ -23,7 +23,7 @@ enum Notifier {
         switch kind {
         case .warning:
             content.title = String(localized: "overlay_warning_title")
-            content.body = String(localized: "notif_warning_body")
+            content.body = String(localized: "notif_warning_body \(ThresholdPlan.warningLeadMin)")
             content.sound = .default
             content.interruptionLevel = .timeSensitive
         case .siren:
