@@ -6,7 +6,7 @@
     <string name="settings_section_targets">检测对象</string>
     <string name="settings_youtube">YouTube Shorts</string>
     <string name="settings_instagram">Instagram Reels</string>
-    <string name="settings_tiktok">TikTok（抖音）</string>
+    <string name="settings_tiktok">TikTok\u2060（\u2060抖\u2060音\u2060）</string>
     <string name="settings_tiktok_caption">整个应用</string>
 
     <string name="settings_section_free_time">自由时间</string>

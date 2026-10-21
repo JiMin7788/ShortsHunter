@@ -14,8 +14,8 @@
     </plurals>
     <string name="overlay_emergency_none">今日の緊急解除は使い切りました</string>
     <string name="overlay_steps_unavailable_title">歩数センサーを使えません</string>
-    <string name="overlay_steps_unavailable_body">歩数計測には身体活動の権限を許可してください</string>
-    <string name="overlay_steps_no_sensor_body">この端末は歩数を数えられません。警告のみです</string>
+    <string name="overlay_steps_unavailable_body">歩数計測には身体活動の権限が必要です</string>
+    <string name="overlay_steps_no_sensor_body">歩数を数えられないため、警告のみです</string>
     <string name="overlay_allowance_title">フリータイム中です</string>
     <plurals name="overlay_allowance_body">
         <item quantity="other">今日の残りフリータイム：%1$d分</item>

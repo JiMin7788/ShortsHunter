@@ -17,7 +17,8 @@
     </plurals>
     <string name="home_app_shorts">Shorts</string>
     <string name="home_app_reels">Reels</string>
-    <string name="home_app_tiktok">TikTok（抖音）</string>
+    <!-- U+2060 word joiners keep "TikTok（抖音）" on one line (runtime report 2, N3). -->
+    <string name="home_app_tiktok">TikTok\u2060（\u2060抖\u2060音\u2060）</string>
 
     <!-- Setup problems -->
     <string name="home_problem_activity_label">身体活动权限</string>
