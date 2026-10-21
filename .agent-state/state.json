@@ -195,7 +195,12 @@
    "status": "merged",
    "attempt": 1,
    "note": "Lead-reviewed diff + gates"
+  },
+  "M19": {
+   "status": "pass",
+   "attempt": 1,
+   "note": "alarm sound v1 (temporary, D15); FS1+FS2 merged; review PASS + 3 minors fixed"
   }
  },
- "updated": "2026-10-21T10:35:40+09:00"
+ "updated": "2026-10-22T02:48:08+09:00"
 }
