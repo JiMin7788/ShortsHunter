@@ -71,6 +71,11 @@ final class AppModel: ObservableObject {
     /// End of the strict window if it is running.
     var strictUntil: Date? { snapshot.strictUntil.flatMap { $0 > Date() ? $0 : nil } }
 
+    /// Bedtime is enabled and now is inside it (Home shows the bedtime line only then, L-Z2).
+    var inSleepWindow: Bool {
+        LockEnv.make(now: Date(), timeZone: .current, settings: settings, emergencyLog: emergencyLog).inSleepWindow
+    }
+
     var motionAllowed: Bool { motionStatus == .authorized }
 
     /// Steps can't be counted (no sensor, or Motion & Fitness denied/restricted). Lead decision Q4: the shield
@@ -92,7 +97,14 @@ final class AppModel: ObservableObject {
     /// App became active: refresh permissions, catch up a missed day roll, reload shared state.
     func onForeground() {
         refreshPermissions()
-        if monitoringActive { engine.send(.dayRolled) }
+        if monitoringActive {
+            let rolled = engine.send(.dayRolled)
+            // L-Z2: no event fires when the strict window ends; resume the normal flow now (standing shield when no
+            // free time is left, else the rest of today's free time).
+            let env = LockEnv.make(now: Date(), timeZone: .current, settings: store.loadSettings(),
+                                   emergencyLog: store.loadEmergencyLog())
+            if LockStateMachine.strictEnded(rolled, env: env) { engine.send(.resync) }
+        }
         reload()
     }
 

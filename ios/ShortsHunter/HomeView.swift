@@ -67,21 +67,30 @@ struct HomeView: View {
                 // The grant size, not time left: Screen Time reports no partial usage (FIX1 B9).
                 stateLine(Text("home_state_granted \(max(0, until - model.snapshot.usageMin))"), "lock.open.fill")
             case .warned:
-                stateLine(Text("home_state_warned"), "exclamationmark.triangle.fill")
+                stateLine(Text("home_state_warned \(ThresholdPlan.warningLeadMin)"), "exclamationmark.triangle.fill")
             case .sleepNotified:
                 stateLine(Text("home_state_bedtime"), "moon.zzz.fill")
             case .monitoring:
                 if let until = model.strictUntil {
-                    stateLine(Text("home_state_strict \(until.formatted(date: .omitted, time: .shortened))"),
-                              "bolt.shield.fill")
-                } else if model.settings.freeTimeMin > 0 {
+                    stateLine(strictText(until), "bolt.shield.fill")
+                } else if model.inSleepWindow {
+                    stateLine(Text("home_state_bedtime"), "moon.zzz.fill")
+                } else if model.settings.freeTimeMin > model.snapshot.usageMin {
                     stateLine(Text("home_state_free_time \(model.settings.freeTimeMin)"), "hourglass")
                 } else {
-                    // No free time and not shielded: only possible at bedtime.
-                    stateLine(Text("home_state_bedtime"), "moon.zzz.fill")
+                    // No free time left outside bedtime: only the armed last limit stands between the user and the
+                    // shield (the foreground resync turns an ended strict window into the standing shield, L-Z2).
+                    stateLine(Text("home_state_limit_next \(max(1, model.snapshot.armedThresholdMin))"),
+                              "exclamationmark.triangle.fill")
                 }
             }
         }
+    }
+
+    /// Strict line with the core's 1-minute limit (B2-6).
+    private func strictText(_ until: Date) -> Text {
+        let time = until.formatted(date: .omitted, time: .shortened)
+        return Text("home_state_strict \(time) \(LockStateMachine.strictThresholdMin)")
     }
 
     private func stateLine(_ text: Text, _ symbol: String) -> some View {

@@ -1,3 +1,4 @@
+import ShortsHunterCore
 import SwiftUI
 
 // SwiftUI counterparts of the shared components in 04 §5 (same names, same roles, Theme tokens only).
@@ -339,7 +340,8 @@ struct NotificationsOffCard: View {
     let onOpenSettings: () -> Void
 
     var body: some View {
-        ProblemCard(symbol: "bell.slash.fill", title: "notif_denied_title", message: "notif_denied_body",
+        ProblemCard(symbol: "bell.slash.fill", title: "notif_denied_title",
+                    message: "notif_denied_body \(ThresholdPlan.warningLeadMin)",
                     actionLabel: neverAsked ? "onb_notif_button" : "onb_open_settings",
                     action: neverAsked ? onAllow : onOpenSettings)
     }

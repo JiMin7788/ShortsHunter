@@ -61,7 +61,7 @@ struct StatsView: View {
             StatTile(value: Text(totals.resisted, format: .number),
                      label: "stats_tile_resisted_days \(totals.resisted)", positive: true)
         }
-        Caption(text: "stats_resisted_caption_ios")
+        Caption(text: "stats_resisted_caption_ios \(ThresholdPlan.warningLeadMin)")
     }
 
     /// Narrow weekday name of a local day index in the user's locale (05 §3).

@@ -36,7 +36,7 @@ enum Theme {
     // MARK: Alert palette (identical in light and dark; text always white). Shield card and alert notifications only.
 
     enum Alert {
-        static let warning = UIColor(rgb: 0xE68A00)
+        static let warning = UIColor(rgb: 0xB35C00) // L-Z1: white text ≈ 4.7:1
         static let siren = UIColor(rgb: 0xD32F2F)
         static let sirenFlash = UIColor(rgb: 0x6A0F0F)
         static let sleep = UIColor(rgb: 0x1A237E)

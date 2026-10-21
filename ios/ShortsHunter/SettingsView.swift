@@ -73,7 +73,7 @@ struct SettingsView: View {
                 Card {
                     Text("settings_emergency_today \(model.emergencyUsed) \(EmergencyLog.dailyLimit)")
                         .font(Theme.Typography.body)
-                    Caption(text: "settings_emergency_caption_ios")
+                    Caption(text: Self.emergencyCaption)
                     // Same 30-day window as the empty text, newest first.
                     let entries = EmergencyLog.prune(model.emergencyLog ?? [], now: Date()).sorted(by: >)
                     if entries.isEmpty {
@@ -113,6 +113,13 @@ struct SettingsView: View {
 
     private func freeTimeText(_ minutes: Int) -> Text {
         minutes == 0 ? Text("settings_off") : Text("settings_free_time_value \(minutes)")
+    }
+
+    /// "Up to 3 a day. After one, for 30 min every limit is 1 min": rule numbers from the core (B2-6).
+    private static var emergencyCaption: LocalizedStringKey {
+        let window = LockStateMachine.strictWindowMin
+        let limit = LockStateMachine.strictThresholdMin
+        return "settings_emergency_caption_ios \(EmergencyLog.dailyLimit) \(window) \(limit)"
     }
 
     private static var version: String {

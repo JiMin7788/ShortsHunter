@@ -258,6 +258,53 @@
         }
       }
     },
+    "home_state_limit_next %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The next %lld minute of use brings the shield back"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The next %lld minutes of use bring the shield back"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld분만 더 쓰면 다시 차단돼요"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あと%lld分使うと再びブロックされます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再使用%lld分钟就会再次屏蔽"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再使用%lld分鐘就會再次封鎖"
+          }
+        }
+      }
+    },
     "home_state_shielded %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -293,72 +340,84 @@
         }
       }
     },
-    "home_state_strict %@" : {
+    "home_state_strict %@ %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strict mode until %@: the next limit comes after 1 minute"
+            "value" : "Strict mode until %1$@: the next limit comes after %2$lld min"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@까지 엄격 모드: 1분만 써도 다시 차단돼요"
+            "value" : "%1$@까지 엄격 모드: %2$lld분만 써도 다시 차단돼요"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@まで厳格モード：1分使うと再びブロックされます"
+            "value" : "%1$@まで厳格モード：%2$lld分使うと再びブロックされます"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "严格模式持续到%@：使用1分钟就会再次屏蔽"
+            "value" : "严格模式持续到%1$@：使用%2$lld分钟就会再次屏蔽"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "嚴格模式持續到%@：使用1分鐘就會再次封鎖"
+            "value" : "嚴格模式持續到%1$@：使用%2$lld分鐘就會再次封鎖"
           }
         }
       }
     },
-    "home_state_warned" : {
+    "home_state_warned %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Less than 1 minute left before the shield"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Less than %lld minute left before the shield"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Less than %lld minutes left before the shield"
+                }
+              }
+            }
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1분 안에 차단돼요"
+            "value" : "%lld분 안에 차단돼요"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1分以内にブロックされます"
+            "value" : "%lld分以内にブロックされます"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不到1分钟就会被屏蔽"
+            "value" : "不到%lld分钟就会被屏蔽"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不到1分鐘就會被封鎖"
+            "value" : "不到%lld分鐘就會被封鎖"
           }
         }
       }
@@ -608,37 +667,37 @@
         }
       }
     },
-    "notif_denied_body" : {
+    "notif_denied_body %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You won't get the 1-minute warning or the siren sound when the shield goes up, and the shield can't take you to the walking screen. Open ShortsHunter yourself to walk, or turn notifications on."
+            "value" : "You won't get the %lld-minute warning or the siren sound when the shield goes up, and the shield can't take you to the walking screen. Open ShortsHunter yourself to walk, or turn notifications on."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "차단 1분 전 경고도, 차단될 때 울리는 사이렌 소리도 받을 수 없고, 차단 화면에서 걷기 화면으로 갈 수도 없어요. ShortsHunter를 직접 열어 걷거나 알림을 켜 주세요."
+            "value" : "차단 %lld분 전 경고도, 차단될 때 울리는 사이렌 소리도 받을 수 없고, 차단 화면에서 걷기 화면으로 갈 수도 없어요. ShortsHunter를 직접 열어 걷거나 알림을 켜 주세요."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ブロック1分前の警告も、ブロック時のサイレン音も届かず、ブロック画面から歩行画面に移ることもできません。ShortsHunter を自分で開いて歩くか、通知をオンにしてください。"
+            "value" : "ブロック%lld分前の警告も、ブロック時のサイレン音も届かず、ブロック画面から歩行画面に移ることもできません。ShortsHunter を自分で開いて歩くか、通知をオンにしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你不会收到屏蔽前1分钟的警告，屏蔽时也不会响起警报声，屏蔽页面也无法带你进入步行页面。请自己打开 ShortsHunter 走路，或开启通知。"
+            "value" : "你不会收到屏蔽前%lld分钟的警告，屏蔽时也不会响起警报声，屏蔽页面也无法带你进入步行页面。请自己打开 ShortsHunter 走路，或开启通知。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你不會收到封鎖前1分鐘的警告，封鎖時也不會響起警報聲，封鎖畫面也無法帶你進入步行畫面。請自己打開 ShortsHunter 走路，或開啟通知。"
+            "value" : "你不會收到封鎖前%lld分鐘的警告，封鎖時也不會響起警報聲，封鎖畫面也無法帶你進入步行畫面。請自己打開 ShortsHunter 走路，或開啟通知。"
           }
         }
       }
@@ -748,37 +807,49 @@
         }
       }
     },
-    "notif_warning_body" : {
+    "notif_warning_body %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 minute left before the shield. Close the app now."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute left before the shield. Close the app now."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes left before the shield. Close the app now."
+                }
+              }
+            }
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1분 뒤에 차단돼요. 지금 앱을 닫으세요."
+            "value" : "%lld분 뒤에 차단돼요. 지금 앱을 닫으세요."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あと1分でブロックされます。今すぐアプリを閉じましょう。"
+            "value" : "あと%lld分でブロックされます。今すぐアプリを閉じましょう。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还有1分钟就会被屏蔽。现在就关掉应用吧。"
+            "value" : "还有%lld分钟就会被屏蔽。现在就关掉应用吧。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再1分鐘就會被封鎖。現在就關掉 App 吧。"
+            "value" : "再%lld分鐘就會被封鎖。現在就關掉 App 吧。"
           }
         }
       }
@@ -1133,37 +1204,37 @@
         }
       }
     },
-    "onb_intro_body_ios" : {
+    "onb_intro_body_ios %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick the apps where you watch short-form videos, like YouTube, Instagram and TikTok. Use them past your daily free time and a siren card shields them.\n\nTo lift the shield, walk a set number of steps (100 by default). You get a few minutes, then the shield comes back.\n\nOn the walking screen the siren is loud even in silent mode. It stops right away when a call comes in."
+            "value" : "Pick the apps where you watch short-form videos, like YouTube, Instagram and TikTok. Use them past your daily free time and a siren card shields them.\n\nTo lift the shield, walk a set number of steps (%lld by default). You get a few minutes, then the shield comes back.\n\nOn the walking screen the siren is loud even in silent mode. It stops right away when a call comes in."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube, Instagram, TikTok처럼 숏폼을 보는 앱을 골라 주세요. 하루 자유 시간을 넘겨 쓰면 사이렌 화면으로 앱이 차단돼요.\n\n차단을 풀려면 정해진 걸음 수(기본 100걸음)를 걸어야 해요. 몇 분 쓸 수 있고, 그 뒤엔 다시 차단돼요.\n\n걷기 화면의 사이렌은 무음 모드에서도 크게 울려요. 전화가 오면 즉시 멈춰요."
+            "value" : "YouTube, Instagram, TikTok처럼 숏폼을 보는 앱을 골라 주세요. 하루 자유 시간을 넘겨 쓰면 사이렌 화면으로 앱이 차단돼요.\n\n차단을 풀려면 정해진 걸음 수(기본 %lld걸음)를 걸어야 해요. 몇 분 쓸 수 있고, 그 뒤엔 다시 차단돼요.\n\n걷기 화면의 사이렌은 무음 모드에서도 크게 울려요. 전화가 오면 즉시 멈춰요."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube、Instagram、TikTok など、ショート動画を見るアプリを選んでください。1日のフリータイムを超えて使うと、サイレンカードでブロックされます。\n\nブロックを解除するには、決められた歩数（デフォルトは100歩）を歩きます。数分使えるようになり、その後またブロックされます。\n\n歩行画面のサイレンは、サイレントモードでも大きな音で鳴ります。電話がかかってくると、すぐに止まります。"
+            "value" : "YouTube、Instagram、TikTok など、ショート動画を見るアプリを選んでください。1日のフリータイムを超えて使うと、サイレンカードでブロックされます。\n\nブロックを解除するには、決められた歩数（デフォルトは%lld歩）を歩きます。数分使えるようになり、その後またブロックされます。\n\n歩行画面のサイレンは、サイレントモードでも大きな音で鳴ります。電話がかかってくると、すぐに止まります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择你常看短视频的应用，比如 YouTube、Instagram 和 TikTok（抖音）。超过每天的自由时间后，这些应用会被警报卡片屏蔽。\n\n要解除屏蔽，需要走完指定的步数（默认100步）。之后可以再用几分钟，然后会再次被屏蔽。\n\n在步行页面中，即使开启静音模式，警报也会很响。来电时会立即停止。"
+            "value" : "选择你常看短视频的应用，比如 YouTube、Instagram 和 TikTok（抖音）。超过每天的自由时间后，这些应用会被警报卡片屏蔽。\n\n要解除屏蔽，需要走完指定的步数（默认%lld步）。之后可以再用几分钟，然后会再次被屏蔽。\n\n在步行页面中，即使开启静音模式，警报也会很响。来电时会立即停止。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇你常看短影音的 App，例如 YouTube、Instagram 和 TikTok。超過每天的自由時間後，這些 App 會被警報卡片封鎖。\n\n要解除封鎖，必須走完設定的步數（預設100步）。之後可以再用幾分鐘，然後會再次被封鎖。\n\n在步行畫面中，即使開啟靜音模式，警報也會很大聲。來電時會立即停止。"
+            "value" : "選擇你常看短影音的 App，例如 YouTube、Instagram 和 TikTok。超過每天的自由時間後，這些 App 會被警報卡片封鎖。\n\n要解除封鎖，必須走完設定的步數（預設%lld步）。之後可以再用幾分鐘，然後會再次被封鎖。\n\n在步行畫面中，即使開啟靜音模式，警報也會很大聲。來電時會立即停止。"
           }
         }
       }
@@ -1413,37 +1484,49 @@
         }
       }
     },
-    "onb_notif_body" : {
+    "onb_notif_body %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ShortsHunter warns you 1 minute before the shield, sounds the siren when it goes up, and opens the walking screen when you tap \"Walk to unlock\". Without notifications you'll only see the shield."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ShortsHunter warns you %lld minute before the shield, sounds the siren when it goes up, and opens the walking screen when you tap \"Walk to unlock\". Without notifications you'll only see the shield."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ShortsHunter warns you %lld minutes before the shield, sounds the siren when it goes up, and opens the walking screen when you tap \"Walk to unlock\". Without notifications you'll only see the shield."
+                }
+              }
+            }
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter는 차단 1분 전에 경고하고, 차단되면 사이렌을 울리며, \"걸어서 해제하기\"를 누르면 걷기 화면을 열어 줘요. 알림을 끄면 차단 화면만 보여요."
+            "value" : "ShortsHunter는 차단 %lld분 전에 경고하고, 차단되면 사이렌을 울리며, \"걸어서 해제하기\"를 누르면 걷기 화면을 열어 줘요. 알림을 끄면 차단 화면만 보여요."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter はブロックの1分前に警告し、ブロック時にサイレンを鳴らし、「歩いて解除」をタップすると歩行画面を開きます。通知がオフだと、ブロック画面だけが表示されます。"
+            "value" : "ShortsHunter はブロックの%lld分前に警告し、ブロック時にサイレンを鳴らし、「歩いて解除」をタップすると歩行画面を開きます。通知がオフだと、ブロック画面だけが表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter 会在屏蔽前1分钟发出警告，屏蔽时响起警报，点按“走路解锁”时打开步行页面。关闭通知后，你只会看到屏蔽页面。"
+            "value" : "ShortsHunter 会在屏蔽前%lld分钟发出警告，屏蔽时响起警报，点按“走路解锁”时打开步行页面。关闭通知后，你只会看到屏蔽页面。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ShortsHunter 會在封鎖前1分鐘發出警告，封鎖時響起警報，點一下「走路解鎖」時打開步行畫面。關閉通知後，你只會看到封鎖畫面。"
+            "value" : "ShortsHunter 會在封鎖前%lld分鐘發出警告，封鎖時響起警報，點一下「走路解鎖」時打開步行畫面。關閉通知後，你只會看到封鎖畫面。"
           }
         }
       }
@@ -2265,37 +2348,37 @@
         }
       }
     },
-    "settings_emergency_caption_ios" : {
+    "settings_emergency_caption_ios %lld %lld %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Up to 3 a day. After one, for 30 minutes every limit is 1 minute (strict mode)."
+            "value" : "Up to %1$lld a day. After one, for %2$lld min every limit is %3$lld min (strict mode)."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "하루 최대 3회예요. 사용하면 30분 동안은 1분만 써도 다시 차단돼요(엄격 모드)."
+            "value" : "하루 최대 %1$lld회예요. 사용하면 %2$lld분 동안은 %3$lld분만 써도 다시 차단돼요(엄격 모드)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1日3回まで。使うと30分間は1分使うだけで再びブロックされます（厳格モード）。"
+            "value" : "1日%1$lld回まで。使うと%2$lld分間は%3$lld分使うだけで再びブロックされます（厳格モード）。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天最多3次。使用后30分钟内，每次使用1分钟就会再次屏蔽（严格模式）。"
+            "value" : "每天最多%1$lld次。使用后%2$lld分钟内，每次使用%3$lld分钟就会再次屏蔽（严格模式）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天最多3次。使用後30分鐘內，每次使用1分鐘就會再次封鎖（嚴格模式）。"
+            "value" : "每天最多%1$lld次。使用後%2$lld分鐘內，每次使用%3$lld分鐘就會再次封鎖（嚴格模式）。"
           }
         }
       }
@@ -3638,7 +3721,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No stats yet. When the apps you picked reach a limit, your sirens, steps and wins show up here."
+            "value" : "No stats yet. When the apps you picked reach a limit, your sirens, steps and days resisted show up here."
           }
         },
         "ko" : {
@@ -3667,37 +3750,37 @@
         }
       }
     },
-    "stats_resisted_caption_ios" : {
+    "stats_resisted_caption_ios %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days resisted: days you closed the apps after the 1-minute warning, before the shield."
+            "value" : "Days resisted: days you closed the apps after the %lld-minute warning, before the shield."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "참은 날: 1분 전 경고를 받고 차단되기 전에 앱을 닫은 날이에요."
+            "value" : "참은 날: %lld분 전 경고를 받고 차단되기 전에 앱을 닫은 날이에요."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我慢できた日数：1分前の警告のあと、ブロックされる前にアプリを閉じた日の数です。"
+            "value" : "我慢できた日数：%lld分前の警告のあと、ブロックされる前にアプリを閉じた日の数です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "忍住了的天数：收到1分钟警告后、在被屏蔽前关掉应用的天数。"
+            "value" : "忍住了的天数：收到%lld分钟警告后、在被屏蔽前关掉应用的天数。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "忍住了的天數：收到1分鐘警告後、在被封鎖前關掉 App 的天數。"
+            "value" : "忍住了的天數：收到%lld分鐘警告後、在被封鎖前關掉 App 的天數。"
           }
         }
       }
