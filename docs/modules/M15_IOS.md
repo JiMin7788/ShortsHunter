@@ -85,7 +85,7 @@ about. All strings via the String Catalog in 5 languages (05).
 
 ## Lead decisions (after review attempt 1)
 - R1 Deployment target **iOS 17.4** (was 16.0): `DeviceActivityEvent(..., includesPastActivity: false)` makes re-armed
-  thresholds (grant, strict, resync) count from the restart; iOS 17.4 (R1)-17.3 counted from 00:00 and broke the walk →
+  thresholds (grant, strict, resync) count from the restart; iOS 16.0-17.3 counted from 00:00 and broke the walk →
   grant loop. Remove the pre-17.4 code paths. (iOS 17.4+ is the overwhelming majority in 2026.)
 - R2 iOS Home "Today" has no Resisted tile (iOS only knows it at day end); Resisted stays in the 7-day Stats totals.
   Documented platform difference.

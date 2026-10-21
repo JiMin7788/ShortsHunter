@@ -16,7 +16,8 @@
 ## 2. File layout and ownership
 
 - Each module keeps its strings in `strings_<module>.xml`. The same file name exists in every locale dir; the
-  module that owns the default file owns all its translations.
+  module that owns the default file owns `values/` + `values-ko/`, M18 owns `values-ja/` and the two zh dirs
+  (01 §3).
 - `translatable="false"` for strings that never change (`app_name`, pure format strings like `%1$02d:%2$02d`,
   `−`, `+`). They live only in `values/`.
 - Waves 5-6: every new or changed string is added to `values/` (en) **and** `values-ko/` in the same change.

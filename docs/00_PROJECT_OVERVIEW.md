@@ -28,7 +28,7 @@ D1 toggle, daily free time (D8). v1 adds stats/streaks (D10), alert preview, 5 l
 | E3 | Sleep window → no siren; vibration + overlay only, cleared on leaving Shorts |
 | E4 | Emergency unlock button on the siren overlay: 3/day, logged with timestamp; next 30 min = strict mode (detection → siren immediately, no warning) |
 | E5 | Only YouTube Shorts / Instagram Reels screens and TikTok-family apps (D9) trigger; other apps never trigger (they may still be on screen while a siren that is already running continues, see D1) |
-| E6 | Step sensor or permission missing → no siren is started (it could not be walked off); a hint overlay explains why; treated as an unlock (not counted as emergency, re-armed after leaving Shorts). Known bypass, tracked for stage 5 |
+| E6 | Step sensor or permission missing → no siren is started (it could not be walked off); a hint overlay explains why; treated as an unlock (not counted as emergency, re-armed after leaving Shorts or a screen off). Known bypass, tracked for stage 5 |
 
 ## Decisions (Lead, 2026-10-21 — changeable by human)
 
@@ -36,7 +36,7 @@ D1 toggle, daily free time (D8). v1 adds stats/streaks (D10), alert preview, 5 l
 |---|---|---|
 | D1 | Default: siren continues after leaving Shorts until steps are walked. Setting `stopSirenOnExit` (default false) flips it. | Otherwise "back button" defeats the whole mechanic. Kept as a setting because it was an open question. |
 | D2 | Sleep window default 23:00–07:00, enabled. | Common default; user edits in settings. |
-| D3 | After a step unlock while still on Shorts → warning restarts immediately (walking clears the siren, not the right to watch). After an emergency unlock → re-armed only after leaving Shorts. | Emergency exists to let the user get out of a real situation. |
+| D3 | After a step unlock while still on Shorts → warning restarts immediately (walking clears the siren, not the right to watch). After an emergency unlock → re-armed only after leaving Shorts or a screen off (FIX1 L-A1; inside the strict window the next session sirens at once). | Emergency exists to let the user get out of a real situation. |
 | D4 | Accessibility service receives events from all packages (no `packageNames` filter) and drops non-target packages on line 1. | Needed to observe "left Shorts" when switching to launcher/other apps. |
 | D5 | Overlays use plain Android Views (not Compose) via `TYPE_ACCESSIBILITY_OVERLAY`. | Compose in a service window needs a manual lifecycle owner; not worth it for 3 cards. |
 | D7 | Debug dump mode exists only in debug builds (`BuildConfig.DEBUG`); release builds never dump and hide the toggle. | Keeps the release Data-safety answer "no data collected" true (M10 finding). |
@@ -47,6 +47,7 @@ D1 toggle, daily free time (D8). v1 adds stats/streaks (D10), alert preview, 5 l
 | D11 | iOS adaptation: iOS has no API to read other apps' screens, so the iOS app works at app level through Screen Time (FamilyControls / DeviceActivity / ManagedSettings): daily free time on the selected apps → warning notification → shield ("siren" card + siren notification sound) → walk N steps (CMPedometer) to unlock for a grant period; 3 emergency unlocks/day + strict 30 min; bedtime = notification only. Same brand, copy and languages. iOS differences (iOS 17.4+): free-time changes apply from the next day, except while the apps have been shielded since the day started and were not used yet (R3; Screen Time cannot report partial usage); Home has no live "resisted today" (known at day end); denied Motion permission keeps the shield (emergency unlock / Settings) instead of E6's unlock. | Only legal and technical route on iOS; documented as a platform difference, not a feature gap. |
 | D12 | compileSdk/targetSdk 36, AGP 8.10.1, Gradle 8.11.1, JDK 17-21 for Gradle. | Play requires target 36 for new apps/updates since 2026-08-31. |
 | D13 | Brand theme with light/dark, dynamic color off; one design system (`04_DESIGN_SYSTEM.md`). | Consistent brand across devices, overlay and iOS. |
+| D14 | "Shorts visible" = a non-picture-in-picture app window of an enabled target classifies as short-form; a Short in PiP counts as left (FIX2 L-R1); a dialog of the same target app over Shorts is not leaving (L-R2). | HOME with YouTube auto-PiP must count as leaving; in-app dialogs must not reset the warning. |
 
 ## Principles (auto-FAIL)
 
