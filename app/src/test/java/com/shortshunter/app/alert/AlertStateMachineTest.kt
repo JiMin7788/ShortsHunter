@@ -5,6 +5,7 @@ import com.shortshunter.app.alert.AlertEffect.CancelVibration
 import com.shortshunter.app.alert.AlertEffect.CancelWarning
 import com.shortshunter.app.alert.AlertEffect.EmergencyRejected
 import com.shortshunter.app.alert.AlertEffect.HideOverlay
+import com.shortshunter.app.alert.AlertEffect.PlayUnlockSound
 import com.shortshunter.app.alert.AlertEffect.RecordEmergency
 import com.shortshunter.app.alert.AlertEffect.ScheduleAllowanceEnd
 import com.shortshunter.app.alert.AlertEffect.ScheduleWarning
@@ -13,6 +14,7 @@ import com.shortshunter.app.alert.AlertEffect.StartSiren
 import com.shortshunter.app.alert.AlertEffect.StartSteps
 import com.shortshunter.app.alert.AlertEffect.StopSiren
 import com.shortshunter.app.alert.AlertEffect.StopSteps
+import com.shortshunter.app.alert.AlertEffect.UpdateSiren
 import com.shortshunter.app.alert.AlertEffect.Vibrate
 import com.shortshunter.app.alert.AlertEvent.AllowanceElapsed
 import com.shortshunter.app.alert.AlertEvent.CallStarted
@@ -44,6 +46,8 @@ class AlertStateMachineTest {
 
     private val warningStop = listOf(CancelWarning, CancelVibration, HideOverlay)
     private val sirenStop = listOf(StopSiren, StopSteps, CancelVibration, HideOverlay)
+    /** D15: a walked unlock = the siren stop effects, then the unlock sound (before any D3 re-detect effects). */
+    private val unlockStop = sirenStop + PlayUnlockSound(cfg.sirenVolume)
     private val sleepStop = listOf(CancelVibration, HideOverlay)
 
     private fun r(s: AlertSnapshot, e: AlertEvent, en: AlertEnv = env, c: AlertConfig = cfg) =
@@ -77,13 +81,13 @@ class AlertStateMachineTest {
 
         val s1 = r(gone.snapshot, Step)
         assertEquals(AlertState.Siren(2), s1.snapshot.state)
-        assertEquals(listOf(ShowOverlay(OverlayModel.Siren(2, 3))), s1.effects)
+        assertEquals(listOf(ShowOverlay(OverlayModel.Siren(2, 3)), UpdateSiren(2, 3)), s1.effects)
         val s2 = r(s1.snapshot, Step)
         assertEquals(AlertState.Siren(1), s2.snapshot.state)
-        assertEquals(listOf(ShowOverlay(OverlayModel.Siren(1, 3))), s2.effects)
+        assertEquals(listOf(ShowOverlay(OverlayModel.Siren(1, 3)), UpdateSiren(1, 3)), s2.effects)
         val s3 = r(s2.snapshot, Step)
         assertEquals(AlertSnapshot(), s3.snapshot)
-        assertEquals(sirenStop, s3.effects)
+        assertEquals(unlockStop, s3.effects)
     }
 
     // ---- AC2 ----
@@ -111,7 +115,7 @@ class AlertStateMachineTest {
         repeat(2) { s = r(s, Step).snapshot }
         val last = r(s, Step)
         assertEquals(AlertSnapshot(), last.snapshot)
-        assertEquals(sirenStop, last.effects)
+        assertEquals(unlockStop, last.effects)
     }
 
     @Test
@@ -134,14 +138,14 @@ class AlertStateMachineTest {
     fun ac4_d3_stepsCompletedWhileVisibleRestartsWarning() {
         val t = r(AlertSnapshot(AlertState.Siren(1), shortsVisible = true), Step)
         assertEquals(AlertSnapshot(AlertState.Warning(now + 3_000L), shortsVisible = true), t.snapshot)
-        assertEquals(sirenStop + warningEffects(), t.effects)
+        assertEquals(unlockStop + warningEffects(), t.effects)
     }
 
     @Test
     fun ac4_d3_stepsCompletedAfterShortsGoneGoesIdle() {
         val t = r(AlertSnapshot(AlertState.Siren(1), shortsVisible = false), Step)
         assertEquals(AlertSnapshot(), t.snapshot)
-        assertEquals(sirenStop, t.effects)
+        assertEquals(unlockStop, t.effects)
     }
 
     // ---- AC5 ----
@@ -398,7 +402,7 @@ class AlertStateMachineTest {
         // D3 re-detect reaching enterSiren (delay 0) with steps now unavailable.
         val t = r(AlertSnapshot(AlertState.Siren(1), shortsVisible = true), Step, noSteps, cfg.copy(warningDelayMs = 0L))
         assertEquals(AlertSnapshot(AlertState.Idle, shortsVisible = true, rearmRequired = true), t.snapshot)
-        assertEquals(sirenStop + Vibrate(3) + hint, t.effects)
+        assertEquals(unlockStop + Vibrate(3) + hint, t.effects)
     }
 
     @Test
@@ -444,7 +448,8 @@ class AlertStateMachineTest {
         assertEquals(listOf(StartSiren(0.8f), ShowOverlay(OverlayModel.Siren(100, 2)), StartSteps), s.effects)
 
         val step = r(s.snapshot, Step, env.copy(emergencyUsedToday = 5), c)
-        assertEquals(listOf(ShowOverlay(OverlayModel.Siren(99, 0))), step.effects) // left clamped at 0
+        // left clamped at 0
+        assertEquals(listOf(ShowOverlay(OverlayModel.Siren(99, 0)), UpdateSiren(99, 100)), step.effects)
 
         val exact = r(AlertSnapshot(), ShortsVisible, c = cfg.copy(warningDelayMs = 1_000L))
         assertEquals(ShowOverlay(OverlayModel.Warning(1)), exact.effects[1])
@@ -678,11 +683,11 @@ class AlertStateMachineTest {
         val lastStep = AlertSnapshot(AlertState.Siren(1), shortsVisible = true)
         val withFree = r(lastStep, Step, free)
         assertEquals(allowedSnap, withFree.snapshot)
-        assertEquals(sirenStop + freeTimeEntry(90_000L, 2), withFree.effects)
+        assertEquals(unlockStop + freeTimeEntry(90_000L, 2), withFree.effects)
 
         val noFree = r(lastStep, Step, env)
         assertEquals(AlertSnapshot(AlertState.Warning(now + 3_000L), shortsVisible = true), noFree.snapshot)
-        assertEquals(sirenStop + warningEffects(), noFree.effects)
+        assertEquals(unlockStop + warningEffects(), noFree.effects)
     }
 
     // ---- M14 §2 Allowed rows: everything else is a no-op ----
@@ -694,6 +699,101 @@ class AlertStateMachineTest {
                 val t = r(allowedSnap, e, en)
                 assertEquals("$e", allowedSnap, t.snapshot)
                 assertEquals("$e", emptyList<AlertEffect>(), t.effects)
+            }
+        }
+    }
+
+    // ---- M19 FS1: sound v1 effects (D15) ----
+    @Test
+    fun fs1_stepWithStepsLeftEmitsUpdateSirenAfterTheCard() {
+        val c = cfg.copy(unlockSteps = 100)
+        val t = r(AlertSnapshot(AlertState.Siren(100), shortsVisible = true), Step, c = c)
+        assertEquals(AlertState.Siren(99), t.snapshot.state)
+        assertEquals(listOf(ShowOverlay(OverlayModel.Siren(99, 3)), UpdateSiren(99, 100)), t.effects)
+    }
+
+    @Test
+    fun fs1_updateSirenTotalIsNeverBelowStepsRemaining() {
+        // unlockSteps lowered in settings while a 50-step siren runs: total = max(unlockSteps, rem).
+        val down = r(AlertSnapshot(AlertState.Siren(50), shortsVisible = true), Step, c = cfg.copy(unlockSteps = 3))
+        assertEquals(UpdateSiren(49, 49), down.effects.last())
+        val up = r(AlertSnapshot(AlertState.Siren(3), shortsVisible = true), Step, c = cfg.copy(unlockSteps = 10))
+        assertEquals(UpdateSiren(2, 10), up.effects.last())
+    }
+
+    @Test
+    fun fs1_lastStepPlaysUnlockWithConfiguredVolumeAfterStopEffects() {
+        val c = cfg.copy(sirenVolume = 0.35f)
+        val t = r(AlertSnapshot(AlertState.Siren(1), shortsVisible = false), Step, c = c)
+        assertEquals(AlertSnapshot(), t.snapshot)
+        assertEquals(sirenStop + PlayUnlockSound(0.35f), t.effects)
+        assertFalse(t.effects.any { it is UpdateSiren }) // no progress effect on the last step
+    }
+
+    @Test
+    fun fs1_d3RedetectIntoSirenComesAfterTheUnlockSound() {
+        // Inside a strict window the D3 re-detect starts a new siren at once; StartSiren must follow PlayUnlockSound
+        // so the new siren cuts the fanfare (SirenPort contract), never the other way round.
+        val s = AlertSnapshot(AlertState.Siren(1), shortsVisible = true, strictUntilMs = now + 60_000L)
+        val t = r(s, Step)
+        assertEquals(AlertState.Siren(3), t.snapshot.state)
+        assertEquals(unlockStop + Vibrate(3) + sirenEntry(), t.effects)
+        assertTrue(t.effects.indexOf(PlayUnlockSound(0.8f)) < t.effects.indexOf(StartSiren(0.8f)))
+    }
+
+    @Test
+    fun fs1_d3RedetectIntoSleepAlertKeepsTheUnlockSound() {
+        val t = r(AlertSnapshot(AlertState.Siren(1), shortsVisible = true), Step, env.copy(inSleepWindow = true))
+        assertEquals(AlertState.SleepAlert, t.snapshot.state)
+        assertEquals(unlockStop + Vibrate(3) + ShowOverlay(OverlayModel.Sleep), t.effects)
+    }
+
+    @Test
+    fun fs1_neverOnEmergencyScreenOffCallStepsUnavailableOrD1Exit() {
+        val last = AlertSnapshot(AlertState.Siren(1), shortsVisible = true)
+        val cases = listOf(
+            r(last, EmergencyUnlock),
+            r(last, EmergencyUnlock, env.copy(emergencyUsedToday = 3)), // rejected
+            r(last, ScreenOff),
+            r(last, CallStarted),
+            r(last, Step, env.copy(inCall = true)), // the last step walked during a call
+            r(last, StepsUnavailable),
+            r(last, ShortsGone, c = cfg.copy(stopSirenOnExit = true)), // D1 exit
+        )
+        for (t in cases) {
+            assertFalse("$t", t.effects.any { it is PlayUnlockSound || it is UpdateSiren })
+        }
+    }
+
+    @Test
+    fun fs1_soundEffectsOnlyFromStepsWalkedInSiren() {
+        val states = listOf(
+            AlertState.Idle, AlertState.Warning(now + 3_000L), AlertState.Siren(3), AlertState.Siren(1),
+            AlertState.SleepAlert, AlertState.Allowed(now + 60_000L),
+        )
+        val events = listOf(
+            ShortsVisible, ShortsGone, WarningElapsed, Step, ScreenOff, CallStarted, EmergencyUnlock,
+            StepsUnavailable, AllowanceElapsed,
+        )
+        val envs = listOf(
+            env, env.copy(inCall = true), env.copy(inSleepWindow = true), env.copy(stepsAvailable = false),
+            env.copy(allowanceLeftMs = 90_000L),
+        )
+        for (st in states) for (vis in listOf(true, false)) for (e in events) for (en in envs) for (exit in listOf(true, false)) {
+            val t = r(AlertSnapshot(st, shortsVisible = vis), e, en, cfg.copy(stopSirenOnExit = exit))
+            val walked = st is AlertState.Siren && e == Step && !en.inCall
+            val label = "$st vis=$vis $e $en exit=$exit"
+            val unlocks = t.effects.filterIsInstance<PlayUnlockSound>()
+            val updates = t.effects.filterIsInstance<UpdateSiren>()
+            if (walked && st == AlertState.Siren(1)) {
+                assertEquals(label, listOf(PlayUnlockSound(cfg.sirenVolume)), unlocks)
+                assertEquals(label, sirenStop + unlocks, t.effects.take(sirenStop.size + 1)) // stop first, then sound
+                assertEquals(label, emptyList<UpdateSiren>(), updates)
+            } else if (walked) {
+                assertEquals(label, listOf(UpdateSiren(2, 3)), updates)
+                assertEquals(label, emptyList<PlayUnlockSound>(), unlocks)
+            } else {
+                assertEquals(label, emptyList<AlertEffect>(), unlocks + updates)
             }
         }
     }

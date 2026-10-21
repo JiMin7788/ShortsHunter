@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Plays the real siren + vibration pattern for [PREVIEW_MS] so the user can check volume (F7). Main thread.
+ * Plays the real siren loop (D15: no intro, speed 1.0, never the unlock sound) + vibration pattern for [PREVIEW_MS]
+ * so the user can check volume (F7). Main thread.
  *
  * Uses [SirenPlayer] (D6: alarm volume set while playing, restored on stop; the baseline is shared with the service
  * siren through [AlarmVolumeGuard]) and [VibrationController]. State is exposed as a kotlinx [StateFlow]
@@ -35,7 +36,7 @@ class AlertPreview internal constructor(
 ) {
     /** Uses the application context, so holding an instance never leaks an Activity. */
     constructor(context: Context) : this(
-        SirenPlayer(context.applicationContext),
+        SirenPlayer(context.applicationContext, withIntro = false), // D15: loop only, speed 1.0
         VibrationController(context.applicationContext),
         MainLooperTimer(),
         AudioModeWatcher(context.applicationContext),
