@@ -332,18 +332,28 @@ class VisibilityTrackerTest {
     // ==== Scenarios with the real AlertController + StatsTracker (FIX1 A13) ====
 
     /** Service-like wiring: tracker -> controller -> ports, stats via onTransition and the checkpoint. */
-    private inner class Rig(strictWindowMs: Long = 30 * 60_000L) {
-        var now = 1_000_000L
+    private inner class Rig(
+        strictWindowMs: Long = 30 * 60_000L,
+        /** FZ5: persisted re-arm shared across "connections"; null = not wired. */
+        store: FakeRearmStore? = null,
+        startNow: Long = 1_000_000L,
+        /** Fire the L-R4 initial classification in init. */
+        settle: Boolean = true,
+        /** Emergency log shared across connections. */
+        val records: ArrayList<Long> = ArrayList(),
+        var stepsOk: Boolean = true,
+    ) {
+        var now = startNow
         val log = ArrayList<String>()
         var sirenOn = false
         var shown: OverlayModel? = null
         var onTap: (() -> Unit)? = null
         var onStep: (() -> Unit)? = null
         val alertTimer = FakeTimer()
-        val records = ArrayList<Long>()
+        val rearm: RearmPersistence? = store?.let { RearmPersistence(it) { at -> controller.seedRearm(at) } }
         val stats = StatsTracker { ZoneOffset.UTC }
         val deltas = ArrayList<StatsDelta>()
-        val controller = AlertController(
+        val controller: AlertController = AlertController(
             vibration = object : VibrationPort {
                 override fun pulse(count: Int) { log += "vibrate" }
                 override fun cancel() = Unit
@@ -359,6 +369,7 @@ class VisibilityTrackerTest {
                 override fun hide() { shown = null; onTap = null }
             },
             steps = object : StepPort {
+                override fun isAvailable(): Boolean = stepsOk
                 override fun start(onStep: () -> Unit): Boolean { this@Rig.onStep = onStep; return true }
                 override fun stop() { onStep = null }
             },
@@ -373,15 +384,19 @@ class VisibilityTrackerTest {
                 override fun inCall(): Boolean = false
             },
             config = { AlertConfig(unlockSteps = 3, strictWindowMs = strictWindowMs) },
-            onTransition = { p, e, n, at -> deltas += stats.onTransition(p, e, n, at) },
+            onTransition = { p, e, n, at ->
+                deltas += stats.onTransition(p, e, n, at)
+                rearm?.onTransition(p, n, at)
+            },
         )
         val tracker = VisibilityTracker(
             own, main, window, { ime }, throttle, checkpoint, controller::dispatch,
             onCheckpoint = { deltas += stats.checkpoint(now) },
             screenOn = true,
+            onFirstClassification = { visible -> rearm?.onFirstClassification(visible) },
         ).apply {
             onSettings(targets)
-            throttle.fire() // L-R4 initial classification: nothing on screen yet
+            if (settle) throttle.fire() // L-R4 initial classification
         }
 
         /** Shorts -> warning -> siren -> emergency unlock while still on Shorts. */
@@ -629,5 +644,151 @@ class VisibilityTrackerTest {
         val rig = Rig() // its init fires the L-R4 classification with the Short already on screen
         assertTrue(rig.controller.snapshot.state is AlertState.Warning)
         assertEquals(listOf("vibrate"), rig.log)
+    }
+
+    // ==== FZ5: re-arm across a reconnect (FINAL_V1 A2 issue 3, Lead decision (a)) ====
+
+    private class FakeRearmStore : RearmStore {
+        var at: Long? = null
+        override fun load(): Long? = at
+        override fun save(atMs: Long) { at = atMs }
+        override fun clear() { at = null }
+    }
+
+    /** Connection 1: Shorts, siren, emergency unlock while staying on the Short; then the process dies. */
+    private fun emergencyThenProcessDeath(store: FakeRearmStore): Rig {
+        shortsOnScreen()
+        val rig = Rig(store = store)
+        rig.emergencyUnlockOnShorts()
+        assertEquals(rig.now, store.at)
+        return rig // abandoned: no teardown runs on a crash or LMK kill
+    }
+
+    /** Connection 2 on the same Short, before its L-R4 classification. */
+    private fun reconnect(store: FakeRearmStore, old: Rig, afterMs: Long = 60_000L, stepsOk: Boolean = true) =
+        Rig(store = store, startNow = old.now + afterMs, settle = false, records = old.records, stepsOk = stepsOk)
+
+    /** Swipe home, then open Shorts again. */
+    private fun Rig.leaveAndReopenShorts() {
+        window.windowList = listOf(app(launcher))
+        tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
+        assertFalse(controller.snapshot.shortsVisible)
+        now += 60_000L
+        shortsOnScreen()
+        tracker.onEvent(youtube, isWindowChange = true, className = "WatchWhileActivity")
+        throttle.fire()
+    }
+
+    @Test
+    fun fz5_reconnectOnTheReleasedShort_strictSeedFirst_noSiren_thenLeaveAndReopen_strictSiren() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store)
+        val rig = reconnect(store, old)
+        rig.controller.seedStrictWindow(old.records.last()) // A11: emergency log loaded before the classification
+        throttle.fire() // L-R4 sees the Short
+        assertTrue(rig.log.isEmpty())
+        assertFalse(rig.sirenOn)
+        assertEquals(AlertState.Idle, rig.controller.snapshot.state)
+        assertTrue(rig.controller.snapshot.rearmRequired)
+        assertTrue(rig.controller.snapshot.shortsVisible)
+        assertEquals(0, rig.deltas.sumOf { it.sirens })
+        assertNotNull(store.at)
+
+        rig.leaveAndReopenShorts()
+        assertNull(store.at) // cleared when the re-arm ended (ShortsGone)
+        assertEquals(listOf("vibrate", "siren.start"), rig.log) // strict window: siren at once
+    }
+
+    @Test
+    fun fz5_reconnect_strictSeedAfterTheClassification_stillNoSiren() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store)
+        val rig = reconnect(store, old)
+        throttle.fire()
+        rig.controller.seedStrictWindow(old.records.last()) // emergency log loaded later
+        assertTrue(rig.log.isEmpty())
+        assertTrue(rig.controller.snapshot.rearmRequired)
+        rig.leaveAndReopenShorts()
+        assertEquals(listOf("vibrate", "siren.start"), rig.log)
+    }
+
+    @Test
+    fun fz5_e6RearmSurvivesAReconnect_noWarningAgainOnTheSameShort() {
+        val store = FakeRearmStore()
+        shortsOnScreen()
+        val old = Rig(store = store, stepsOk = false)
+        old.tracker.showTarget()
+        old.alertTimer.fire() // E6: hint instead of a siren, re-armed
+        assertTrue(old.controller.snapshot.rearmRequired)
+        assertNotNull(store.at)
+        val rig = reconnect(store, old, stepsOk = false)
+        throttle.fire()
+        assertTrue(rig.log.isEmpty()) // no second warning + hint
+        assertTrue(rig.controller.snapshot.rearmRequired)
+        rig.leaveAndReopenShorts()
+        assertEquals(listOf("vibrate"), rig.log) // re-armed after leaving: normal warning
+    }
+
+    @Test
+    fun fz5_staleFlag_olderThanTheStrictWindow_isDroppedAndAlerts() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store)
+        val rig = reconnect(store, old, afterMs = 30 * 60_000L) // window over
+        throttle.fire()
+        assertNull(store.at)
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        assertEquals(listOf("vibrate"), rig.log) // outside the strict window: normal warning
+    }
+
+    @Test
+    fun fz5_firstClassificationWithoutShorts_dropsTheFlag_laterShortsAlert() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store)
+        val rig = reconnect(store, old)
+        rig.controller.seedStrictWindow(old.records.last())
+        window.windowList = listOf(app(launcher)) // the user left Shorts while the service was down
+        throttle.fire()
+        assertNull(store.at)
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        shortsOnScreen()
+        rig.tracker.onEvent(youtube, isWindowChange = true, className = "WatchWhileActivity")
+        throttle.fire()
+        assertEquals(listOf("vibrate", "siren.start"), rig.log) // strict siren, never a stuck re-arm
+    }
+
+    @Test
+    fun fz5_realScreenOffClearsTheFlag_andItOnlyAppliesToTheFirstClassification() {
+        val store = FakeRearmStore()
+        val old = emergencyThenProcessDeath(store)
+        old.tracker.onScreenOff() // a real screen off ends the re-arm (L-A1)
+        assertNull(store.at)
+
+        store.at = old.now // flag present again; the first classification of the next connection sees no Shorts
+        window.windowList = listOf(app(launcher))
+        val rig = Rig(store = store, startNow = old.now + 1_000L, records = old.records)
+        assertNull(store.at)
+        rig.controller.seedStrictWindow(old.records.last())
+        shortsOnScreen()
+        rig.tracker.onEvent(youtube, isWindowChange = true, className = "WatchWhileActivity")
+        throttle.fire()
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        assertTrue(rig.sirenOn) // strict siren: the flag did not wait for a later classification
+    }
+
+    @Test
+    fun fz5_seedRearm_onlyFromIdleNotVisible_withinOneStrictWindow() {
+        val rig = Rig()
+        assertFalse(rig.controller.seedRearm(rig.now + 1)) // clock moved back
+        assertFalse(rig.controller.seedRearm(rig.now - 30 * 60_000L)) // window over
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        shortsOnScreen()
+        rig.tracker.showTarget() // Warning, visible
+        assertFalse(rig.controller.seedRearm(rig.now))
+        assertFalse(rig.controller.snapshot.rearmRequired)
+        window.windowList = emptyList() // nothing on screen for the next connection's first classification
+        window.rootPkg = null
+        val idle = Rig()
+        assertTrue(idle.controller.seedRearm(idle.now - 60_000L))
+        assertTrue(idle.controller.snapshot.rearmRequired)
     }
 }

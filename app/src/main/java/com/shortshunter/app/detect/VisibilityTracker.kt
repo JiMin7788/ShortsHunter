@@ -49,6 +49,8 @@ interface ScreenPort {
  * @param dispatch the controller's dispatch
  * @param onCheckpoint records the open watch period (every [CHECKPOINT_MS] while Shorts is visible)
  * @param screenOn screen state when the service connects (`PowerManager.isInteractive`)
+ * @param onFirstClassification called once, with the result of the first classification that runs after connect,
+ *   before anything is dispatched (FZ5: `RearmPersistence.onFirstClassification`)
  */
 class VisibilityTracker(
     private val ownPackage: String,
@@ -60,7 +62,11 @@ class VisibilityTracker(
     private val dispatch: (AlertEvent) -> Unit,
     private val onCheckpoint: () -> Unit,
     screenOn: Boolean,
+    private val onFirstClassification: (shortsVisible: Boolean) -> Unit = {},
 ) {
+    /** FZ5: [onFirstClassification] not called yet for this connection. */
+    private var firstClassification = true
+
     /** Enabled target packages from the latest settings; null until the first settings emission (A6). */
     private var targets: Set<String>? = null
     private var screenOn = screenOn
@@ -178,6 +184,10 @@ class VisibilityTracker(
             )
         }
         goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending, immediate)
+        if (firstClassification) {
+            firstClassification = false
+            onFirstClassification(decision == ScreenDecision.Classified(true) && !lastVisible)
+        }
         when (decision) {
             ScreenDecision.Keep -> Unit
             ScreenDecision.Gone -> emit(false)
