@@ -274,8 +274,13 @@ final class AppModel: ObservableObject {
         walk = nil
         store.saveWalk(nil)
         pedometer.stop()
-        // Only a completed walk earns the fanfare (D15); emergency unlocks, day rolls and interruptions just stop.
-        siren.playUnlock()
+        // Only a completed walk earns the fanfare (D15): the shield lifted into a grant. A step reduced after local
+        // midnight (day roll), emergency unlocks and interruptions just stop.
+        if case .granted = next.state {
+            siren.playUnlock()
+        } else {
+            siren.stop()
+        }
     }
 
     /// D15: the siren slows down and drops in pitch with the walking-screen progress (same total as "n of N").

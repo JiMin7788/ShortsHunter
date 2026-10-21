@@ -82,8 +82,18 @@ final class SirenAudio: NSObject, SirenPlayer, AVAudioPlayerDelegate {
     }
 
     func audioPlayerDidFinishPlaying(_ finished: AVAudioPlayer, successfully flag: Bool) {
+        fanfareEnded(finished)
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ failed: AVAudioPlayer, error: Error?) {
+        Log.audio.error("unlock fanfare decode error: \(String(describing: error), privacy: .public)")
+        fanfareEnded(failed)
+    }
+
+    /// The fanfare ended or failed: drop it and release the session unless a siren loop took over.
+    private func fanfareEnded(_ ended: AVAudioPlayer) {
         DispatchQueue.main.async {
-            guard finished === self.fanfare else { return }
+            guard ended === self.fanfare else { return }
             self.fanfare = nil
             if self.player == nil { self.deactivateSession() }
         }
