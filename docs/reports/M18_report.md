@@ -1,7 +1,26 @@
-# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors, FIX1 FX5, FIX2 FY4, FIX2 FY5)
+# M18 Agent Report — attempt 1 (+ 1b follow-up, review minors, FIX1 FX5, FIX2 FY4/FY5, FIX3 FZ4)
 
 Branch: `wave7/M18` · Goals served: G3 (localization 100 %, glossary), G7 (release docs v1 in 5 languages),
 G2 (copy consistency: in-app disclosure = declaration, store copy = app behavior)
+
+
+## FIX3 (FZ4) — branch `fix3/FZ4`
+Source: `FINAL_V1_B2_verdict.json` issues 4, 5; `FINAL_V1_C2_verdict.json` issue 4.
+- Runtime plan copy brought in line with the code:
+  - M12-R2: the time picker is the M3 clock dialog in brand colors.
+  - iOS-5: `walk_done_body` / `home_state_granted` copy.
+  - FIX1-6: empty days show "0m" (`stats_chart_value_m`).
+  - FIX1-7: shield button "Close" (`shield_close`) plus `shield_subtitle_open_app`.
+  - New FIX1-19: iOS "Days resisted" tile + caption, counting days that ended after a warning without the shield [B8].
+- Shared key `home_hero_off_title` ko: one wording on both platforms, **보호가 꺼져 있어요** (해요체 voice, a sentence like
+  the en "Protection is off", same as the iOS sibling 보호 중이에요). Android values-ko changed from 보호 꺼짐 (Lead
+  re-assignment); the iOS catalog already had it, so no change there.
+- Play "Make it yours" Sleep-mode line (5 locales) = `settings_sleep_caption`: "just a vibration and a bedtime card, no
+  siren" / 진동과 취침 시간 카드만 / バイブレーションと就寝時間のカードだけ / 只有振动和就寝时间卡片 / 只有震動和就寢時間卡片.
+- L-Z1 (warning color #B35C00): no doc in `docs/release/` quotes #E68A00, so nothing to change.
+
+Verify (FZ4, after `git merge main`): l10n 162 keys 0 errors · release docs check 0 findings · unit tests 397/397 ·
+lint 0 errors / 7 warnings · Kotlin warnings 0 · BUILD SUCCESSFUL.
 
 ## FIX2 (FY5) — branch `fix2/FY5`: disclosure for the window list
 Source: `FY1_verdict.json` issue 3. With `flagRetrieveInteractiveWindows` (FY1) the service lists every on-screen
