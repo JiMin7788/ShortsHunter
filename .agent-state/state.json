@@ -1,5 +1,5 @@
 {
- "phase": "v1_fix3",
+ "phase": "v1_final3",
  "current_wave": 8,
  "modules": {
   "M01": {
@@ -87,9 +87,8 @@
    "note": "merged 252ed88; 14 minors fixed"
   },
   "FINAL_V1": {
-   "status": "fail",
-   "attempt": 2,
-   "note": "B2 FAIL, C2 PASS, A2 pending"
+   "status": "in_progress",
+   "attempt": 3
   },
   "FX1": {
    "status": "merged",
@@ -142,21 +141,30 @@
    "note": "merged; Lead-reviewed diff + gates, no verdict file"
   },
   "FZ1": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
   },
   "FZ2": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
   },
   "FZ3": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
   },
   "FZ4": {
-   "status": "in_progress",
-   "attempt": 1
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
+  },
+  "FZ5": {
+   "status": "merged",
+   "attempt": 1,
+   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
   }
  },
- "updated": "2026-10-21T10:07:43+09:00"
+ "updated": "2026-10-21T10:14:52+09:00"
 }

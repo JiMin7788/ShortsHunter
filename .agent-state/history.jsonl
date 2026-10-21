@@ -56,3 +56,5 @@
 {"ts": "2026-10-21T10:07:43+09:00", "event": "decision", "module": "LEAD", "note": "L-Z1 alertWarning #B35C00 (contrast), L-Z2 iOS Home state from real state + resync after strict; docs/modules/FIX3_FINAL_V1_2.md"}
 {"ts": "2026-10-21T10:07:43+09:00", "event": "assign", "module": "FZ1-FZ4", "note": "FIX3"}
 {"ts": "2026-10-21T10:07:43+09:00", "event": "lead_fix", "module": "LEAD", "note": "C2 minors: 01 §6 rewritten for VisibilityTracker + window list, ownership of VisibilityTracker/AlarmVolumeGuard, 05 §2, M16 note, 00 D3/E6 + D14 (PiP/dialog), CLAUDE.md map, tools/runtime README, M15:88, 04 alertWarning, TODO hygiene"}
+{"ts": "2026-10-21T10:14:52+09:00", "event": "lead_fix", "module": "FIX3", "note": "FZ1-FZ5 merged; main 407/407, lint 0/7, l10n 162 strict 0, design clean, docs 0, iOS core 91"}
+{"ts": "2026-10-21T10:14:52+09:00", "event": "assign", "module": "FINAL_V1", "note": "attempt 3: reviewers A/B/C on main"}
