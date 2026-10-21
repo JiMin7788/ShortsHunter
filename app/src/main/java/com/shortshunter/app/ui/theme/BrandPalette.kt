@@ -7,7 +7,7 @@ package com.shortshunter.app.ui.theme
  */
 object BrandPalette {
     /** Warning card (countdown). */
-    const val ALERT_WARNING: Int = 0xFFE68A00.toInt()
+    const val ALERT_WARNING: Int = 0xFFB35C00.toInt()
 
     /** Siren card; alternates with [ALERT_SIREN_FLASH] every 500 ms. */
     const val ALERT_SIREN: Int = 0xFFD32F2F.toInt()
