@@ -1,0 +1,321 @@
+{
+  "module": "FINAL_V1_B",
+  "attempt": 2,
+  "verdict": "FAIL",
+  "scope": "Design <-> function consistency (G2) and competitor parity (G1), Android + iOS. Tree C:/dev/ShortsHunter-wt/verify @ 9d18d49 (read-only, git status clean). Read: CLAUDE.md, docs 00/03/04/05, M12/M15/M17 + Lead decisions, FIX1_FINAL_V1.md, FIX2_RUNTIME.md, FX2/FX3/FX4/FY2/FY3 reports, RUNTIME_EMULATOR_report.md, runtime_test_plan.md v1 rows; all Android UI code (MainActivity, ui/**, effects/OverlayPresenter.kt, effects/AlertPreview.kt), AlertStateMachine.kt, AppSettings.kt, strings en+ko (ja/zh spot-checked for every FIX1/FIX2 key), themes, icons; all iOS app/extension/core code and Localizable.xcstrings. Runtime evidence: scratchpad/runtime (pass 1, pre-fix) and scratchpad/runtime2 (pass 2, current build: b2_home_light.png, s_settings*_light.png, u1_*_dark.png, u5_timepicker_dark.png, crash1_darkmode.txt).",
+  "hard_rule_violations": [],
+  "criteria": {
+    "attempt1_B1": "FIXED. Permissions.hasStepDetector (ui/Permissions.kt:158); pure stepSensorMissing (HomeStatus.kt:55) drives a red StatusCard without onClick on Home (HomeScreen.kt:148) and the same card on onboarding step 3 (OnboardingScreen.kt:163); OverlayPresenter picks the hint body by cause (stepsHintBody, overlay_steps_no_sensor_body, 5 locales, CJK <= 24). Runtime pass 2 confirms: b2_home_light.png / u1_home_dark.png show 'Protected' + red 'Step sensor - Not available ... You only get warnings.' Runtime row FIX1-4 + updated E6b.",
+    "attempt1_B2": "FIXED in code (UNVERIFIED, Mac). AppModel.refreshNotificationStatus persists notificationsAllowed to the App Group on every foreground; HomeView shows NotificationsOffCard (errorContainer ProblemCard, 'Allow notifications' if never asked, else 'Open Settings') while monitoring; ShieldConfigurationProvider uses shield_subtitle_open_app[_no_emergency] and labels the primary button 'Close' (what .close does) when the saved value is false. Onboarding notifications step shows notif_denied_body. Known limit (documented): the shield copy refreshes only after the app was opened. Runtime row FIX1-7.",
+    "attempt1_B3": "FIXED (Lead decision L-B3: Settings caption, overlay copy unchanged). EmergencySection adds plurals settings_emergency_caption from AlertConfig.strictWindowMs / emergencyDailyLimit (SettingsScreen.kt:345), wording matches AlertStateMachine.detect (strict -> siren with vibration, no warning, no free time; sleep window still first). Runtime s_settings3_light.png shows it. Android Home still has no strict-state line (iOS has home_state_strict): accepted by L-B3.",
+    "attempt1_B4": "FIXED. iOS Home no longer has the button; SettingsView About ends with NavRow(settings_rerun_onboarding) (SettingsView.swift:102), same place and key as Android. Off-hero tap kept.",
+    "attempt1_B5": "FIXED with one residue. Keys and English aligned (my comparison over 5 locales: 247 shared-key units identical; only real difference: ko home_hero_off_title Android '보호 꺼짐' vs iOS '보호가 꺼져 있어요', issue 5). StatTile padding 16, Home 'Today' is a SectionHeader on iOS.",
+    "attempt1_B6": "FIXED. StatsMath.hasData + stats_empty_ios replace chart and totals until any counter exists (streak stays); Home 'Today' gained the 'Limits reached' tile (4 tiles, matches runtime row FIX1-18).",
+    "attempt1_B7": "FIXED. WeeklyBarChart(valueLabels) draws one labelSmall/onSurfaceVariant value per slot above the bars inside the single clearAndSetSemantics node; StatsScreen passes compact stats_chart_value_m/_hm (5 locales). 04 §5 table updated. Runtime plan FIX1-6 expects '0' on empty days but the code prints '0m' (issue 4). Nit: a day with < 1 min shows '0m' over a 2 dp minimum bar.",
+    "attempt1_B8": "FIXED. iOS tile relabelled stats_tile_resisted_days 'Days resisted' + caption stats_resisted_caption_ios; glossary row 'days resisted' added to 05 §5; ko/ja/zh follow it. No runtime-plan row (issue 4).",
+    "attempt1_B9": "FIXED. (a) home_state_granted 'Unlocked: up to %lld min of use, then the shield returns' (5 locales). (b) LockSnapshot.shieldSteps set when a shield goes up, cleared when it lifts; WalkView uses walkTotal(fallback:) -> '30 of 100' after a 100 -> 200 change; 6 core tests. Runtime row FIX1-17.",
+    "attempt1_B10": "FIXED. settings_sleep_caption 'At bedtime, you'll only get a vibration and a bedtime card — no siren' (5 locales) matches detect(): sleep -> Vibrate + OverlayModel.Sleep. Nit accepted: with vibration 0 there is no vibration.",
+    "attempt1_B11": "FIXED in code (UNVERIFIED). nextLabel = onb_skip on Motion / Notifications while the permission is missing; notifications step shows notif_denied_body; ProgressView(step+1 / 6) tinted primary under the counter.",
+    "attempt1_B12": "FIXED in code (UNVERIFIED). View.screenBackground() (Theme.background.ignoresSafeArea()) applied inside Home, Stats, Settings, Walk and Onboarding; root modifier kept; device row logged.",
+    "feature_control_matrix": [
+      {
+        "feature": "Detection: YouTube Shorts, Instagram Reels",
+        "android": "Settings > What to detect: SwitchRow 'YouTube Shorts' / 'Instagram Reels' -> youtubeEnabled / instagramEnabled -> enabledPackages(); Home hero lists the watched apps (ListFormatter).",
+        "ios": "Settings > Apps > 'Watched apps' NavRow -> FamilyActivityPicker -> setSelection (D11, app level).",
+        "effect": "Service drops other packages; window-list classification (FIX2 L-R1..R4: PiP = left, same-app dialog keeps Shorts).",
+        "status": "ok"
+      },
+      {
+        "feature": "F3 TikTok family (D9)",
+        "android": "SwitchRow 'TikTok' + caption 'Whole app' -> tiktokEnabled -> TargetApps.TIKTOK.",
+        "ios": "Picked in FamilyActivityPicker.",
+        "effect": "Whole app is a target; runtime plan O1b now says Yes.",
+        "status": "ok"
+      },
+      {
+        "feature": "Warning: vibration 0-10 + card + wait",
+        "android": "IntSliderRow 'Vibration' (0 -> 'Off', N pulses) and 'Wait before the siren' 0-30 s; slider TalkBack = label + value (FIX1 A10).",
+        "ios": "No control: 1-minute time-sensitive notification 'Caught you watching Shorts!' (D11).",
+        "effect": "AlertConfig.vibrationCount / warningDelayMs; 0 s -> siren at once; strict skips both and is now disclosed (B3).",
+        "status": "ok"
+      },
+      {
+        "feature": "Siren + volume (D6)",
+        "android": "IntSliderRow 'Siren volume' 10-100 %.",
+        "ios": "Ringer volume (no critical alerts); walking-screen loop with .playback.",
+        "effect": "STREAM_ALARM set/restored via AlarmVolumeGuard (FIX1 A2).",
+        "status": "ok"
+      },
+      {
+        "feature": "F7 alert preview (3 s) incl. call state",
+        "android": "Button 'Preview for 3 seconds' -> 'Stop' while playing; disabled with 'Not available while a warning or siren is on.' or 'Not available during a call.' (previewBlock); stopped on dispose and ON_STOP.",
+        "ios": "n/a (Android-only parity row, M12/M17).",
+        "effect": "Real siren + vibration at the stored values; AlertPreview refuses/stops during calls. BUT the call-state hook rememberCallAudioMode crashes the app when the Settings screen is torn down after ON_STOP (rotation, dark-mode switch, language change) on API 31+ (issue 1, runtime-confirmed).",
+        "status": "blocker"
+      },
+      {
+        "feature": "D1 stop siren on exit",
+        "android": "SwitchRow 'Stop the siren when you leave short-form videos' + caption.",
+        "ios": "n/a (shield stays until walked, D11).",
+        "effect": "cfg.stopSirenOnExit in reduceSiren.",
+        "status": "ok"
+      },
+      {
+        "feature": "Walk to unlock + no step detector",
+        "android": "Overlay siren steps text + progress; IntSliderRow 'Steps to unlock' 10-1000 with -/+; Home/onboarding 'Step sensor - Not available' card (no tap) when the hardware is missing; hint body by cause.",
+        "ios": "Home 'Walk to unlock' button when shielded; WalkView counter + 'n of N steps' (shield's starting total); MotionDeniedCard when steps can't be counted.",
+        "effect": "E6 hint path on sensor-less phones is now explained on every surface (B1).",
+        "status": "ok"
+      },
+      {
+        "feature": "E3 Sleep mode + time picker",
+        "android": "SwitchRow 'Use Sleep mode' + caption; TimeRow Start/End -> M3 24 h clock dialog (large shape, surfaceContainerHigh, title = row label, Cancel/OK) (u5_timepicker_dark.png).",
+        "ios": "SwitchRow + DatePicker rows (hidden while Sleep mode is off); caption 'only a notification - no shield'.",
+        "effect": "Android: vibration + indigo bedtime card, no siren. iOS: thresholds post the sleep notification only. Rotation while the picker is open hits issue 1 (FIX2-7 'survives rotation' will fail on API 31+).",
+        "status": "ok (see issue 1)"
+      },
+      {
+        "feature": "E4 emergency unlock 3/day + 30-min strict",
+        "android": "Overlay pill 'Emergency unlock (n left)' / 'No emergency unlocks left today'; Settings 'Used today: n of 3' + strict caption + last 30 days; Home tile 'n / 3'.",
+        "ios": "Shield secondary button (hidden at 0); Settings 'Used today' + settings_emergency_caption_ios + log; Home 'Strict mode until HH:mm' line while the window runs.",
+        "effect": "Both log, limit 3, strict 30 min. iOS Home mislabels the state after the strict window ends (issue 2).",
+        "status": "issue"
+      },
+      {
+        "feature": "E6 steps unavailable",
+        "android": "Gray hint card: title 'Step sensor unavailable', body 'Allow Physical activity permission for steps' (permission) or 'This phone can't count steps. Warnings only.' (no sensor); Home card per cause.",
+        "ios": "MotionDeniedCard on Home and Walk (Q4: shield stays).",
+        "effect": "Matches StepSensor.isAvailable() causes.",
+        "status": "ok"
+      },
+      {
+        "feature": "F4 daily free time (D8)",
+        "android": "IntSliderRow 0-120 step 5 ('Off' at 0) + caption (incl. strict exception); teal info card; Home 'Free time left' tile when > 0.",
+        "ios": "IntSliderRow ('Off' at 0) showing the next-day value + pending caption + next-day caption (Q3/R3); Home 'Daily free time: N min' line.",
+        "effect": "Android Allowed state; iOS threshold = remaining free time.",
+        "status": "ok"
+      },
+      {
+        "feature": "F5 stats",
+        "android": "Stats: empty state; 7-day bars with per-day values above (B7), TalkBack description; totals (watch time, sessions, resisted, sirens, steps, emergency).",
+        "ios": "Stats: empty state; 7-day 'limits reached' bars with values; totals incl. 'Days resisted' + caption (B8).",
+        "effect": "Every number has a recording path (StatsTracker / StatsDelta, tested).",
+        "status": "ok"
+      },
+      {
+        "feature": "Streak (D10)",
+        "android": "Home '🔥 N-day streak' tile; Stats current + best + caption.",
+        "ios": "Same keys (home_streak_value/label, stats_streak_*).",
+        "effect": "StatsMath.currentStreak / bestStreak.",
+        "status": "ok"
+      },
+      {
+        "feature": "F8 design system, dark mode, icon",
+        "android": "ShortsHunterTheme, 04 §2 scheme, slider/progress colors per FIX2 U1/U6, phrase line breaking, adaptive + monochrome icon.",
+        "ios": "Theme.swift same hex; screenBackground per screen; SF Symbols.",
+        "effect": "Dark screenshots readable (u1_*_dark.png). Switching dark mode while on Settings crashes (issue 1).",
+        "status": "blocker (issue 1)"
+      },
+      {
+        "feature": "F9 languages + per-app language",
+        "android": "Settings > Language > 'App language' NavRow (API 33+) -> ACTION_APP_LOCALE_SETTINGS, value 'System default (English)'.",
+        "ios": "Language NavRow -> iOS Settings + caption.",
+        "effect": "5 locales; l10n_check 0/0; catalog complete. Changing the app language while Settings is open triggers issue 1.",
+        "status": "ok (see issue 1)"
+      },
+      {
+        "feature": "Onboarding: progress, Skip, disclosure",
+        "android": "5 steps, 'n / 5' + LinearProgressIndicator (primary on surfaceVariant, no stop dot); Next gated on the service; 'Skip' on activity/battery while missing + consequences; sensor card on step 3.",
+        "ios": "6 steps, 'n / 6' + ProgressView; Next gated on Screen Time and >= 1 app; 'Skip' on Motion/Notifications while missing + consequence captions.",
+        "effect": "Same structure, M15 mapping.",
+        "status": "ok"
+      },
+      {
+        "feature": "Run setup again",
+        "android": "Settings > About NavRow.",
+        "ios": "Settings > About NavRow (same key); Off-hero tap also reruns.",
+        "effect": "onboardingDone = false.",
+        "status": "ok"
+      },
+      {
+        "feature": "Home status",
+        "android": "Hero: Off (tap -> accessibility settings) / Nothing to watch (tap -> Settings) / Protected + apps / live Warning, Free time, Siren N steps left; problem cards (activity, step sensor, battery).",
+        "ios": "Hero on/off (tap -> setup); problem cards (Motion, notifications); state line: shielded + 'Walk to unlock', granted, warned, bedtime, strict, free time.",
+        "effect": "iOS `.monitoring` fallback says 'Bedtime: ... no shield' outside bedtime after a strict window ended with free time 0 (issue 2).",
+        "status": "issue"
+      },
+      {
+        "feature": "iOS notifications off",
+        "android": "n/a",
+        "ios": "Home NotificationsOffCard; shield subtitle 'Open ShortsHunter to walk off the shield' + primary 'Close'.",
+        "effect": "Label = what the button does (.close).",
+        "status": "ok (UNVERIFIED)"
+      },
+      {
+        "feature": "D7 debug dump",
+        "android": "Developer section (debug builds only) + caption mentioning on-screen text and debug log; onboarding line in debug builds.",
+        "ios": "n/a",
+        "effect": "P2 disclosure matches ScreenDumper.",
+        "status": "ok"
+      },
+      {
+        "feature": "About / offline claim",
+        "android": "'Version 1.0.0' + 'No internet permission - everything stays on this device'.",
+        "ios": "Version + settings_privacy_body.",
+        "effect": "No INTERNET permission, no URLSession.",
+        "status": "ok"
+      }
+    ],
+    "audit_04_8": {
+      "design_audit_sh": "== design audit: clean (exit 0)",
+      "1_color_literals": "PASS. Android: audit clean (literals only in ui/theme/**). iOS: grep finds colors only in Theme.swift.",
+      "2_theme_topbar_components": "PASS. MainActivity -> ShortsHunterTheme { Surface(background) }; Stats/Settings use AppTopBar in Scaffold; settings rows are SwitchRow/IntSliderRow/TimeRow/NavRow/SectionHeader; TimeRow now opens the 04 §5 M3 dialog. iOS counterparts with the same names in Components.swift.",
+      "3_strings_from_resources_5_locales": "PASS. No Text literals (audit); l10n_check --strict-identical: 162 keys, 0 errors, 0 warnings. iOS catalog: 123 keys, every unit en/ko/ja/zh-Hans/zh-Hant 'translated', 0 keys used in Swift missing, 0 unused. ja/zh of every FIX1/FIX2 key spot-checked (glossary terms: 걸음 센서/歩数センサー/计步传感器/計步感應器, 엄격 모드/厳格モード/严格模式/嚴格模式, 참은 날/我慢できた日数/忍住了的天数).",
+      "4_one_control_per_setting_and_label_matches": "PASS. Android: all 14 AppSettings fields have exactly one control (onboardingDone = Run setup again, debugDump debug-only); captions checked against AlertStateMachine (free time + strict exception, strict caption, sleep caption, stop-on-exit, preview). iOS: every HunterSettings field has one control (pendingFreeTimeMin via the free-time slider). Mismatch found on iOS Home state line (issue 2, not a Settings control).",
+      "5_stats_numbers_have_recording_path_and_test": "PASS. Android tiles/chart values from StatsTracker / StatsRepository (tested; StatsFormatTest covers the value-label source); Home free time left / emergency n/3 tested helpers. iOS counters from StatsDelta (core tests, hasData tested).",
+      "6_overlay_states_styling": "PASS. Warning amber countdown, Siren red/flash (kept across Siren -> Siren, FIX1 A5) + progress + outlined pill, Sleep indigo, StepsUnavailableHint gray with cause-specific body, AllowanceInfo teal; 24 dp card, 12 dp margins, inset + 8 dp, 8 dp elevation. Readability note: white on alertWarning #E68A00 is 2.6:1 (issue 3).",
+      "7_ios_same_copy_keys_tokens_order": "PASS with minor residue. Screen order Home -> Stats -> Settings on both; Settings section order matches (targets/apps, free time, [warning, siren: Android only], unlock, sleep, emergency, language, about); onboarding steps mapped per M15; token hex identical; spacing 24 Home / 16 Stats+Settings / 12 gaps on both. Shared keys: 247/248 locale units identical, ko home_hero_off_title differs (issue 5). Minor differences by design (D11/R2): iOS Home 4 tiles, no watch time; iOS hides the bedtime time rows while Sleep mode is off (Android keeps them visible) - cosmetic.",
+      "8_dark_mode_pairs": "PASS for colors, FAIL for stability. New pairs: slider thumb/active primary, empty track surfaceVariant, ticks onPrimary/onSurfaceVariant (SliderPaletteTest >= 3:1; u1_settings1/2_dark.png: 'Off' reads empty, 100 % reads full); onboarding progress primary on surfaceVariant; time picker dark (u5_timepicker_dark.png: primaryContainer field with onPrimaryContainer digits, primary selector); chart values onSurfaceVariant on background; problem card onErrorContainer on errorContainer (u1_home_dark.png); iOS ProgressView tint primary. Cosmetic: the M3 1.3 slider still draws its end stop dot in primary on stepper rows (FY3 said none is drawn). Switching dark mode while Settings is open crashes the app on API 31+ (issue 1; runtime2 crash1_darkmode.txt, u1_settings3_dark.png shows the launcher right after the switch)."
+    },
+    "parity_G1": {
+      "verdict": "Every v1 row of 03 §2 is implemented on both platforms where required, with module ACs and runtime-plan rows; no row is missing. The preview / dark-mode rows are undermined by the Settings crash (issue 1).",
+      "rows": [
+        {
+          "row": "Detect Shorts + Reels only (MVP)",
+          "status": "delivered; YouTube markers confirmed, Instagram PROVISIONAL; PiP/dialog/reconnect fixed in FIX2 (rows FIX2-1..4)"
+        },
+        {
+          "row": "TikTok / Douyin (v1)",
+          "status": "delivered (toggle, 5 packages, disclosure incl. PiP wording, Home list; O1b corrected)"
+        },
+        {
+          "row": "Facebook Reels / Snapchat (deferred)",
+          "status": "correctly absent: no toggle"
+        },
+        {
+          "row": "Daily free time (v1)",
+          "status": "delivered Android (slider, info card, Home tile) and iOS (Q3/R3 next-day semantics, captions)"
+        },
+        {
+          "row": "Exercise to unlock (MVP)",
+          "status": "delivered; sensor-less phones now told so on Home, onboarding and the hint (B1); iOS walk total fixed (B9)"
+        },
+        {
+          "row": "Strict mode / limited emergency exits (MVP)",
+          "status": "delivered both; disclosed on Android Settings (B3); iOS Home strict line correct during the window, wrong after it (issue 2)"
+        },
+        {
+          "row": "Schedules, partial (sleep window)",
+          "status": "delivered both; Android M3 time picker (FIX2 U5)"
+        },
+        {
+          "row": "Usage stats (v1)",
+          "status": "delivered; Android chart now shows per-day values (B7); iOS limits chart with values + empty state (B6)"
+        },
+        {
+          "row": "Streaks (v1)",
+          "status": "delivered both, same keys"
+        },
+        {
+          "row": "Haptics on/off (v1)",
+          "status": "delivered (vibration 0 = 'Off')"
+        },
+        {
+          "row": "Preview / test the alert (v1)",
+          "status": "delivered on Android incl. call refusal; the Settings call-state listener crashes on config change (issue 1)"
+        },
+        {
+          "row": "Dark mode, polished brand, real icon (v1)",
+          "status": "delivered (slider/progress colors fixed); dark-mode switch on Settings crashes (issue 1)"
+        },
+        {
+          "row": "Languages en/ko/ja/zh-Hans/zh-Hant (v1)",
+          "status": "delivered (l10n 0/0, catalog complete, per-app language row API 33+)"
+        },
+        {
+          "row": "iOS app, app-level (v1)",
+          "status": "delivered in code (UNVERIFIED build); notifications-off path now designed (B2)"
+        },
+        {
+          "row": "On-device only, no account, no internet",
+          "status": "kept (no INTERNET, no URLSession)"
+        },
+        {
+          "row": "Siren that must be walked off",
+          "status": "kept"
+        }
+      ]
+    },
+    "ux_first_day": {
+      "android": [
+        "Onboarding: 5 steps with an indigo progress bar on a neutral track, honest Play disclosure (now incl. picture-in-picture wording), Next gated on the service, Skip + consequences on activity/battery, sensor card on step 3 when the phone has no step detector. OK.",
+        "Home: Protected + watched apps; on a sensor-less phone a red 'Step sensor - Not available ... You only get warnings.' card (runtime b2_home_light.png). The attempt-1 dead end is gone.",
+        "First detection: amber card + pulses + countdown; HOME with YouTube auto-PiP now counts as leaving (FIX2).",
+        "Settings: every control does what it says; strict mode disclosed under Emergency unlocks; sleep caption correct; M3 time picker. BLOCKER: rotating the phone, switching dark mode or changing the app language while Settings is open crashes the app on Android 12+ (issue 1) - a first-day user exploring Settings will hit it.",
+        "Stats: empty state, then bars with per-day watch time above them."
+      ],
+      "ios": [
+        "Onboarding: 6 steps with progress, Screen Time disclosure, Skip + consequence captions for Motion and notifications. With the default free time 0 the picked apps are shielded right after 'Get started' and the done step still doesn't say so (attempt-1 suggestion, accepted by Q1; covered by runtime row iOS-3).",
+        "Notifications skipped/denied: Home problem card with a one-tap fix; shield says to open ShortsHunter and its button reads 'Close'. OK (UNVERIFIED).",
+        "Walk: total stays at the shield's starting steps; after walking Home says 'Unlocked: up to 10 min of use, then the shield returns'. OK.",
+        "After an emergency unlock: 'Strict mode until HH:mm' while it runs; once the 30 minutes pass without using the apps, Home claims 'Bedtime: you'll only get a notification, no shield' in daytime (default free time 0) while the next minute of use raises the shield (issue 2).",
+        "Stats: empty-state text, then 'limits reached' bars with values, 'Days resisted' explained."
+      ]
+    }
+  },
+  "verify": {
+    "design_audit_sh": "== design audit: clean (exit 0)",
+    "l10n_check_strict_identical": "== l10n: 162 translatable keys, locales ko,ja,b+zh+Hans,b+zh+Hant: 0 errors, 0 warnings",
+    "ios_catalog_crosscheck": "Localizable.xcstrings 123 keys, every unit in 5 locales 'translated'; keys used in Swift missing from the catalog: 0; unused catalog keys: 0",
+    "shared_key_android_ios_compare": "248 shared-key locale units compared (escape-normalized): 247 identical; ko home_hero_off_title differs",
+    "p1_p3_grep": "design_audit item 7 clean (no INTERNET / performAction( / dispatchGesture( / performGlobalAction( in app/src/main); no URLSession/http in ios/**/*.swift",
+    "runtime_evidence": "runtime2 (current build): b2_home_light.png + u1_home_dark.png (sensor card), s_settings2/3_light.png + u1_settings1/2_dark.png (captions, slider colors), u5_timepicker_dark.png (M3 dialog), crash1_darkmode.txt (FATAL: IllegalArgumentException 'attempt to call removeOnModeChangedListener on an unregistered listener' at SettingsScreen.kt:317 during handleRelaunchActivity) + u1_settings3_dark.png (launcher right after the dark-mode switch)",
+    "gradle_local_verify": "not run (read-only tree; Gradle writes build outputs). Latest reports: FY2 unit tests 319/319, lint 0 errors, 0 Kotlin warnings, BUILD SUCCESSFUL. Unit tests cannot catch issue 1 (Compose lifecycle + framework listener).",
+    "verify_sh": "not run on this host (no bare kotlinc toolchain)",
+    "ios_build": "UNVERIFIED (Mac required), as logged in CLAUDE_CODE_TODO.md"
+  },
+  "issues": [
+    {
+      "severity": "blocker",
+      "file": "app/src/main/java/com/shortshunter/app/ui/settings/SettingsScreen.kt",
+      "line": 300,
+      "problem": "App crash on Android 12+ (API 31+) whenever the Settings screen is torn down after the activity was stopped: rotation, dark-mode switch, app-language change, or the system destroying a backgrounded activity while Settings is shown. rememberCallAudioMode() registers the OnModeChangedListener in LifecycleStartEffect and removes it in onStopOrDispose; lifecycle-runtime-compose 2.8.3 runs that block on ON_STOP and again on dispose (the effect result is not cleared), so the second call hits AudioManager.removeOnModeChangedListener with an unregistered listener and throws IllegalArgumentException from Activity.onDestroy. Runtime-confirmed in pass 2: crash1_darkmode.txt (FATAL EXCEPTION ... Unable to destroy activity ... at SettingsScreen.kt:317 via LifecycleStartEffect onStopOrDispose during handleRelaunchActivity) and u1_settings3_dark.png (launcher right after switching to dark mode). It also makes runtime rows FIX2-7 ('survives rotation'), FIX2-5 (dark mode sliders on Settings) and M17-R1 (dark mode) fail. Added by the FX3 follow-up (preview call state); unit tests can't see it.",
+      "fix": "Make the removal idempotent, e.g. in listenModeChanges keep `var registered = true` and return `{ if (registered) { registered = false; audio.removeOnModeChangedListener(listener) } }` (same guard AlertPreview's AudioModeWatcher.unwatch already has), or replace LifecycleStartEffect with DisposableEffect(lifecycleOwner) that adds on ON_START / removes once on ON_STOP and on dispose only if still registered. Add runtime rows: with Settings open on API 31+, rotate, toggle dark mode, change the app language, and enable 'Don't keep activities' + Home -> no crash, preview button state still correct."
+    },
+    {
+      "severity": "major",
+      "file": "ios/ShortsHunter/HomeView.swift",
+      "line": 80,
+      "problem": "Design <-> function mismatch on the iOS Home state line. In the `.monitoring` branch, no running strict window and free time 0 always shows 'home_state_bedtime' ('Bedtime: you'll only get a notification, no shield'); the comment 'only possible at bedtime' is false. After an emergency unlock the reducer leaves `.monitoring` with a 1-minute threshold armed, and nothing fires when the 30-minute strict window ends (no event at expiry; onForeground only sends a same-day .dayRolled, a no-op). So with the default free time 0, once the window passes without using the apps, Home claims bedtime in daytime while the next minute of use raises the shield again. With free time > 0 it shows 'Daily free time: N min' although today's free time is used up and the next limit is 1 minute. Reachable in a common flow (emergency unlock, then leave the apps for 30+ minutes).",
+      "fix": "Decide the line from the real state: show home_state_bedtime only when LockEnv.make(now, settings, ...).inSleepWindow is true; when the strict window has ended but the armed threshold is the strict 1-minute one and today's usage >= freeTimeMin, show a new line (e.g. 'home_state_limit_next' = 'The next minute of use brings the shield back', 5 locales). Alternative (function change, Lead call): on foreground, if strictUntil has passed and the state is still .monitoring with no free time left, send .resync (armLimit -> standing shield, same as the Android 'after strict: normal flow'). Add an iOS runtime row (emergency unlock, wait 31 min without using the apps, open ShortsHunter at daytime with free time 0 and 20)."
+    },
+    {
+      "severity": "minor",
+      "file": "app/src/main/java/com/shortshunter/app/ui/theme/BrandPalette.kt",
+      "line": 10,
+      "problem": "Readability of the most important overlay card: white text on alertWarning #E68A00 is 2.6:1 (WCAG needs 3:1 for the 20 sp bold title and 4.5:1 for the 16 sp body 'Leave within N seconds'). The siren red (5.0:1), sleep, info and hint cards pass. Token is Lead-owned (04 §2).",
+      "fix": "Lead decision: darken alertWarning (e.g. #B35C00 gives about 4.7:1 with white, still amber) in 04 §2, BrandPalette and Theme.Alert.warning, or record an accepted exception in 04."
+    },
+    {
+      "severity": "minor",
+      "file": "docs/release/runtime_test_plan.md",
+      "line": 247,
+      "problem": "Runtime-plan copy is stale against the code: FIX1-6 expects '0' on empty days but StatsScreen prints '0m' (stats_chart_value_m); iOS-5 expects 'Unlocked for 10 min' but the copy is now walk_done_body 'You've got 10 min of use. Then the shield comes back.' / home_state_granted 'Unlocked: up to 10 min of use, then the shield returns' (B9); FIX1-7 doesn't check the shield's 'Close' button label; there is no row for the iOS 'Days resisted' tile + caption (B8); M12-R2 still says 'picker accent indigo' although TimeRow is now the M3 dialog (row FIX2-7). A tester following the plan would file false failures.",
+      "fix": "M18: update FIX1-6 ('0m'), iOS-5 (new copy), FIX1-7 (button 'Close'), M12-R2 (M3 clock dialog in brand colors), add an iOS row 'Stats totals show Days resisted + caption, count = days that ended after a warning without the shield'."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/Resources/Localizable.xcstrings",
+      "line": 0,
+      "problem": "B5 residue: shared key home_hero_off_title has the same English on both platforms but different Korean (Android '보호 꺼짐', iOS '보호가 꺼져 있어요'), against 04 §8.7 'same copy keys'. All other 247 shared-key units match.",
+      "fix": "M18 picks one Korean wording and applies it on both platforms."
+    },
+    {
+      "severity": "minor",
+      "file": "ios/Resources/Localizable.xcstrings",
+      "line": 0,
+      "problem": "iOS hard-codes the rule numbers in copy ('Up to 3 a day. After one, for 30 minutes every limit is 1 minute' in settings_emergency_caption_ios; '1 minute' in home_state_strict / notif_warning_body) instead of formatting EmergencyLog.dailyLimit, LockStateMachine.strictWindow and strictThresholdMin, while Android formats the same caption from AlertConfig (FIX3). The values match today, but a later constant change would leave a mislabel.",
+      "fix": "Optional: add %lld placeholders (5 locales) and pass the core constants, as Android does."
+    }
+  ]
+}
