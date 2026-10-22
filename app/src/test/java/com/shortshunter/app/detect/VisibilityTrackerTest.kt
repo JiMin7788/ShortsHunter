@@ -525,6 +525,8 @@ class VisibilityTrackerTest {
     private val chatHead = WindowSnapshot(null, isApplication = false, inPictureInPicture = false)
     private val shortsWindow = TargetWindow(shortForm = true, dialogLike = false)
     private val dialogWindow = TargetWindow(shortForm = false, dialogLike = true)
+    /** A PiP player window whose root does not classify (the app hides the Shorts UI in PiP, FIX4 L-P1). */
+    private val pipWindow = TargetWindow(shortForm = false, dialogLike = true)
 
     /** Shorts full screen in the window list. */
     private fun shortsOnScreen() {
@@ -591,29 +593,196 @@ class VisibilityTrackerTest {
     // ---- Scenarios with the real controller ----
 
     @Test
-    fun scenario_b1_homeWhileYouTubeAutoPips_isLeaving_resistedCounted_pipEventsDoNotReturn() {
+    fun scenario_b1_homeWhileYouTubeAutoPips_keepsWatching_sirenNotReset_closingThePipIsLeaving_LP1() {
         val rig = Rig()
         shortsOnScreen()
         rig.tracker.showTarget()
-        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
-        // HOME: the Short moves into a PiP window over the launcher; the launcher's window change re-checks.
+        val warning = rig.controller.snapshot.state
+        assertTrue(warning is AlertState.Warning)
+        // HOME: the Short moves into a PiP window over the launcher (Shorts UI hidden in PiP); the launcher's window
+        // change re-checks. The PiP window is inspected (enabled target) and keeps the last result (L-P1).
         window.windowList = listOf(app(youtube, pip = true), app(launcher))
-        window.targetWindows = emptyMap() // the PiP window must not be inspected
+        window.targetWindows = mapOf(0 to pipWindow)
         rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
+        throttle.fire() // the RECHECK follow-up: still Keep
+        assertEquals(warning, rig.controller.snapshot.state) // same deadline: the warning was not restarted
+        assertEquals(youtube, rig.tracker.shortsPkg) // L-P3: the PiP is the package that last classified
+        assertTrue(rig.tracker.lastVisible)
+        assertFalse(rig.tracker.goneCheckPending)
+        assertEquals(0, rig.deltas.sumOf { it.resisted })
+        // The warning runs out while the Short plays in PiP: siren.
+        rig.alertTimer.fire()
+        assertTrue(rig.sirenOn)
+        // The PiP player keeps emitting YouTube events: still watching, the siren path is not reset.
+        rig.log.clear()
+        rig.tracker.onEvent(youtube, isWindowChange = false, className = null)
+        throttle.fire()
+        assertTrue(rig.sirenOn)
+        assertTrue(rig.log.isEmpty())
+        assertTrue(rig.controller.snapshot.state is AlertState.Siren)
+        // Closing the PiP: only a windows-changed event (no other app's window-state change, L-P2).
+        window.windowList = listOf(app(launcher))
+        window.targetWindows = emptyMap()
+        rig.tracker.onWindowsChanged()
+        assertTrue(rig.controller.snapshot.shortsVisible) // throttled: decided after 300 ms
+        throttle.fire()
+        assertFalse(rig.controller.snapshot.shortsVisible) // ShortsGone reached the controller
+        assertFalse(rig.tracker.lastVisible)
+        assertNull(checkpoint.pending) // watch period closed
+        assertEquals(1, rig.deltas.sumOf { it.sessions })
+        assertTrue(rig.sirenOn) // D1 (stopSirenOnExit off): the siren continues until the steps are walked
+    }
+
+    @Test
+    fun scenario_pipShortClosedDuringTheWarning_isLeaving_resistedCounted_LP2() {
+        val rig = Rig()
+        shortsOnScreen()
+        rig.tracker.showTarget()
+        window.windowList = listOf(app(youtube, pip = true), app(launcher))
+        window.targetWindows = mapOf(0 to pipWindow)
+        rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
+        throttle.fire()
+        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
+        window.windowList = listOf(app(launcher))
+        window.targetWindows = emptyMap()
+        rig.tracker.onWindowsChanged()
+        throttle.fire()
         assertEquals(AlertState.Idle, rig.controller.snapshot.state)
         assertNull(rig.alertTimer.pending) // no warning deadline left
+        assertNull(rig.shown)
         assertEquals(1, rig.deltas.sumOf { it.resisted })
-        // The PiP player keeps emitting YouTube events: still not watching.
+    }
+
+    @Test
+    fun scenario_longVideoInPip_staysNotVisible_LP1() {
+        val rig = Rig()
+        // A long video on YouTube's watch page (full size, not Shorts).
+        window.windowList = listOf(app(youtube))
+        window.targetWindows = mapOf(0 to TargetWindow(shortForm = false, dialogLike = false))
+        rig.tracker.showTarget(shortForm = false)
+        // HOME: the video moves into PiP over the launcher; the PiP player keeps emitting events.
+        window.windowList = listOf(app(youtube, pip = true), app(launcher))
+        window.targetWindows = mapOf(0 to pipWindow)
+        rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher") // L2: ignored
+        rig.tracker.onEvent(youtube, isWindowChange = false, className = null)
+        throttle.fire() // PiP not classifying: keeps "not Shorts"
+        rig.tracker.onWindowsChanged() // not visible: nothing scheduled
+        assertNull(throttle.pending)
+        // Closing the PiP.
+        window.windowList = listOf(app(launcher))
+        rig.tracker.onWindowsChanged()
+        assertNull(throttle.pending)
+        assertTrue(rig.log.isEmpty())
+        assertFalse(rig.tracker.lastVisible)
+        assertEquals(AlertState.Idle, rig.controller.snapshot.state)
+        assertEquals(0, rig.deltas.sumOf { it.sessions })
+    }
+
+    @Test
+    fun scenario_longVideoPipOfAnotherApp_leavingReelsForTheLauncher_isGone_LP3() {
+        val rig = Rig()
+        val instagram = TargetApps.INSTAGRAM
+        // A long YouTube video plays in PiP over Instagram Reels (full screen): the Reels window classifies.
+        window.windowList = listOf(app(youtube, pip = true), app(instagram))
+        window.targetWindows = mapOf(0 to pipWindow, 1 to shortsWindow)
+        rig.tracker.showTarget(pkg = instagram)
+        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
+        assertEquals(instagram, rig.tracker.shortsPkg)
+        // HOME: only the YouTube PiP (no short-form) stays over the launcher -> leaving Reels, no false siren.
+        window.windowList = listOf(app(youtube, pip = true), app(launcher))
+        window.targetWindows = mapOf(0 to pipWindow)
+        rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
+        assertEquals(AlertState.Idle, rig.controller.snapshot.state) // immediate re-check: Gone
+        assertNull(rig.alertTimer.pending)
+        assertEquals(1, rig.deltas.sumOf { it.resisted })
+        assertNull(rig.tracker.shortsPkg)
+        // The YouTube PiP keeps emitting events: not Shorts (YouTube never classified), no new warning.
         rig.log.clear()
         rig.tracker.onEvent(youtube, isWindowChange = false, className = null)
         throttle.fire()
         assertTrue(rig.log.isEmpty())
         assertFalse(rig.tracker.lastVisible)
-        // Tapping the PiP back to full screen is watching again.
+    }
+
+    @Test
+    fun shortsPkg_setByAShort_windowListOrActiveRoot_clearedByNotShortsGoneScreenOffMainActivityAndReset_LP3() {
+        val t = loaded()
         shortsOnScreen()
-        rig.tracker.onEvent(youtube, isWindowChange = true, className = "WatchWhileActivity")
+        t.showTarget()
+        assertEquals(youtube, t.shortsPkg)
+        window.targetWindows = mapOf(0 to TargetWindow(shortForm = false, dialogLike = false)) // YouTube home
+        t.showTarget(shortForm = false)
+        assertNull(t.shortsPkg)
+
+        // Active-root fallback (empty window list) supplies the package it classified.
+        window.windowList = emptyList()
+        t.showTarget()
+        assertEquals(youtube, t.shortsPkg)
+        window.rootPkg = launcher
+        t.onEvent(launcher, isWindowChange = true, className = "Launcher") // Gone
+        assertNull(t.shortsPkg)
+
+        t.showTarget()
+        assertEquals(youtube, t.shortsPkg)
+        t.onScreenOff()
+        assertNull(t.shortsPkg)
+        t.onScreenOn()
+
+        t.showTarget()
+        t.onEvent(own, isWindowChange = true, className = main) // GONE_NOW
+        assertNull(t.shortsPkg)
+
+        t.showTarget()
+        t.reset()
+        assertNull(t.shortsPkg)
+    }
+
+    // ---- FIX4 L-P2: TYPE_WINDOWS_CHANGED ----
+
+    @Test
+    fun windowsChanged_beforeSettings_screenOff_orNotVisible_schedulesNothing() {
+        val t = tracker() // A6: settings not loaded
+        t.onWindowsChanged()
+        assertNull(throttle.pending)
+        assertEquals(0, window.reads)
+
+        val l = loaded() // L2: Shorts not visible
+        l.onWindowsChanged()
+        assertNull(throttle.pending)
+        assertEquals(0, window.reads)
+
+        l.showTarget()
+        assertTrue(l.lastVisible)
+        l.onScreenOff() // A3
+        l.onWindowsChanged()
+        assertNull(throttle.pending)
+        assertEquals(1, window.reads) // only the showTarget classification
+    }
+
+    @Test
+    fun windowsChanged_whileVisible_throttledToOneClassification_goneCheckPendingUntouched() {
+        val t = loaded()
+        shortsOnScreen()
+        t.showTarget()
+        throttle.schedules = 0
+        val reads = window.reads
+        repeat(3) { t.onWindowsChanged() }
+        assertEquals(1, throttle.schedules)
+        assertEquals(VisibilityTracker.THROTTLE_MS, throttle.delay)
+        assertEquals(reads, window.reads) // trailing: nothing classified yet
+        assertFalse(t.goneCheckPending)
         throttle.fire()
-        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
+        assertEquals(reads + 1, window.reads)
+        assertEquals(listOf<AlertEvent>(ShortsVisible), events)
+
+        // A chat head's RECHECK left a re-check open: a windows change neither sets nor clears it.
+        window.windowList = listOf(chatHead, app(youtube))
+        window.targetWindows = mapOf(1 to shortsWindow)
+        t.onEvent(messenger, isWindowChange = true, className = "ChatHead")
+        assertTrue(t.goneCheckPending)
+        t.onWindowsChanged()
+        assertTrue(t.goneCheckPending)
+        assertEquals(2, throttle.schedules) // the RECHECK follow-up already pending: not scheduled again
     }
 
     @Test
