@@ -304,9 +304,39 @@ class GoneFilterTest {
         assertEquals(ScreenDecision.Classified(false), windows(list, mapOf(1 to notShorts)))
     }
 
+    // ---- FIX4 L-P1: a target window in picture-in-picture is still watched content ----
+
+    /** A small PiP player window (dialog-sized: its dialogLike is ignored, L-P1). */
+    private val pipNotShorts = TargetWindow(shortForm = false, dialogLike = true)
+
     @Test
-    fun windows_pipShortsOverLauncher_isGone_pipNeverInspected_LR1() {
+    fun windows_pipShortsThatClassifiesOverLauncher_isVisible_LP1() {
         val list = listOf(ourOverlay, app(youtube, pip = true), statusBar, app(launcher), navBar)
+        val pipShorts = TargetWindow(shortForm = true, dialogLike = true)
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(1 to pipShorts), pending))
+        }
+        assertEquals(listOf(1, 1), inspected) // the PiP window is a candidate (enabled target, P2)
+    }
+
+    @Test
+    fun windows_pipThatDoesNotClassify_overLauncherOrAnotherAppOrAlone_keepsTheLastResult_LP1() {
+        val overLauncher = listOf(ourOverlay, app(youtube, pip = true), statusBar, app(launcher), navBar)
+        val overAnotherApp = listOf(app(youtube, pip = true), app(messenger))
+        val alone = listOf(app(youtube, pip = true), statusBar)
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Keep, windows(overLauncher, mapOf(1 to pipNotShorts), pending))
+            assertEquals(ScreenDecision.Keep, windows(overAnotherApp, mapOf(0 to pipNotShorts), pending))
+            assertEquals(ScreenDecision.Keep, windows(alone, mapOf(0 to pipNotShorts), pending))
+        }
+        // A full-size-looking PiP report (dialogLike false) is still only a PiP window: Keep, not Classified(false).
+        val fullSizePip = TargetWindow(shortForm = false, dialogLike = false)
+        assertEquals(ScreenDecision.Keep, windows(overAnotherApp, mapOf(0 to fullSizePip)))
+    }
+
+    @Test
+    fun windows_pipClosed_onlyTheLauncherLeft_isGone_LP1() {
+        val list = listOf(ourOverlay, statusBar, app(launcher), navBar)
         for (pending in listOf(true, false)) {
             assertEquals(ScreenDecision.Gone, windows(list, emptyMap(), pending))
         }
@@ -314,15 +344,25 @@ class GoneFilterTest {
     }
 
     @Test
-    fun windows_pipShortsOverAnotherApp_orAlone_isGone() {
-        assertEquals(ScreenDecision.Gone, windows(listOf(app(youtube, pip = true), app(messenger)), emptyMap()))
-        assertEquals(ScreenDecision.Gone, windows(listOf(app(youtube, pip = true), statusBar), emptyMap()))
+    fun windows_pipOfOneTargetNotClassifying_fullScreenNonShortsOfAnother_isNotVisible_LP1() {
+        // YouTube PiP (Shorts UI hidden) over Instagram's feed: the full-size target decides.
+        val list = listOf(app(youtube, pip = true), app(instagram))
+        assertEquals(ScreenDecision.Classified(false), windows(list, mapOf(0 to pipNotShorts, 1 to notShorts)))
+        assertEquals(listOf(0, 1), inspected)
+    }
+
+    @Test
+    fun windows_toggledOffTargetInPip_overLauncher_isGone_notInspected_LP1() {
+        val list = listOf(app(youtube, pip = true), app(launcher))
+        assertEquals(ScreenDecision.Gone, windows(list, emptyMap(), enabled = setOf(instagram)))
+        assertEquals(emptyList<Int>(), inspected)
     }
 
     @Test
     fun windows_pipOfOneTarget_fullScreenShortsOfAnother_isVisible() {
         val list = listOf(app(youtube, pip = true), app(instagram))
-        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(1 to shorts)))
+        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to pipNotShorts, 1 to shorts)))
+        assertEquals(listOf(0, 1), inspected)
     }
 
     @Test
@@ -416,7 +456,7 @@ class GoneFilterTest {
 
     @Test
     fun windows_dialogSizedWindowThatClassifies_isWatching() {
-        // Freeform / pop-up view Shorts: only picture-in-picture is "not watching" (L-R1, Lead rewording).
+        // Freeform / pop-up view Shorts: watching whatever the window size (picture-in-picture too, FIX4 L-P1).
         val freeformShorts = TargetWindow(shortForm = true, dialogLike = true)
         val list = listOf(app(youtube), app(launcher))
         assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to freeformShorts)))

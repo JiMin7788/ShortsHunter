@@ -34,9 +34,11 @@ interface ScreenPort {
  * - Settings not loaded yet ([onSettings] never called): every event is ignored (A6), so DataStore defaults never
  *   classify a toggled-off app or skip free time. The first settings emission runs one classification (FIX2 L-R4),
  *   so a Short already on screen when the service (re)connects is detected without waiting for an event.
- * - Classification looks at every visible application window ([GoneFilter.onWindows], FIX2 L-R3: a Short in
- *   picture-in-picture is not watching, a same-app dialog over Shorts is not leaving) and falls back to the active
- *   window's root ([GoneFilter.onActiveRoot]) when the system reports no windows.
+ * - Classification looks at every visible application window ([GoneFilter.onWindows], FIX2 L-R3 / FIX4 L-P1: a Short
+ *   in picture-in-picture is still watching, a same-app dialog over Shorts is not leaving) and falls back to the
+ *   active window's root ([GoneFilter.onActiveRoot]) when the system reports no windows.
+ * - A window-list change ([onWindowsChanged], FIX4 L-P2) re-classifies while Shorts is visible, so closing a PiP
+ *   Short (no other app's window-state change follows) ends the session.
  * - Screen off ([onScreenOff] until [onScreenOn], or `screenOn = false` at connect): every event is ignored and no
  *   ShortsVisible is emitted (A3, E1), so nothing can start an alert with the screen off.
  * - After a screen off nothing is visible, so no ShortsGone follows; the state machine clears its re-arm on ScreenOff
@@ -114,6 +116,17 @@ class VisibilityTracker(
         return false
     }
 
+    /**
+     * FIX4 L-P2: `TYPE_WINDOWS_CHANGED` (no package; e.g. a PiP window closed over the launcher, which fires no other
+     * app's window-state change). While Shorts is visible it schedules the throttled classification; before settings
+     * (A6), with the screen off (A3) or while Shorts is not visible (L2: nothing to end) it does nothing. It never
+     * touches [goneCheckPending].
+     */
+    fun onWindowsChanged() {
+        if (targets == null || !screenOn || !lastVisible) return
+        scheduleClassify()
+    }
+
     /** E1: screen went off: drop pending work, forget visibility and stop the alert ([AlertEvent.ScreenOff]). */
     fun onScreenOff() {
         resolveFirstClassification(false) // FW1: a real screen off before the first classification ends the re-arm
@@ -160,7 +173,10 @@ class VisibilityTracker(
         }
     }
 
-    /** §6.2: trailing throttle for target events (and the RECHECK follow-up), at most one per [THROTTLE_MS]. */
+    /**
+     * §6.2: trailing throttle for target events (and the RECHECK follow-up, windows changes: L-P2), at most one per
+     * [THROTTLE_MS].
+     */
     private fun scheduleClassify() {
         if (classifyPending) return
         classifyPending = true
