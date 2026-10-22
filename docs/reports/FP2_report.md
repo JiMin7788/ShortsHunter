@@ -14,7 +14,7 @@ screen; otherwise it counts as another app.
 | §2 "Why events from all packages": no mention of the new event type | One sentence: FIX4 (L-P2) also subscribes to `typeWindowsChanged` (no content, no package); while Shorts is visible it only triggers a throttled re-check so closing a PiP Short is noticed. Declaration-relevant because `accessibilityEventTypes` changes |
 | §2 Window list: "view structure is read only for … windows … that are not in picture-in-picture"; "A Short in picture-in-picture counts as 'left' (L-R1)" | Structure read for application windows of an enabled target, PiP window included (L-P1). A Short moved to PiP still counts as watching; a non-classifying PiP keeps the last result only if it is the same app whose Short was on screen, otherwise it counts as another app (L-P3); closing the PiP counts as "left"; L-P1 replaces L-R1. Other apps' windows, their PiP windows included, still only type / package / PiP flag. The FY5 quote paragraph notes that FIX4 removed the PiP example from `onb_a11y_other_apps` |
 | `onb_a11y_other_apps` (5 locales, Lead follow-up): "(for example after you switch apps, or when a video shrinks to picture-in-picture)" | Example dropped, "for example after you switch apps" kept: en `(for example after you switch apps)`, ko `(예: 앱을 전환했을 때)`, ja `（アプリを切り替えたときなど）`, zh-Hans `（例如你切换应用后）`, zh-Hant `（例如你切換應用程式後）`; escapes kept. Mirrored verbatim in `accessibility_declaration.md` §4.1-§4.5 (all 5: the disclosure check compares every locale) |
-| §5 video shot 6: "press Home while a Short plays in picture-in-picture → the warning stops" | Home with a YouTube Short continuing in PiP → the warning continues; close the PiP → the warning stops |
+| §5 video shot 6: "press Home while a Short plays in picture-in-picture → the warning stops" | Split out as step 7 (after review): return to a YouTube Short → Home → PiP → the warning continues; close the PiP → the warning stops; own caption |
 | `privacy_policy_{en,ko,ja,zh-Hans,zh-Hant}.md` §2 window row: "…or a video shrunk to picture-in-picture, is the signal that you 'left'" (inaccurate now) | en: "Another app on screen (its picture-in-picture window included) is the signal that you 'left the short-form video'; a Short moved to picture-in-picture still counts as watching until you close it." ko: "화면에 다른 앱이 있으면(PIP 모드 창 포함) "숏폼을 벗어남"으로 처리하며, PIP 모드로 작아진 쇼츠는 닫을 때까지 계속 시청 중으로 봄." Same meaning in ja / zh-Hans / zh-Hant (ko is the primary text, the others are its translations; glossary terms PIP 모드 / ピクチャー イン ピクチャー / 画中画 / 子母畫面, ショート / Shorts) |
 | `runtime_test_plan.md` FIX2-1: "a Short in PiP never alerts (L-R1)" | Expected → "Superseded by FIX4-1 (L-R1 replaced by FIX4 L-P1); run FIX4-1 instead [B1]" (row kept for traceability) |
 | — | New §v1.11 FIX4 (item 6, mirrors the `CLAUDE_CODE_TODO.md` FIX4 row): FIX4-1 Short → HOME → PiP: warning stays, siren on schedule; PiP closed during the warning → ends within ~0.5 s, resisted +1; closed during the siren → siren continues (D1), watch time stops. FIX4-2 long video PiP → no warning (= Y11). FIX4-3 PiP Short back to full screen → still Shorts, nothing restarts. FIX4-4 (L-P3): regular YouTube video in PiP, Instagram Reels warning, Home → the warning ends, resisted +1 |
@@ -30,6 +30,16 @@ Checked and left unchanged (still accurate):
   names (and PiP flag) of the windows on screen; screen structure of YouTube/Instagram is discarded after each check"
   — still true (the PiP window's structure is YouTube/Instagram screen structure, already covered).
 - `closed_testing.md`: no PiP statement.
+
+## Review minors (PASS with minors, fixed)
+- ko / ja privacy row now say "that app's PiP window" (그 앱의 PIP 모드 창 포함 / そのアプリのピクチャー イン
+  ピクチャーのウィンドウを含む), matching en "its" and zh "其".
+- Declaration §2: `typeWindowsChanged` "(no content, usually no package)".
+- Declaration §5: the YouTube PiP part is its own step 7 with its own caption ("A Short in picture-in-picture is still
+  being watched; closing it counts as leaving."), starting with "Return to a YouTube Short"; the intro notes the
+  recording phone needs YouTube auto-PiP for Shorts (e.g. YouTube Premium). Later steps renumbered 8, 9.
+- Declaration §2 168-char line rewrapped.
+- Re-run: `check_release_docs.py` 0 findings; `l10n_check.py --strict-identical` 0 errors, 0 warnings.
 
 ## Files changed
 - `app/src/main/res/values{,-ko,-ja,-b+zh+Hans,-b+zh+Hant}/strings_onboarding.xml` — `onb_a11y_other_apps` (re-assigned by the Lead)

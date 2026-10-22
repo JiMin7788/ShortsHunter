@@ -38,7 +38,7 @@ only signal that the user has left the short-form video. The service lists the o
 (`flagRetrieveInteractiveWindows`); for other apps it looks only at each window's type, picture-in-picture flag and
 package name (target app? keyboard? system UI?), never at their content. Floating windows of other apps (chat
 heads, edge panels) are filtered so they do not count as leaving (M16 `GoneFilter`). FIX4 (L-P2) also subscribes to
-`typeWindowsChanged` (no content, no package): while Shorts is visible it only triggers a throttled re-check, so
+`typeWindowsChanged` (no content, usually no package): while Shorts is visible it only triggers a throttled re-check, so
 that closing a picture-in-picture Short is noticed.
 
 Window list (FIX2, FY1; `flagRetrieveInteractiveWindows` in `res/xml/accessibility_service_config.xml`): to tell
@@ -52,10 +52,11 @@ window of another target app counts as another app (L-P3). Closing the PiP windo
 replaces FIX2 L-R1, under which a Short in PiP counted as "left"). A freeform / pop-up window is a deliberate choice
 and counts as watching. A dialog or sheet of the same target app over a Short does not count as leaving. Other apps'
 windows (their picture-in-picture windows included) are never read beyond type, package and PiP flag, and nothing
-from the window list is stored or sent. FY5 widened the in-app disclosure and the service description to match (§4): "For other apps, including TikTok, only which apps
-are on screen (and whether one is in picture-in-picture) is used" and "Which other apps are on screen … is used only
-to know that you've 'left the short-form video'". FIX4 removed that line's example "or when a video shrinks to
-picture-in-picture" (a Short moved to PiP is no longer "left").
+from the window list is stored or sent. FY5 widened the in-app disclosure and the service description to match
+(§4): "For other apps, including TikTok, only which apps are on screen (and whether one is in picture-in-picture) is
+used" and "Which other apps are on screen … is used only to know that you've 'left the short-form video'". FIX4
+removed that line's example "or when a video shrinks to picture-in-picture" (a Short moved to PiP is no longer
+"left").
 
 Scope in code: target packages are fixed in `detect/TargetApps.kt` — `com.google.android.youtube`,
 `com.instagram.android`, and the TikTok family `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`,
@@ -379,7 +380,9 @@ service description alone does not satisfy the disclosure requirement; the in-ap
 
 ## 5. Declaration video shot list [S1]
 
-Record on a real device, ≤ ~1–2 min, app language English (add Korean captions, or record a second take in Korean):
+Record on a real device, ≤ ~1–2 min, app language English (add Korean captions, or record a second take in Korean).
+The recording phone needs YouTube to move Shorts into picture-in-picture automatically on Home (e.g. YouTube
+Premium) for step 7:
 1. Launch ShortsHunter from the launcher (fresh install).
 2. Onboarding step 1 → step 2: show the full disclosure text (scroll slowly if needed), including the TikTok lines.
 3. **Non-consent path:** go back / do not enable; show that "Next" stays disabled and detection is off; show how to
@@ -390,10 +393,12 @@ Record on a real device, ≤ ~1–2 min, app language English (add Korean captio
    (or show the step counter progress). Caption: "Accessibility is used only to recognise the Shorts screen; no
    actions are performed."
 6. Open TikTok → the same warning starts. Caption: "For TikTok and other apps only which apps are on screen is used;
-   their screen content is not read." Then press Home while a YouTube Short plays so it continues in picture-in-picture
-   → the warning continues (still watching); close the PiP window → the warning stops.
-7. Show a regular YouTube video and the Instagram feed → no alert (demonstrates narrow scope).
-8. Settings → "What to detect": the per-app toggles (YouTube Shorts, Instagram Reels, TikTok).
+   their screen content is not read."
+7. Return to a YouTube Short → warning; press Home so the Short continues in picture-in-picture → the warning
+   continues; close the PiP window → the warning stops. Caption: "A Short in picture-in-picture is still being
+   watched; closing it counts as leaving."
+8. Show a regular YouTube video and the Instagram feed → no alert (demonstrates narrow scope).
+9. Settings → "What to detect": the per-app toggles (YouTube Shorts, Instagram Reels, TikTok).
 
 ## Sources (accessed 2026-10-21)
 
