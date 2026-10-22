@@ -41,7 +41,8 @@ Human-confirmed bug; the Lead revises D14 (not a D1-D7 / P1-P4 change).
 6. Runtime (human device, after merge): YouTube Premium Short → HOME (PiP) → warning/siren continue; close PiP →
    the warning ends within ~0.5 s (resisted +1); a running siren continues (D1, stop-on-exit off) and watch time
    stops; long video PiP → nothing; PiP tap back to full screen → still Shorts.
-7. Accepted edge cases (FP1 report): a reconnect while a non-classifying PiP Short is on screen stays not-visible
+7. Accepted edge cases (FP1 report / review): a Short behind a same-app dialog with another target's non-classifying
+   PiP on screen counts as leaving (as before FIX4); a reconnect while a non-classifying PiP Short is on screen stays not-visible
    until it classifies or returns to full screen; a PiP Short over another app's full-screen window stays Shorts.
 
 ## FP2 — M18 (`docs/release/**`; re-assigned: `onb_a11y_other_apps` in all 5 locales — drop the PiP example): the disclosure / declaration / runtime plan text that says a Short in PiP counts
