@@ -9,6 +9,9 @@ Human-confirmed bug; the Lead revises D14 (not a D1-D7 / P1-P4 change).
   (it is an enabled target's window, P2 unchanged); if it classifies as short-form → Shorts visible. If it does not
   classify (the app may hide the Shorts UI in PiP) it **keeps the last result**: a Short moved to PiP stays Shorts,
   a long video in PiP stays not-Shorts. Closing the PiP window (it disappears from the list) is leaving.
+- L-P3 (FP1 review): that "keeps the last result" applies only when the PiP window's package is the package of the
+  window that last classified as Shorts; any other target PiP window counts as another app (YouTube long video in
+  PiP + leaving Instagram Reels for the launcher is leaving).
 - L-P2: closing a PiP window fires no `TYPE_WINDOW_STATE_CHANGED` from another app (the launcher is already in front),
   so the service also listens to `TYPE_WINDOWS_CHANGED`; while Shorts is visible such an event schedules the
   throttled classification (≤ 1 per 300 ms, trailing). While Shorts is not visible, before settings or with the screen
@@ -41,7 +44,7 @@ Human-confirmed bug; the Lead revises D14 (not a D1-D7 / P1-P4 change).
 7. Accepted edge cases (FP1 report): a reconnect while a non-classifying PiP Short is on screen stays not-visible
    until it classifies or returns to full screen; a PiP Short over another app's full-screen window stays Shorts.
 
-## FP2 — M18 (`docs/release/**`): the disclosure / declaration / runtime plan text that says a Short in PiP counts
+## FP2 — M18 (`docs/release/**`; re-assigned: `onb_a11y_other_apps` in all 5 locales — drop the PiP example): the disclosure / declaration / runtime plan text that says a Short in PiP counts
 as leaving (accessibility_declaration.md incl. ko copy, runtime_test_plan.md FIX2-1 + summary line) → L-P1: the
 structure of an enabled target's PiP window is read like its other windows; other apps' PiP windows still only type /
 package / PiP flag. `a11y_service_description` stays (still accurate).
