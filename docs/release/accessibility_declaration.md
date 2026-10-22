@@ -5,7 +5,9 @@ disclosure text. Not legal advice; Google's review is the final word. Sources at
 v1 changes: TikTok-family apps are detected from the package name only (D9); the disclosure, the service
 description and the video shot list cover TikTok; the disclosure is shown in 5 languages. FIX2 (FY1, FY5): the
 service reads the on-screen window list, and the disclosure and service description now say "which apps are on
-screen" (incl. picture-in-picture).
+screen" (incl. picture-in-picture). FIX4 (L-P1): a Short moved to picture-in-picture still counts as watching; the
+PiP window of an enabled target app is read like its other windows (§2). The service description is unchanged
+(still accurate); the disclosure line `onb_a11y_other_apps` drops its picture-in-picture example (§4).
 
 ## 1. Classification
 
@@ -35,19 +37,26 @@ Why events from all packages are received (D4): window-change events from other 
 only signal that the user has left the short-form video. The service lists the on-screen windows
 (`flagRetrieveInteractiveWindows`); for other apps it looks only at each window's type, picture-in-picture flag and
 package name (target app? keyboard? system UI?), never at their content. Floating windows of other apps (chat
-heads, edge panels) are filtered so they do not count as leaving (M16 `GoneFilter`).
+heads, edge panels) are filtered so they do not count as leaving (M16 `GoneFilter`). FIX4 (L-P2) also subscribes to
+`typeWindowsChanged` (no content, usually no package): while Shorts is visible it only triggers a throttled re-check, so
+that closing a picture-in-picture Short is noticed.
 
 Window list (FIX2, FY1; `flagRetrieveInteractiveWindows` in `res/xml/accessibility_service_config.xml`): to tell
 whether a target app's Shorts window is actually visible, the service reads the list of on-screen windows
-(`getWindows()`). For every window it looks only at the window type, the package and whether it is in
-picture-in-picture. The view structure is read only for application windows of an enabled target app that are not in
-picture-in-picture, and only to classify Shorts/Reels, exactly as before. A Short in picture-in-picture counts as
-"left" (the user pressed Home or switched away; L-R1); a freeform / pop-up window is a deliberate choice and counts
-as watching. A dialog or sheet of the same target app over a Short does not count as leaving. Other apps' windows
-are never read beyond type, package and PiP flag, and nothing from the window list is stored or sent. FY5 widened
-the in-app disclosure and the service description to match (§4): "For other apps, including TikTok, only which apps
-are on screen (and whether one is in picture-in-picture) is used" and "Which other apps are on screen … is used only
-to know that you've 'left the short-form video'".
+(`getWindows()`). For every window it looks at the window type, the package and whether it is in
+picture-in-picture. The view structure is read only for application windows of an enabled target app (its
+picture-in-picture window included, FIX4 L-P1), and only to classify Shorts/Reels, exactly as before. A Short moved to
+picture-in-picture (e.g. Home with YouTube's auto-PiP) still counts as watching: if the PiP window does not classify,
+the last result is kept, but only when it belongs to the same app whose Short was on screen; a non-classifying PiP
+window of another target app counts as another app (L-P3). Closing the PiP window counts as "left" (FIX4 L-P1
+replaces FIX2 L-R1, under which a Short in PiP counted as "left"). A freeform / pop-up window is a deliberate choice
+and counts as watching. A dialog or sheet of the same target app over a Short does not count as leaving. Other apps'
+windows (their picture-in-picture windows included) are never read beyond type, package and PiP flag, and nothing
+from the window list is stored or sent. FY5 widened the in-app disclosure and the service description to match
+(§4): "For other apps, including TikTok, only which apps are on screen (and whether one is in picture-in-picture) is
+used" and "Which other apps are on screen … is used only to know that you've 'left the short-form video'". FIX4
+removed that line's example "or when a video shrinks to picture-in-picture" (a Short moved to PiP is no longer
+"left").
 
 Scope in code: target packages are fixed in `detect/TargetApps.kt` — `com.google.android.youtube`,
 `com.instagram.android`, and the TikTok family `com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`,
@@ -105,7 +114,7 @@ ShortsHunter uses an Android accessibility service.
 • No actions in other apps: it only reads the screen. It never taps or moves anything in other apps on your behalf.
 
 [onb_a11y_other_apps]
-• Which other apps are on screen (for example after you switch apps, or when a video shrinks to picture-in-picture) is used only to know that you've "left the short-form video".
+• Which other apps are on screen (for example after you switch apps) is used only to know that you've "left the short-form video".
 
 [onb_a11y_debug_dump] (debug builds only)
 The screen structure, including on-screen text, is written to a file on your device and to the debug log only if you turn on the developer option "Debug screen-structure dump" yourself. It's off by default.
@@ -161,7 +170,7 @@ ShortsHunter는 Android 접근성 서비스를 사용합니다.
 • 다른 앱을 조작하지 않음: 화면을 읽기만 하며, 다른 앱을 대신 누르거나 움직이지 않습니다.
 
 [onb_a11y_other_apps]
-• 화면에 어떤 다른 앱이 있는지(예: 앱을 전환했을 때, 동영상이 PIP 모드로 작아졌을 때)는 "숏폼을 벗어남"을 알기 위해서만 사용합니다.
+• 화면에 어떤 다른 앱이 있는지(예: 앱을 전환했을 때)는 "숏폼을 벗어남"을 알기 위해서만 사용합니다.
 
 [onb_a11y_debug_dump] (debug builds only)
 개발용 디버그 덤프 모드를 직접 켠 경우에만, 화면에 보이는 텍스트를 포함한 화면 구조를 기기 내부 파일과 디버그 로그에 기록합니다. 기본값은 꺼짐입니다.
@@ -217,7 +226,7 @@ ShortsHunter は Android のユーザー補助サービスを使用します。
 • 他のアプリを操作しません：画面を読み取るだけで、あなたの代わりに他のアプリをタップしたり動かしたりすることはありません。
 
 [onb_a11y_other_apps]
-• 画面にほかのどのアプリが表示されているか（アプリを切り替えたときや、動画がピクチャー イン ピクチャーで小さくなったときなど）は、「ショート動画から離れた」ことを知るためだけに使います。
+• 画面にほかのどのアプリが表示されているか（アプリを切り替えたときなど）は、「ショート動画から離れた」ことを知るためだけに使います。
 
 [onb_a11y_debug_dump] (debug builds only)
 開発者向けオプション「画面構造のデバッグダンプ」を自分でオンにした場合にのみ、画面上のテキストを含む画面構造が端末内のファイルとデバッグログに書き込まれます。デフォルトではオフです。
@@ -273,7 +282,7 @@ ShortsHunter 使用 Android 无障碍服务。
 • 不操作其他应用：只读取屏幕，绝不会代替你在其他应用中点按或移动任何内容。
 
 [onb_a11y_other_apps]
-• 屏幕上有哪些其他应用（例如你切换应用后，或视频缩小为画中画时），仅用于判断你已“离开短视频”。
+• 屏幕上有哪些其他应用（例如你切换应用后），仅用于判断你已“离开短视频”。
 
 [onb_a11y_debug_dump] (debug builds only)
 只有在你自己开启开发者选项“屏幕结构调试转储”时，屏幕结构（包括屏幕上的文字）才会写入设备上的文件和调试日志。该选项默认关闭。
@@ -329,7 +338,7 @@ ShortsHunter 會使用 Android 無障礙服務。
 • 不操作其他應用程式：只讀取畫面，絕不會代替你在其他應用程式中輕觸或移動任何內容。
 
 [onb_a11y_other_apps]
-• 畫面上有哪些其他應用程式（例如你切換應用程式後，或影片縮小成子母畫面時），只會用來判斷你已「離開短影音」。
+• 畫面上有哪些其他應用程式（例如你切換應用程式後），只會用來判斷你已「離開短影音」。
 
 [onb_a11y_debug_dump] (debug builds only)
 只有在你自行開啟開發人員選項「畫面結構偵錯轉存」時，畫面結構（包括畫面上的文字）才會寫入裝置上的檔案和偵錯記錄。此選項預設為關閉。
@@ -371,7 +380,9 @@ service description alone does not satisfy the disclosure requirement; the in-ap
 
 ## 5. Declaration video shot list [S1]
 
-Record on a real device, ≤ ~1–2 min, app language English (add Korean captions, or record a second take in Korean):
+Record on a real device, ≤ ~1–2 min, app language English (add Korean captions, or record a second take in Korean).
+The recording phone needs YouTube to move Shorts into picture-in-picture automatically on Home (e.g. YouTube
+Premium) for step 7:
 1. Launch ShortsHunter from the launcher (fresh install).
 2. Onboarding step 1 → step 2: show the full disclosure text (scroll slowly if needed), including the TikTok lines.
 3. **Non-consent path:** go back / do not enable; show that "Next" stays disabled and detection is off; show how to
@@ -382,9 +393,12 @@ Record on a real device, ≤ ~1–2 min, app language English (add Korean captio
    (or show the step counter progress). Caption: "Accessibility is used only to recognise the Shorts screen; no
    actions are performed."
 6. Open TikTok → the same warning starts. Caption: "For TikTok and other apps only which apps are on screen is used;
-   their screen content is not read." Then press Home while a Short plays in picture-in-picture → the warning stops.
-7. Show a regular YouTube video and the Instagram feed → no alert (demonstrates narrow scope).
-8. Settings → "What to detect": the per-app toggles (YouTube Shorts, Instagram Reels, TikTok).
+   their screen content is not read."
+7. Return to a YouTube Short → warning; press Home so the Short continues in picture-in-picture → the warning
+   continues; close the PiP window → the warning stops. Caption: "A Short in picture-in-picture is still being
+   watched; closing it counts as leaving."
+8. Show a regular YouTube video and the Instagram feed → no alert (demonstrates narrow scope).
+9. Settings → "What to detect": the per-app toggles (YouTube Shorts, Instagram Reels, TikTok).
 
 ## Sources (accessed 2026-10-21)
 
