@@ -47,7 +47,7 @@ The moment you hit something the sandbox can't do (Gradle build, androidx compil
 | Architecture, threading, contracts, file ownership | `docs/01_SYSTEM_ARCHITECTURE.md` |
 | Loop, report/verdict formats, waves | `docs/02_DEVELOPMENT_WORKFLOW.md` |
 | Role guides | `docs/review/{LEAD,AGENT,REVIEWER}_GUIDE.md` |
-| Module specs | `docs/modules/M01_*.md` – `M10_*.md` (MVP), `M12`–`M18` + `FIX1_FINAL_V1.md`, `FIX2_RUNTIME.md`, `FIX3_FINAL_V1_2.md` (v1; M11 = Lead wave-4 work, recorded in history, no spec) |
+| Module specs | `docs/modules/M01_*.md` – `M10_*.md` (MVP), `M12`–`M18` + `FIX1_FINAL_V1.md`, `FIX2_RUNTIME.md`, `FIX3_FINAL_V1_2.md`, `FIX4_PIP.md` (v1; M11 = Lead wave-4 work, recorded in history, no spec) |
 | Release docs (policies, listings, declaration, runtime plan) | `docs/release/` |
 | Emulator harness (fake target apps) | `tools/runtime/README.md` |
 | Templates | `docs/reports/AGENT_REPORT_TEMPLATE.md`, `docs/review/REVIEW_TEMPLATE.md` |

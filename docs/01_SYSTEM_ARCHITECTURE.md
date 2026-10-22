@@ -20,7 +20,7 @@ iOS app: `ios/` (Swift/SwiftUI, Screen Time API, D11) — see `docs/modules/M15_
   SettingsRepository (M14, DataStore) ── Flow<AppSettings> ──► service (config cache) + UI (M17)
 
   v1: service events ─► VisibilityTracker (M16, pure: gates, throttle, re-check, checkpoint, FZ5 re-arm seed)
-          ─► GoneFilter.onWindows over getWindows() (PiP = not watching, same-app dialog keeps) ─► classifier
+          ─► GoneFilter.onWindows over getWindows() (PiP Short = watching, same-app dialog keeps) ─► classifier
       AlertController.onTransition(prev, event, next, now) ──► StatsTracker (M13, pure) ── deltas ──► StatsRepository
                                                           └─► ServiceStatus (M16) ──► Home hero / preview gating (M17)
       60 s watch checkpoint (L3) while Shorts visible ──► StatsTracker.checkpoint ──► StatsRepository
@@ -59,7 +59,7 @@ Paths under `app/src/main/java/com/shortshunter/app/` unless absolute; `res/` = 
 Locale dirs: `values/` + `values-ko/` belong to the module owning the file; `values-ja/`, `values-b+zh+Hans/`,
 `values-b+zh+Hant/` belong to M18 (translations of every file) — the `values*` shorthand above means en + ko only.
 Re-assignments for single changes: `stats/StatsTracker.kt` checkpoint → M16 (L3); `onb_activity_body` en/ko and the
-iOS ja/zh catalog values → M18; FIX1/FIX2/FIX3 owners in `docs/modules/FIX1_FINAL_V1.md`, `FIX2_RUNTIME.md`, `FIX3_FINAL_V1_2.md`.
+iOS ja/zh catalog values → M18; FIX1/FIX2/FIX3 owners in `docs/modules/FIX1_FINAL_V1.md`, `FIX2_RUNTIME.md`, `FIX3_FINAL_V1_2.md`, `FIX4_PIP.md`.
 
 ## 4. Contracts (Lead-owned, frozen for the wave)
 
@@ -88,7 +88,7 @@ types, so its pure tier no longer compiles.
 Design consequence (unchanged): keep logic in the pure tier with JUnit tests; Android adapters thin; androidx only
 in persistence, service wiring and UI. Device behavior stays runtime-only (CLAUDE_CODE_TODO + runtime test plan).
 
-## 6. Event pipeline in the service (M07, v1: M16, FIX1/FIX2)
+## 6. Event pipeline in the service (M07, v1: M16, FIX1/FIX2/FIX4)
 
 Bookkeeping (last emitted result, re-check flag, throttle, checkpoint scheduling, screen-on state, settings-loaded
 gate) lives in the pure `detect/VisibilityTracker.kt`; decisions in the pure `detect/GoneFilter.kt`.
@@ -100,13 +100,15 @@ gate) lives in the pure `detect/VisibilityTracker.kt`; decisions in the pure `de
    (immediate classification + 300 ms follow-up; L1/L2).
 3. Target package events: throttled classification (≤ 1 per 300 ms, trailing).
 4. Classification (`GoneFilter.onWindows`, FIX2 L-R3) over `getWindows()` (flagRetrieveInteractiveWindows):
-   Shorts visible ⇔ some TYPE_APPLICATION window of an enabled target, **not in picture-in-picture** (L-R1), whose
+   Shorts visible ⇔ some TYPE_APPLICATION window of an enabled target (picture-in-picture included, FIX4 L-P1) whose
    root classifies (`ShortFormClassifier`; TikTok = whole app). A same-app window smaller than 90 % of the screen in
    both dimensions that is not Shorts keeps the last result unless another app's window is listed (modal dialogs
-   hide the window behind them; L-R2). A re-check that sees only an app window with an unreadable package → Gone;
+   hide the window behind them; L-R2). A target PiP window that does not classify keeps the last result (L-P1). A re-check that sees only an app window with an unreadable package → Gone;
    system/IME/overlay-only lists (shade, power menu) → Keep. Empty list → fallback to `rootInActiveWindow`
    (`onActiveRoot`). Other apps' windows: only type, PiP flag and package are read (P2); roots fetched with
    `getRoot(0)` on API 33+.
+   `TYPE_WINDOWS_CHANGED` (e.g. a PiP window closed) schedules the throttled classification while Shorts is visible
+   (L-P2).
 5. Emit `ShortsVisible`/`ShortsGone` to the controller only when the boolean changes.
 6. A port throwing must not skip later effects: AlertController catches + logs per effect and continues.
 7. `onTransition` feeds StatsTracker + ServiceStatus; a 60 s checkpoint records watch time while Shorts is visible
