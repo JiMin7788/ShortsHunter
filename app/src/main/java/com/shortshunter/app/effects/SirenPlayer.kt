@@ -10,15 +10,19 @@ import com.shortshunter.app.R
 import com.shortshunter.app.alert.SirenPort
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /**
  * [SirenPort] adapter on the alarm stream (D6, D15, `docs/06_SOUND.md`).
  *
- * - [start]: `R.raw.siren_intro` once, then `R.raw.siren` looped gaplessly ([MediaPlayer.setNextMediaPlayer]); with
- *   [withIntro] = false (settings preview) the loop only. An intro that cannot be prepared falls back to the loop.
+ * - [start]: `R.raw.siren_intro` once (only if [withIntro] and `R.bool.siren_intro_enabled`), then `R.raw.siren`
+ *   looped gaplessly ([MediaPlayer.setNextMediaPlayer]); with [withIntro] = false (settings preview) the loop only.
+ *   An intro that cannot be prepared falls back to the loop. FIX7: the loop starts at a random cue
+ *   ([sirenStartOffsetMs]), drawn anew on every [start]; a loop shorter than 10 s (one cue) starts at 0.
  * - [progress]: speed = pitch = [sirenPlaybackSpeed] on the loop player; remembered while the intro plays (setting
  *   [PlaybackParams] on a prepared player would start it) and applied when the loop takes over.
- * - [playUnlock]: stops the siren, then plays `R.raw.siren_unlock` once; a later [start] or [stop] cuts it.
+ * - [playUnlock]: stops the siren, then plays `R.raw.siren_unlock` once (only if `R.bool.siren_unlock_enabled`); a
+ *   later [start] or [stop] cuts it.
  *
  * D6: while anything plays, STREAM_ALARM is set to [sirenAlarmVolume]. The user's baseline is held through the
  * process-wide [AlarmVolumeGuard]: acquired before the first volume change and released exactly once — for the siren
@@ -49,7 +53,8 @@ class SirenPlayer(
 
     /**
      * Starts the siren at [volume] (0..1), cutting a playing unlock sound. If the siren already runs, only re-applies
-     * the volume.
+     * the volume. The loop is sought to a random cue ([sirenStartOffsetMs]) before it is chained or started; the
+     * intro plays only when [withIntro] and `R.bool.siren_intro_enabled` (FIX7, `docs/06_SOUND.md`).
      */
     override fun start(volume: Float) {
         if (loop != null) {
@@ -70,7 +75,9 @@ class SirenPlayer(
         loop = l
         // Safety net: a device that drops isLooping after setNextMediaPlayer would otherwise go silent.
         l.setOnCompletionListener { done -> if (loop === done) restartLoop(done) }
-        intro = if (withIntro) prepareIntro(l) else null
+        seekToRandomCue(l)
+        val introEnabled = withIntro && context.resources.getBoolean(R.bool.siren_intro_enabled)
+        intro = if (introEnabled) prepareIntro(l) else null
         try {
             (intro ?: l).start()
         } catch (e: IllegalStateException) {
@@ -99,9 +106,11 @@ class SirenPlayer(
     /**
      * D15: stops the siren (its hold is released, restoring the alarm volume), then plays the unlock sound once at
      * [volume] on the alarm stream under a new hold, released on completion or error or when [start]/[stop] cuts it.
+     * FIX7: with `R.bool.siren_unlock_enabled` false (ko) only the stop happens — no hold, no volume change, no player.
      */
     override fun playUnlock(volume: Float) {
         stop()
+        if (!context.resources.getBoolean(R.bool.siren_unlock_enabled)) return
         holdBaseline()
         applyVolume(volume)
         val mp = try {
@@ -165,8 +174,21 @@ class SirenPlayer(
     }
 
     /**
+     * FIX7: seeks the prepared, not yet started loop to [sirenStartOffsetMs]; nothing to do at 0. A seek that throws
+     * is logged and the loop starts at 0.
+     */
+    private fun seekToRandomCue(l: MediaPlayer) {
+        try {
+            val ms = sirenStartOffsetMs(l.duration, Random.Default)
+            if (ms > 0) l.seekTo(ms.toLong(), MediaPlayer.SEEK_CLOSEST)
+        } catch (e: Exception) {
+            Log.w(TAG, "siren cue seek failed, starting at 0", e)
+        }
+    }
+
+    /**
      * The loop completed although it should loop (a device ignoring isLooping on a next player, or an error, which
-     * reports completion without an error listener): restart it from 0 with the current speed. A player that cannot
+     * reports completion without an error listener): restart it from 0 (not a random cue) with the current speed. A player that cannot
      * restart (error state) is left as before; [stop] releases it.
      */
     private fun restartLoop(l: MediaPlayer) {
@@ -268,4 +290,17 @@ internal fun sirenPlaybackSpeed(stepsRemaining: Int, totalSteps: Int): Float {
     if (totalSteps <= 0) return 1f
     val walked = (totalSteps.toLong() - stepsRemaining).coerceIn(0L, totalSteps.toLong())
     return (1f - (1f - SIREN_MIN_SPEED) * walked / totalSteps).coerceIn(SIREN_MIN_SPEED, 1f)
+}
+
+/** FIX7: length of one cue slot in a loop (`docs/06_SOUND.md` cue rule); a word starts right after every multiple. */
+internal const val SIREN_CUE_MS = 5000
+
+/**
+ * FIX7: where a new siren loop starts, `random.nextInt(cues) × SIREN_CUE_MS` with `cues = durationMs / SIREN_CUE_MS`;
+ * 0 when there is at most one cue (a loop shorter than 10 s, or an unknown / negative duration).
+ */
+internal fun sirenStartOffsetMs(durationMs: Int, random: Random): Int {
+    val cues = durationMs / SIREN_CUE_MS
+    if (cues <= 1) return 0
+    return random.nextInt(cues) * SIREN_CUE_MS
 }
