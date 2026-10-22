@@ -2,7 +2,7 @@
 
 Read: `CLAUDE.md`, this file, `docs/01_SYSTEM_ARCHITECTURE.md` §2-§5, your `docs/modules/M<NN>_*.md`, and — for v1
 modules — `docs/03_V1_GOALS.md`, `docs/04_DESIGN_SYSTEM.md` (UI/overlay/iOS modules), `docs/05_LOCALIZATION.md`
-(any module with user-facing strings). Nothing else from `docs/modules/`. You may read (never edit) contract files
+(any module with user-facing strings), and the `wiki_refs` pages in your assignment. Nothing else from `docs/modules/`. You may read (never edit) contract files
 and source files your spec lists as inputs.
 
 1. **Plan** — list each AC and how you will prove it (test name or "runtime-only: why").
@@ -24,3 +24,6 @@ and source files your spec lists as inputs.
    report under "runtime plan rows" instead if you are not M18).
 7. **Commit** — in your worktree: `git add -A && git commit` with message `<MODULE> attempt <n>: <summary>`.
 8. Final message to Lead: ≤10 lines — status, test counts, lint result, branch name, open questions.
+9. **Wiki** — when the Lead forwards PASS: run the `wiki` skill *update* on the main checkout's
+   `C:/dev/ShortsHunter/wiki/` (its own local git repo — not in your worktree), lint to 0 errors, and tell
+   the Lead it is ready for the wiki-reviewer (`docs/02_DEVELOPMENT_WORKFLOW.md` §9). `wiki_refs` are read there too.

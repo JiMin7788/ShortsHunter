@@ -212,5 +212,6 @@
       "note": "FIX6 release docs + onb_a11y_other_apps 5 locales; review PASS + 4 minors fixed"
     }
   },
-  "updated": "2026-10-22T13:05:00+09:00"
+  "updated": "2026-10-22T13:05:00+09:00",
+  "next_action": "Human: FIX6 L-P3 check on the phone (CLAUDE_CODE_TODO.md), then start Play closed testing"
 }

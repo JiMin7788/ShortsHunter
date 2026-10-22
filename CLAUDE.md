@@ -53,6 +53,7 @@ The moment you hit something the sandbox can't do (Gradle build, androidx compil
 | Templates | `docs/reports/AGENT_REPORT_TEMPLATE.md`, `docs/review/REVIEW_TEMPLATE.md` |
 | Done checks (MVP + v1) | `docs/reports/release_checklist.md` |
 | Sandbox-blocked handoff | `CLAUDE_CODE_TODO.md` |
+| As-built knowledge — how it works now, why, pitfalls (index first) | `wiki/index.md` (format: `wiki` skill) |
 
 ## Hard Rules (auto-FAIL)
 
@@ -60,7 +61,7 @@ P1 on-device only (no network, no analytics) / P2 read screen structure only to 
 
 ## Loop (one line)
 
-`Lead assigns module → Agent implements from its spec only (own worktree) + runs local_verify.sh + writes report → Reviewer compares spec vs code vs report (design/l10n/parity included), returns JSON verdict → PASS: merge, next / FAIL: re-issue with issues / 3 FAILs: Lead rewrites the spec and restarts (v1; halt for human only for P1-P4/D1-D7 changes or phone-only steps)`
+`Lead assigns module → Agent implements from its spec only (own worktree) + runs local_verify.sh + writes report → Reviewer compares spec vs code vs report (design/l10n/parity included), returns JSON verdict → PASS: Agent updates `wiki/`, wiki-reviewer checks it, merge, next / FAIL: re-issue with issues / 3 FAILs: Lead rewrites the spec and restarts (v1; halt for human only for P1-P4/D1-D7 changes or phone-only steps)`
 
 ## Done
 

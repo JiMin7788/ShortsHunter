@@ -12,7 +12,7 @@
 
 ```
 implement → test (local_verify.sh; MVP: verify.sh) → check (self-check vs acceptance criteria) → review (Reviewer JSON)
-   PASS  → module done, Lead advances
+   PASS  → wiki update (Agent) → wiki-reviewer → module done, Lead merges and advances (§9)
    FAIL  → Lead re-issues with issues[] (same Agent context if possible); attempt += 1
    attempt == 3 and FAIL → NEEDS_LEAD_REDESIGN → (MVP) halt that module, Lead reports to human
                                                → (v1) Lead rewrites the spec and restarts at attempt 1 (03 §5)
@@ -60,6 +60,7 @@ module contributes to.
 ```
 PASS requires: no hard-rule violation, all AC pass, verify green for the module's tier, no blocker/major issue.
 Minor issues alone do not fail a module; Lead may batch them.
+Fix rounds (FX/FY/..., `lead_fix`) need a verdict file as well — a diff-only delta review is enough (LEAD_GUIDE 5b).
 
 ## 7. State
 
@@ -73,3 +74,17 @@ Minor issues alone do not fail a module; Lead may batch them.
 
 MVP: `docs/reports/release_checklist.md` MVP section checked. v1: `docs/03_V1_GOALS.md` §6 (release_checklist
 §v1, FINAL_V1 PASS). Every non-verifiable item is logged in `CLAUDE_CODE_TODO.md`.
+
+## 9. Wiki (as-built knowledge)
+
+`wiki/` records how the code works now, why, and what bit us; `docs/` stays the spec. Format and procedures:
+the `wiki` skill (source `C:/dev/_hub/shared/skills/wiki/SKILL.md`). `wiki/` is its own local git repo (no remote,
+ignored by this repo): it exists only in the main checkout `C:/dev/ShortsHunter/wiki/`, never in a worktree — read
+and edit it there by absolute path.
+- Lead: each assignment carries `wiki_refs` (≤3 pages from `wiki/index.md`); Agents may read those.
+- Agent, after PASS: *update* operation on `C:/dev/ShortsHunter/wiki/` (pages + `index.md` + `log.md`, Evidence on
+  every claim), `python C:/dev/_hub/tools/wiki_lint.py C:/dev/ShortsHunter` → 0 errors; after wiki PASS commit with
+  `git -C C:/dev/ShortsHunter/wiki commit -am "<MODULE> · <title>"` (add new pages first).
+- wiki-reviewer (fresh context) → `{"wiki_verdict":"PASS|FAIL","issues":[...]}`. FAIL → one fix round; second
+  FAIL → Lead edits or drops. Merge the module branch only after wiki PASS.
+- Fix rounds (FX/FY/...) get the same step; several may share one wiki update.

@@ -71,3 +71,4 @@
 {"ts": "2026-10-22T12:48:00+09:00", "event": "verdict", "module": "FP1", "verdict": "PASS", "attempt": 2, "note": "attempt 1 PASS + Lead added L-P3 (only the Short's own app's PiP keeps); delta PASS"}
 {"ts": "2026-10-22T13:05:00+09:00", "event": "verdict", "module": "FP2", "verdict": "PASS", "attempt": 1, "note": "4 minors fixed; main 438/438, lint 0/7, l10n 164 strict 0, release docs 0, design audit clean"}
 {"ts": "2026-10-22T13:20:00+09:00", "event": "report", "module": "DEVICE", "note": "human confirmed FIX6 on Galaxy S25+ (build d8e729b): PiP Short keeps alerting, closing PiP ends the warning; L-P3 scenario still open"}
+{"ts": "2026-10-23T07:10:00+09:00", "event": "decision", "module": "HUB", "note": "Master hub setup: wiki/ (20 pages, independently reviewed), wiki step in loop (02 §9), delta review required for fix rounds (LEAD_GUIDE 5b, 02 §6), state.json next_action"}
