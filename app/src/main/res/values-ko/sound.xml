@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ko (FIX7): the meme medley is the whole alarm. No intro; the reward is the silence when it stops. -->
+<resources>
+    <bool name="siren_intro_enabled">false</bool>
+    <bool name="siren_unlock_enabled">false</bool>
+</resources>

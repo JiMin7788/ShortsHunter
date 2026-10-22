@@ -1,7 +1,9 @@
-"""ShortsHunter alarm sounds — 100 % synthesized here (no samples, no copyrighted audio). TEMPORARY SET (v1):
+"""ShortsHunter alarm sounds — tones 100 % synthesized here (no samples, no copyrighted audio). TEMPORARY SET (v1):
 the human will replace it; see docs/06_SOUND.md for the asset contract. Run from the repo root:
     python tools/sound/generate_sounds.py
-Voice lines come from tools/sound/voice/{ko,en}_{intro,unlock}.wav (Windows TTS placeholders; replace with recordings).
+en voice lines come from tools/sound/voice/en_{intro,unlock}.wav (Windows TTS placeholders; replace with recordings).
+ko is a meme-voice medley (FIX7) built from tools/sound/voice/ko_medley/<word>_<n>.wav (the human's recordings,
+voice-converted, already level-matched and processed dry: no reverb / echo).
 Writes app/src/main/res/raw{,-ko,-en}/siren*.wav and ios/Resources/{siren,siren_loop,unlock_fanfare}.wav."""
 import os, wave
 import numpy as np
@@ -152,6 +154,59 @@ def attention():
     return norm(kazoo(np.concatenate(parts)))
 
 
+# --- ko: meme medley (FIX7). 60 s loop; a word starts exactly on every 5 s cue (SirenPlayer starts at a random cue) ---
+MEDLEY_WORDS = ('eom', 'aye', 'anyo', 'yoi', 'gr', 't1')
+MEDLEY_CUE, MEDLEY_CUES = 5.0, 12
+MEDLEY_GAP_MIN, MEDLEY_GAP_MAX = 0.12, 0.35
+
+
+def medley_takes():
+    d = os.path.join(VOICE, 'ko_medley')
+    takes = {w: [] for w in MEDLEY_WORDS}
+    for name in sorted(os.listdir(d)):
+        word = name.rsplit('_', 1)[0]
+        if word in takes:
+            takes[word].append(load(os.path.join(d, name))[0])
+    return takes
+
+
+def medley_slot(takes, r, not_first):
+    """Takes for one cue slot: no word twice in a row, gaps in GAP_MIN..GAP_MAX (leftover spread evenly)."""
+    best = None
+    for _ in range(4000):
+        seq, last, used = [], not_first, 0.0
+        while True:
+            w = str(r.choice([k for k in MEDLEY_WORDS if k != last]))
+            i = int(r.integers(len(takes[w])))
+            d = len(takes[w][i]) / SR
+            if used + d + MEDLEY_GAP_MIN > MEDLEY_CUE:
+                break
+            seq.append((w, i)); used += d + MEDLEY_GAP_MIN; last = w
+        if not seq:
+            continue
+        gap = MEDLEY_GAP_MIN + (MEDLEY_CUE - used) / len(seq)
+        if gap <= MEDLEY_GAP_MAX and (best is None or abs(gap - 0.2) < abs(best[1] - 0.2)):
+            best = (seq, gap)
+    assert best, 'medley slot could not be filled'
+    return best
+
+
+def medley(takes, seed=60):
+    r = np.random.default_rng(seed)
+    slots, last = [], None
+    while len(slots) < MEDLEY_CUES:
+        seq, gap = medley_slot(takes, r, last)
+        if len(slots) == MEDLEY_CUES - 1 and seq[-1][0] == slots[0][0][0][0]:
+            continue  # loop seam: the last word differs from the first
+        slots.append((seq, gap)); last = seq[-1][0]
+    n = int(SR * MEDLEY_CUE)
+    out = []
+    for seq, gap in slots:
+        part = np.concatenate([np.concatenate([takes[w][i], silence(gap)]) for w, i in seq])
+        out.append(np.pad(part, (0, max(0, n - len(part))))[:n])  # exactly 5 s per slot
+    return norm(np.concatenate(out), 0.94)
+
+
 def main():
     loop = siren_a()
     whoop = attention()
@@ -161,12 +216,13 @@ def main():
     save(os.path.join(raw, 'raw', 'siren.wav'), loop)
     save(os.path.join(raw, 'raw', 'siren_intro.wav'), whoop)
     save(os.path.join(raw, 'raw', 'siren_unlock.wav'), fan)
-    for lang in ('ko', 'en'):
-        intro, _ = load(os.path.join(VOICE, f'{lang}_intro.wav'))
-        unlock, _ = load(os.path.join(VOICE, f'{lang}_unlock.wav'))
-        save(os.path.join(raw, f'raw-{lang}', 'siren_intro.wav'), megaphone(resample(intro, 1.08)))
-        save(os.path.join(raw, f'raw-{lang}', 'siren_unlock.wav'),
-             norm(np.concatenate([fan, silence(0.1), megaphone(resample(unlock, 1.08))])))
+    intro, _ = load(os.path.join(VOICE, 'en_intro.wav'))
+    unlock, _ = load(os.path.join(VOICE, 'en_unlock.wav'))
+    save(os.path.join(raw, 'raw-en', 'siren_intro.wav'), megaphone(resample(intro, 1.08)))
+    save(os.path.join(raw, 'raw-en', 'siren_unlock.wav'),
+         norm(np.concatenate([fan, silence(0.1), megaphone(resample(unlock, 1.08))])))
+    # ko (FIX7): the medley is the whole alarm: no intro, no unlock sound (res/values-ko/sound.xml turns both off).
+    save(os.path.join(raw, 'raw-ko', 'siren.wav'), medley(medley_takes()))
     ios = os.path.join(ROOT, 'ios', 'Resources')
     save(os.path.join(ios, 'siren.wav'), norm(np.concatenate([whoop, loop, loop, loop])))  # notification, < 30 s
     save(os.path.join(ios, 'siren_loop.wav'), loop)                                      # walking screen loop

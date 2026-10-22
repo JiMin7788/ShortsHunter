@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alarm sound switches per locale (docs/06_SOUND.md, FIX7). Lead-owned. -->
+<resources>
+    <!-- Play raw/siren_intro once before the loop. -->
+    <bool name="siren_intro_enabled">true</bool>
+    <!-- Play raw/siren_unlock when the steps are done; false = the siren just stops. -->
+    <bool name="siren_unlock_enabled">true</bool>
+</resources>

@@ -210,8 +210,13 @@
       "status": "pass",
       "attempt": 1,
       "note": "FIX6 release docs + onb_a11y_other_apps 5 locales; review PASS + 4 minors fixed"
+    },
+    "FM1": {
+      "status": "assigned",
+      "attempt": 1,
+      "note": "FIX7 ko meme medley: SirenPlayer random cue + intro/unlock flags"
     }
   },
-  "updated": "2026-10-22T13:05:00+09:00",
-  "next_action": "Human: FIX6 L-P3 check on the phone (CLAUDE_CODE_TODO.md), then start Play closed testing"
+  "updated": "2026-10-23T08:10:00+09:00",
+  "next_action": "FM1 (FIX7) agent in worktree → review → wiki → merge; then human phone check (CLAUDE_CODE_TODO FIX7 row)"
 }
