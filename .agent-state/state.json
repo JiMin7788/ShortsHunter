@@ -212,11 +212,11 @@
       "note": "FIX6 release docs + onb_a11y_other_apps 5 locales; review PASS + 4 minors fixed"
     },
     "FM1": {
-      "status": "assigned",
+      "status": "pass",
       "attempt": 1,
-      "note": "FIX7 ko meme medley: SirenPlayer random cue + intro/unlock flags"
+      "note": "merged 37b7824; review PASS (1 minor fixed), wiki PASS (wiki edits uncommitted: wiki/ has no git repo yet)"
     }
   },
-  "updated": "2026-10-23T08:10:00+09:00",
-  "next_action": "FM1 (FIX7) agent in worktree → review → wiki → merge; then human phone check (CLAUDE_CODE_TODO FIX7 row)"
+  "updated": "2026-10-23T08:20:00+09:00",
+  "next_action": "Human: FIX7 ko medley + FIX6 L-P3 checks on the phone (CLAUDE_CODE_TODO.md), then Play closed testing"
 }
