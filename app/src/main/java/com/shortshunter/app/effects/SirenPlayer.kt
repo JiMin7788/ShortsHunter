@@ -188,8 +188,8 @@ class SirenPlayer(
 
     /**
      * The loop completed although it should loop (a device ignoring isLooping on a next player, or an error, which
-     * reports completion without an error listener): restart it from 0 (not a random cue) with the current speed. A player that cannot
-     * restart (error state) is left as before; [stop] releases it.
+     * reports completion without an error listener): restart it from 0 (not a random cue) with the current speed. A
+     * player that cannot restart (error state) is left as before; [stop] releases it.
      */
     private fun restartLoop(l: MediaPlayer) {
         try {
