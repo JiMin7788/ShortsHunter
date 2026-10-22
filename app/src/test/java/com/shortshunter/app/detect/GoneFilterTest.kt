@@ -202,7 +202,7 @@ class GoneFilterTest {
         assertEquals(ScreenDecision.Keep, GoneFilter.fromActiveRoot(RootDecision.Keep, classifier))
         assertEquals(ScreenDecision.Gone, GoneFilter.fromActiveRoot(RootDecision.Gone, classifier))
         assertEquals(
-            ScreenDecision.Classified(true),
+            ScreenDecision.Classified(true, youtube),
             GoneFilter.fromActiveRoot(RootDecision.Classify(youtube), classifier),
         )
         assertEquals(
@@ -285,7 +285,8 @@ class GoneFilterTest {
         targetWindows: Map<Int, TargetWindow>,
         pending: Boolean = false,
         enabled: Set<String> = targets,
-    ): ScreenDecision = GoneFilter.onWindows(list, enabled, own, ime, pending) { i ->
+        shortsPkg: String? = null,
+    ): ScreenDecision = GoneFilter.onWindows(list, enabled, own, ime, pending, shortsPkg) { i ->
         inspected += i
         targetWindows[i] ?: throw AssertionError("window $i must not be inspected (P2)")
     }
@@ -293,7 +294,7 @@ class GoneFilterTest {
     @Test
     fun windows_fullScreenShorts_isVisible() {
         val list = listOf(ourOverlay, statusBar, app(youtube), navBar)
-        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(2 to shorts)))
+        assertEquals(ScreenDecision.Classified(true, youtube), windows(list, mapOf(2 to shorts)))
         assertEquals(listOf(2), inspected)
     }
 
@@ -309,29 +310,52 @@ class GoneFilterTest {
     /** A small PiP player window (dialog-sized: its dialogLike is ignored, L-P1). */
     private val pipNotShorts = TargetWindow(shortForm = false, dialogLike = true)
 
+    /** [list] with window [pipIndex] a PiP window that does not classify; [shortsPkg] last classified as Shorts. */
+    private fun pipNotClassifying(list: List<WindowSnapshot>, pipIndex: Int, pending: Boolean, shortsPkg: String?) =
+        windows(list, mapOf(pipIndex to pipNotShorts), pending, shortsPkg = shortsPkg)
+
     @Test
     fun windows_pipShortsThatClassifiesOverLauncher_isVisible_LP1() {
         val list = listOf(ourOverlay, app(youtube, pip = true), statusBar, app(launcher), navBar)
         val pipShorts = TargetWindow(shortForm = true, dialogLike = true)
         for (pending in listOf(true, false)) {
-            assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(1 to pipShorts), pending))
+            assertEquals(ScreenDecision.Classified(true, youtube), windows(list, mapOf(1 to pipShorts), pending))
         }
         assertEquals(listOf(1, 1), inspected) // the PiP window is a candidate (enabled target, P2)
     }
 
     @Test
-    fun windows_pipThatDoesNotClassify_overLauncherOrAnotherAppOrAlone_keepsTheLastResult_LP1() {
+    fun windows_pipOfTheShortsPackageThatDoesNotClassify_overLauncherOrAnotherAppOrAlone_keepsTheLastResult_LP1() {
+        // The YouTube Short that moved to PiP (Shorts UI hidden): YouTube is the package that last classified.
         val overLauncher = listOf(ourOverlay, app(youtube, pip = true), statusBar, app(launcher), navBar)
         val overAnotherApp = listOf(app(youtube, pip = true), app(messenger))
         val alone = listOf(app(youtube, pip = true), statusBar)
         for (pending in listOf(true, false)) {
-            assertEquals(ScreenDecision.Keep, windows(overLauncher, mapOf(1 to pipNotShorts), pending))
-            assertEquals(ScreenDecision.Keep, windows(overAnotherApp, mapOf(0 to pipNotShorts), pending))
-            assertEquals(ScreenDecision.Keep, windows(alone, mapOf(0 to pipNotShorts), pending))
+            assertEquals(ScreenDecision.Keep, pipNotClassifying(overLauncher, 1, pending, shortsPkg = youtube))
+            assertEquals(ScreenDecision.Keep, pipNotClassifying(overAnotherApp, 0, pending, shortsPkg = youtube))
+            assertEquals(ScreenDecision.Keep, pipNotClassifying(alone, 0, pending, shortsPkg = youtube))
         }
         // A full-size-looking PiP report (dialogLike false) is still only a PiP window: Keep, not Classified(false).
         val fullSizePip = TargetWindow(shortForm = false, dialogLike = false)
-        assertEquals(ScreenDecision.Keep, windows(overAnotherApp, mapOf(0 to fullSizePip)))
+        assertEquals(ScreenDecision.Keep, windows(overAnotherApp, mapOf(0 to fullSizePip), shortsPkg = youtube))
+    }
+
+    @Test
+    fun windows_pipOfAnotherPackageThatDoesNotClassify_countsAsAnotherApp_LP3() {
+        // Reviewer case: a long YouTube video in PiP, Instagram Reels full screen -> HOME. Instagram was the Shorts
+        // package, so the YouTube PiP must not keep Reels alive (no false siren without short-form on screen).
+        val overLauncher = listOf(app(youtube, pip = true), statusBar, app(launcher), navBar)
+        val alone = listOf(app(youtube, pip = true), statusBar)
+        for (pending in listOf(true, false)) {
+            assertEquals(ScreenDecision.Gone, pipNotClassifying(overLauncher, 0, pending, shortsPkg = instagram))
+            assertEquals(ScreenDecision.Gone, pipNotClassifying(alone, 0, pending, shortsPkg = instagram))
+            // Shorts not visible / package unknown (null): no PiP window keeps.
+            assertEquals(ScreenDecision.Gone, pipNotClassifying(overLauncher, 0, pending, shortsPkg = null))
+        }
+        // Still inspected (enabled target): a PiP of another package that does classify is Shorts.
+        val pipShorts = TargetWindow(shortForm = true, dialogLike = true)
+        val decision = windows(overLauncher, mapOf(0 to pipShorts), shortsPkg = instagram)
+        assertEquals(ScreenDecision.Classified(true, youtube), decision)
     }
 
     @Test
@@ -347,21 +371,28 @@ class GoneFilterTest {
     fun windows_pipOfOneTargetNotClassifying_fullScreenNonShortsOfAnother_isNotVisible_LP1() {
         // YouTube PiP (Shorts UI hidden) over Instagram's feed: the full-size target decides.
         val list = listOf(app(youtube, pip = true), app(instagram))
-        assertEquals(ScreenDecision.Classified(false), windows(list, mapOf(0 to pipNotShorts, 1 to notShorts)))
-        assertEquals(listOf(0, 1), inspected)
+        for (shortsPkg in listOf(null, youtube)) {
+            val decision = windows(list, mapOf(0 to pipNotShorts, 1 to notShorts), shortsPkg = shortsPkg)
+            assertEquals(ScreenDecision.Classified(false), decision)
+        }
+        assertEquals(listOf(0, 1, 0, 1), inspected)
     }
 
     @Test
     fun windows_toggledOffTargetInPip_overLauncher_isGone_notInspected_LP1() {
         val list = listOf(app(youtube, pip = true), app(launcher))
-        assertEquals(ScreenDecision.Gone, windows(list, emptyMap(), enabled = setOf(instagram)))
+        for (shortsPkg in listOf(null, youtube)) {
+            val decision = windows(list, emptyMap(), enabled = setOf(instagram), shortsPkg = shortsPkg)
+            assertEquals(ScreenDecision.Gone, decision)
+        }
         assertEquals(emptyList<Int>(), inspected)
     }
 
     @Test
     fun windows_pipOfOneTarget_fullScreenShortsOfAnother_isVisible() {
         val list = listOf(app(youtube, pip = true), app(instagram))
-        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to pipNotShorts, 1 to shorts)))
+        val decision = windows(list, mapOf(0 to pipNotShorts, 1 to shorts), shortsPkg = youtube)
+        assertEquals(ScreenDecision.Classified(true, instagram), decision)
         assertEquals(listOf(0, 1), inspected)
     }
 
@@ -377,7 +408,7 @@ class GoneFilterTest {
     @Test
     fun windows_sameAppNonModalDialogOverShorts_shortsWindowStillReported_isVisible() {
         val list = listOf(app(youtube), app(youtube), navBar) // dialog on top, Shorts window behind
-        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to dialog, 1 to shorts)))
+        assertEquals(ScreenDecision.Classified(true, youtube), windows(list, mapOf(0 to dialog, 1 to shorts)))
         assertEquals(listOf(0, 1), inspected)
     }
 
@@ -396,7 +427,7 @@ class GoneFilterTest {
     @Test
     fun windows_chatHeadOverShorts_isVisible_chatHeadNotInspected() {
         val list = listOf(chatHead, app(youtube), navBar)
-        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(1 to shorts)))
+        assertEquals(ScreenDecision.Classified(true, youtube), windows(list, mapOf(1 to shorts)))
         assertEquals(listOf(1), inspected)
     }
 
@@ -405,13 +436,13 @@ class GoneFilterTest {
         // Modal: only the other app's dialog is reported. Non-modal: the Shorts window is still reported.
         assertEquals(ScreenDecision.Gone, windows(listOf(app(messenger), navBar), emptyMap()))
         val nonModal = listOf(app(messenger), app(youtube))
-        assertEquals(ScreenDecision.Classified(true), windows(nonModal, mapOf(1 to shorts)))
+        assertEquals(ScreenDecision.Classified(true, youtube), windows(nonModal, mapOf(1 to shorts)))
     }
 
     @Test
     fun windows_splitScreen_shortsHalf_isVisible_targetHomeHalf_isNotVisible() {
         val split = listOf(app(youtube), divider, app(messenger))
-        assertEquals(ScreenDecision.Classified(true), windows(split, mapOf(0 to shorts)))
+        assertEquals(ScreenDecision.Classified(true, youtube), windows(split, mapOf(0 to shorts)))
         assertEquals(ScreenDecision.Classified(false), windows(split, mapOf(0 to notShorts)))
     }
 
@@ -420,7 +451,7 @@ class GoneFilterTest {
         val list = listOf(app(instagram), app(youtube), app(TargetApps.TIKTOK.first()))
         val enabled = targets + TargetApps.TIKTOK
         val decision = windows(list, mapOf(0 to notShorts, 1 to shorts), enabled = enabled)
-        assertEquals(ScreenDecision.Classified(true), decision)
+        assertEquals(ScreenDecision.Classified(true, youtube), decision)
         assertEquals(listOf(0, 1), inspected)
     }
 
@@ -459,7 +490,7 @@ class GoneFilterTest {
         // Freeform / pop-up view Shorts: watching whatever the window size (picture-in-picture too, FIX4 L-P1).
         val freeformShorts = TargetWindow(shortForm = true, dialogLike = true)
         val list = listOf(app(youtube), app(launcher))
-        assertEquals(ScreenDecision.Classified(true), windows(list, mapOf(0 to freeformShorts)))
+        assertEquals(ScreenDecision.Classified(true, youtube), windows(list, mapOf(0 to freeformShorts)))
     }
 
     @Test

@@ -37,6 +37,7 @@ interface ScreenPort {
  * - Classification looks at every visible application window ([GoneFilter.onWindows], FIX2 L-R3 / FIX4 L-P1: a Short
  *   in picture-in-picture is still watching, a same-app dialog over Shorts is not leaving) and falls back to the
  *   active window's root ([GoneFilter.onActiveRoot]) when the system reports no windows.
+ * - Only a PiP window of the package that last classified as Shorts ([shortsPkg]) keeps the last result (FIX4 L-P3).
  * - A window-list change ([onWindowsChanged], FIX4 L-P2) re-classifies while Shorts is visible, so closing a PiP
  *   Short (no other app's window-state change follows) ends the session.
  * - Screen off ([onScreenOff] until [onScreenOn], or `screenOn = false` at connect): every event is ignored and no
@@ -83,6 +84,13 @@ class VisibilityTracker(
 
     /** Last classifier result emitted to the controller (§6.3: only changes are forwarded). */
     var lastVisible = false
+        private set
+
+    /**
+     * FIX4 L-P3: package of the window that last classified as Shorts; null while Shorts is not visible. Set by a
+     * `Classified(true)`, kept by Keep, cleared by Gone / `Classified(false)` / GONE_NOW / screen off / reset.
+     */
+    var shortsPkg: String? = null
         private set
 
     /** A foreign window change asked the next classification to re-check whether Shorts is still in front. */
@@ -150,6 +158,7 @@ class VisibilityTracker(
         checkpointTimer.cancel() // ScreenOff / teardown close the watch period themselves
         goneCheckPending = false
         lastVisible = false
+        shortsPkg = null
     }
 
     private fun onForeignWindowChange(pkg: String, className: String?) {
@@ -162,6 +171,7 @@ class VisibilityTracker(
             ForeignWindowDecision.IGNORE -> Unit
             ForeignWindowDecision.GONE_NOW -> { // opening ShortsHunter = leaving Shorts
                 cancelClassify()
+                shortsPkg = null
                 emit(false)
             }
             // Maybe only a floating window over Shorts: check the active window now (leaving right before the warning
@@ -200,7 +210,7 @@ class VisibilityTracker(
         // is handled by the event path (GONE_NOW). FIX2 L-R3: the window list first, the active root if it is empty.
         val decision = screen.readWindows { windows, inspect ->
             if (windows.isEmpty()) null
-            else GoneFilter.onWindows(windows, enabled, ownPackage, ime, goneCheckPending, inspect)
+            else GoneFilter.onWindows(windows, enabled, ownPackage, ime, goneCheckPending, shortsPkg, inspect)
         } ?: screen.readActiveRoot { rootPkg, isShortForm ->
             GoneFilter.fromActiveRoot(
                 GoneFilter.onActiveRoot(rootPkg, enabled, ownPackage, ime, goneCheckPending),
@@ -208,7 +218,12 @@ class VisibilityTracker(
             )
         }
         goneCheckPending = GoneFilter.pendingAfter(decision, goneCheckPending, immediate)
-        resolveFirstClassification(decision == ScreenDecision.Classified(true) && !lastVisible)
+        shortsPkg = when (decision) { // L-P3
+            ScreenDecision.Keep -> shortsPkg
+            ScreenDecision.Gone -> null
+            is ScreenDecision.Classified -> decision.shortsPkg
+        }
+        resolveFirstClassification((decision as? ScreenDecision.Classified)?.shortsVisible == true && !lastVisible)
         when (decision) {
             ScreenDecision.Keep -> Unit
             ScreenDecision.Gone -> emit(false)

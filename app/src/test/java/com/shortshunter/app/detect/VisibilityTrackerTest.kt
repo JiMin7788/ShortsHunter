@@ -606,6 +606,7 @@ class VisibilityTrackerTest {
         rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
         throttle.fire() // the RECHECK follow-up: still Keep
         assertEquals(warning, rig.controller.snapshot.state) // same deadline: the warning was not restarted
+        assertEquals(youtube, rig.tracker.shortsPkg) // L-P3: the PiP is the package that last classified
         assertTrue(rig.tracker.lastVisible)
         assertFalse(rig.tracker.goneCheckPending)
         assertEquals(0, rig.deltas.sumOf { it.resisted })
@@ -675,6 +676,65 @@ class VisibilityTrackerTest {
         assertFalse(rig.tracker.lastVisible)
         assertEquals(AlertState.Idle, rig.controller.snapshot.state)
         assertEquals(0, rig.deltas.sumOf { it.sessions })
+    }
+
+    @Test
+    fun scenario_longVideoPipOfAnotherApp_leavingReelsForTheLauncher_isGone_LP3() {
+        val rig = Rig()
+        val instagram = TargetApps.INSTAGRAM
+        // A long YouTube video plays in PiP over Instagram Reels (full screen): the Reels window classifies.
+        window.windowList = listOf(app(youtube, pip = true), app(instagram))
+        window.targetWindows = mapOf(0 to pipWindow, 1 to shortsWindow)
+        rig.tracker.showTarget(pkg = instagram)
+        assertTrue(rig.controller.snapshot.state is AlertState.Warning)
+        assertEquals(instagram, rig.tracker.shortsPkg)
+        // HOME: only the YouTube PiP (no short-form) stays over the launcher -> leaving Reels, no false siren.
+        window.windowList = listOf(app(youtube, pip = true), app(launcher))
+        window.targetWindows = mapOf(0 to pipWindow)
+        rig.tracker.onEvent(launcher, isWindowChange = true, className = "Launcher")
+        assertEquals(AlertState.Idle, rig.controller.snapshot.state) // immediate re-check: Gone
+        assertNull(rig.alertTimer.pending)
+        assertEquals(1, rig.deltas.sumOf { it.resisted })
+        assertNull(rig.tracker.shortsPkg)
+        // The YouTube PiP keeps emitting events: not Shorts (YouTube never classified), no new warning.
+        rig.log.clear()
+        rig.tracker.onEvent(youtube, isWindowChange = false, className = null)
+        throttle.fire()
+        assertTrue(rig.log.isEmpty())
+        assertFalse(rig.tracker.lastVisible)
+    }
+
+    @Test
+    fun shortsPkg_setByAShort_windowListOrActiveRoot_clearedByNotShortsGoneScreenOffMainActivityAndReset_LP3() {
+        val t = loaded()
+        shortsOnScreen()
+        t.showTarget()
+        assertEquals(youtube, t.shortsPkg)
+        window.targetWindows = mapOf(0 to TargetWindow(shortForm = false, dialogLike = false)) // YouTube home
+        t.showTarget(shortForm = false)
+        assertNull(t.shortsPkg)
+
+        // Active-root fallback (empty window list) supplies the package it classified.
+        window.windowList = emptyList()
+        t.showTarget()
+        assertEquals(youtube, t.shortsPkg)
+        window.rootPkg = launcher
+        t.onEvent(launcher, isWindowChange = true, className = "Launcher") // Gone
+        assertNull(t.shortsPkg)
+
+        t.showTarget()
+        assertEquals(youtube, t.shortsPkg)
+        t.onScreenOff()
+        assertNull(t.shortsPkg)
+        t.onScreenOn()
+
+        t.showTarget()
+        t.onEvent(own, isWindowChange = true, className = main) // GONE_NOW
+        assertNull(t.shortsPkg)
+
+        t.showTarget()
+        t.reset()
+        assertNull(t.shortsPkg)
     }
 
     // ---- FIX4 L-P2: TYPE_WINDOWS_CHANGED ----

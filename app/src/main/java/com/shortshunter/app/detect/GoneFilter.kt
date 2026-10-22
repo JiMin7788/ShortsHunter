@@ -57,8 +57,12 @@ sealed interface ScreenDecision {
     /** Shorts is no longer in front (another app is): emit ShortsGone. */
     data object Gone : ScreenDecision
 
-    /** An enabled target is in front and was classified: emit [shortsVisible]. */
-    data class Classified(val shortsVisible: Boolean) : ScreenDecision
+    /**
+     * An enabled target is in front and was classified: emit [shortsVisible]. [shortsPkg] is the package of the window
+     * that classified as short-form (set only with [shortsVisible] = true; FIX4 L-P3: only a PiP window of that
+     * package keeps the last result later).
+     */
+    data class Classified(val shortsVisible: Boolean, val shortsPkg: String? = null) : ScreenDecision
 }
 
 /**
@@ -125,17 +129,21 @@ object GoneFilter {
     }
 
     /**
-     * FIX2 L-R3 (+ L-R2, FIX4 L-P1): what the on-screen [windows] (top first, non-empty; an empty list falls back to
-     * [onActiveRoot]) say about Shorts. [inspect] reads one window's root and is called only for candidates, i.e.
+     * FIX2 L-R3 (+ L-R2, FIX4 L-P1/L-P3): what the on-screen [windows] (top first, non-empty; an empty list falls
+     * back to [onActiveRoot]) say about Shorts. [inspect] reads one window's root and is called only for candidates, i.e.
      * application windows of an [enabledTargets] package, picture-in-picture included (P2: still only enabled target
      * windows), in list order until one classifies:
-     * 1. a candidate whose root classifies → `Classified(true)` (also with a same-app dialog or another app's floating
-     *    window on top, as long as the Shorts window is still reported, and for a Short in a PiP window: L-P1);
+     * 1. a candidate whose root classifies → `Classified(true, its package)` (also with a same-app dialog or another
+     *    app's floating window on top, as long as the Shorts window is still reported, and for a Short in a PiP
+     *    window: L-P1);
      * 2. a full-size candidate that does not classify (e.g. YouTube home) → `Classified(false)`;
-     * 3. a PiP candidate that does not classify → [ScreenDecision.Keep] (L-P1: the app may hide the Shorts UI in PiP,
-     *    so a Short moved to PiP stays Shorts and a long video in PiP stays not-Shorts; its size is not looked at);
-     * 4. an application window of another app (launcher, other app, toggled-off target, PiP of a toggled-off target)
-     *    → [ScreenDecision.Gone]; a PiP window that disappeared from the list is not listed, so closing it is leaving;
+     * 3. a PiP candidate of package [shortsPkg] (the window that last classified as Shorts) that does not classify →
+     *    [ScreenDecision.Keep] (L-P1: the app may hide the Shorts UI in PiP, so a Short moved to PiP stays Shorts and
+     *    a long video in PiP stays not-Shorts; its size is not looked at);
+     * 4. an application window of another app (launcher, other app, toggled-off target, PiP of a toggled-off target,
+     *    or a non-classifying PiP candidate of any other package than [shortsPkg], L-P3: a long video in PiP never
+     *    keeps another app's Reels alive) → [ScreenDecision.Gone]; a PiP window that disappeared from the list is not
+     *    listed, so closing it is leaving;
      * 5. only dialog-like candidates left → [ScreenDecision.Keep] (L-R2: a same-app modal dialog hides the Shorts
      *    window behind it from the window list; that is not leaving);
      * 6. nothing informative → Keep; Gone only if a re-check is pending and an application window with an
@@ -144,7 +152,8 @@ object GoneFilter {
      *    windows (expanded shade, power menu) stays Keep, so the shade never cancels (§6.4).
      *
      * A target window that classifies counts as watching whatever its size or mode (freeform / pop-up view and
-     * picture-in-picture included: L-P1 replaces FIX2 L-R1).
+     * picture-in-picture included: L-P1 replaces FIX2 L-R1). [shortsPkg] is null while Shorts is not visible (or its
+     * package is unknown): then no PiP window keeps.
      */
     fun onWindows(
         windows: List<WindowSnapshot>,
@@ -152,6 +161,7 @@ object GoneFilter {
         ownPackage: String,
         imePackage: String?,
         goneCheckPending: Boolean,
+        shortsPkg: String?,
         inspect: (index: Int) -> TargetWindow,
     ): ScreenDecision {
         var fullSizeTarget = false
@@ -169,8 +179,10 @@ object GoneFilter {
             if (pkg in enabledTargets) {
                 val t = inspect(i)
                 when {
-                    t.shortForm -> return ScreenDecision.Classified(true)
-                    w.inPictureInPicture -> pipTarget = true // L-P1: keeps the last result; dialogLike ignored
+                    t.shortForm -> return ScreenDecision.Classified(true, pkg)
+                    // L-P1: the Short moved to PiP keeps the last result (dialogLike ignored); L-P3: any other
+                    // target's PiP that does not classify counts as another app.
+                    w.inPictureInPicture -> if (pkg == shortsPkg) pipTarget = true else otherApp = true
                     t.dialogLike -> dialogTarget = true
                     else -> fullSizeTarget = true
                 }
@@ -188,12 +200,17 @@ object GoneFilter {
         }
     }
 
-    /** The fallback decision of [onActiveRoot] as a [ScreenDecision]; [isShortForm] classifies the active root. */
+    /**
+     * The fallback decision of [onActiveRoot] as a [ScreenDecision]; [isShortForm] classifies the active root (a Short
+     * carries its package, L-P3).
+     */
     fun fromActiveRoot(decision: RootDecision, isShortForm: (pkg: String) -> Boolean): ScreenDecision =
         when (decision) {
             RootDecision.Keep -> ScreenDecision.Keep
             RootDecision.Gone -> ScreenDecision.Gone
-            is RootDecision.Classify -> ScreenDecision.Classified(isShortForm(decision.pkg))
+            is RootDecision.Classify ->
+                if (isShortForm(decision.pkg)) ScreenDecision.Classified(true, decision.pkg)
+                else ScreenDecision.Classified(false)
         }
 
     /**
