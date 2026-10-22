@@ -49,10 +49,10 @@ picture-in-picture window included, FIX4 L-P1), and only to classify Shorts/Reel
 picture-in-picture (e.g. Home with YouTube's auto-PiP) still counts as watching: if the PiP window does not classify,
 the last result is kept, but only when it belongs to the same app whose Short was on screen; a non-classifying PiP
 window of another target app counts as another app (L-P3). Closing the PiP window counts as "left" (FIX4 L-P1
-replaces FIX2 L-R1, under which a Short in PiP counted as "left"). A freeform / pop-up window is a deliberate choice and counts as watching. A dialog or sheet of
-the same target app over a Short does not count as leaving. Other apps' windows (their picture-in-picture windows
-included) are never read beyond type, package and PiP flag, and nothing from the window list is stored or sent. FY5 widened
-the in-app disclosure and the service description to match (§4): "For other apps, including TikTok, only which apps
+replaces FIX2 L-R1, under which a Short in PiP counted as "left"). A freeform / pop-up window is a deliberate choice
+and counts as watching. A dialog or sheet of the same target app over a Short does not count as leaving. Other apps'
+windows (their picture-in-picture windows included) are never read beyond type, package and PiP flag, and nothing
+from the window list is stored or sent. FY5 widened the in-app disclosure and the service description to match (§4): "For other apps, including TikTok, only which apps
 are on screen (and whether one is in picture-in-picture) is used" and "Which other apps are on screen … is used only
 to know that you've 'left the short-form video'". FIX4 removed that line's example "or when a video shrinks to
 picture-in-picture" (a Short moved to PiP is no longer "left").
