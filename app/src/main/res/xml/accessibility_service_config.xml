@@ -7,9 +7,9 @@
   flagIncludeNotImportantViews -> include layout containers carrying those IDs
   flagRetrieveInteractiveWindows -> getWindows() lists the on-screen windows (FIX2 L-R3): Shorts is decided over
                                   the visible application windows (a Short in picture-in-picture is still watching,
-                                  FIX4 L-P1; a same-app dialog over Shorts is not leaving); only type / package /
+                                  FIX6 L-P1; a same-app dialog over Shorts is not leaving); only type / package /
                                   PiP flag of other apps' windows are read (P2)
-  typeWindowsChanged             -> re-classify while Shorts is visible when the window list changes (FIX4 L-P2:
+  typeWindowsChanged             -> re-classify while Shorts is visible when the window list changes (FIX6 L-P2:
                                   closing a PiP Short fires no other app's window-state change)
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"

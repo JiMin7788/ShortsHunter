@@ -1,6 +1,6 @@
 # FP1 Agent Report — attempt 1 (+ Lead decision L-P3 added before merge)
 
-Branch: `fix4/FP1` · Source: `docs/modules/FIX4_PIP.md` §FP1, Lead decisions L-P1 (D14 revised) / L-P2 / L-P3 (added by the Lead after the attempt-1 review) ·
+Branch: `fix4/FP1` · Source: `docs/modules/FIX6_PIP.md` §FP1, Lead decisions L-P1 (D14 revised) / L-P2 / L-P3 (added by the Lead after the attempt-1 review) ·
 Goals served: G1 (detection correctness) · Rules kept: P1-P4, D1, A3, A6, L1, L2, L-R2, L-R3, L-R4
 
 ## Problem

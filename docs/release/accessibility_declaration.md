@@ -5,7 +5,7 @@ disclosure text. Not legal advice; Google's review is the final word. Sources at
 v1 changes: TikTok-family apps are detected from the package name only (D9); the disclosure, the service
 description and the video shot list cover TikTok; the disclosure is shown in 5 languages. FIX2 (FY1, FY5): the
 service reads the on-screen window list, and the disclosure and service description now say "which apps are on
-screen" (incl. picture-in-picture). FIX4 (L-P1): a Short moved to picture-in-picture still counts as watching; the
+screen" (incl. picture-in-picture). FIX6 (L-P1): a Short moved to picture-in-picture still counts as watching; the
 PiP window of an enabled target app is read like its other windows (§2). The service description is unchanged
 (still accurate); the disclosure line `onb_a11y_other_apps` drops its picture-in-picture example (§4).
 
@@ -37,7 +37,7 @@ Why events from all packages are received (D4): window-change events from other 
 only signal that the user has left the short-form video. The service lists the on-screen windows
 (`flagRetrieveInteractiveWindows`); for other apps it looks only at each window's type, picture-in-picture flag and
 package name (target app? keyboard? system UI?), never at their content. Floating windows of other apps (chat
-heads, edge panels) are filtered so they do not count as leaving (M16 `GoneFilter`). FIX4 (L-P2) also subscribes to
+heads, edge panels) are filtered so they do not count as leaving (M16 `GoneFilter`). FIX6 (L-P2) also subscribes to
 `typeWindowsChanged` (no content, usually no package): while Shorts is visible it only triggers a throttled re-check, so
 that closing a picture-in-picture Short is noticed.
 
@@ -45,16 +45,16 @@ Window list (FIX2, FY1; `flagRetrieveInteractiveWindows` in `res/xml/accessibili
 whether a target app's Shorts window is actually visible, the service reads the list of on-screen windows
 (`getWindows()`). For every window it looks at the window type, the package and whether it is in
 picture-in-picture. The view structure is read only for application windows of an enabled target app (its
-picture-in-picture window included, FIX4 L-P1), and only to classify Shorts/Reels, exactly as before. A Short moved to
+picture-in-picture window included, FIX6 L-P1), and only to classify Shorts/Reels, exactly as before. A Short moved to
 picture-in-picture (e.g. Home with YouTube's auto-PiP) still counts as watching: if the PiP window does not classify,
 the last result is kept, but only when it belongs to the same app whose Short was on screen; a non-classifying PiP
-window of another target app counts as another app (L-P3). Closing the PiP window counts as "left" (FIX4 L-P1
+window of another target app counts as another app (L-P3). Closing the PiP window counts as "left" (FIX6 L-P1
 replaces FIX2 L-R1, under which a Short in PiP counted as "left"). A freeform / pop-up window is a deliberate choice
 and counts as watching. A dialog or sheet of the same target app over a Short does not count as leaving. Other apps'
 windows (their picture-in-picture windows included) are never read beyond type, package and PiP flag, and nothing
 from the window list is stored or sent. FY5 widened the in-app disclosure and the service description to match
 (§4): "For other apps, including TikTok, only which apps are on screen (and whether one is in picture-in-picture) is
-used" and "Which other apps are on screen … is used only to know that you've 'left the short-form video'". FIX4
+used" and "Which other apps are on screen … is used only to know that you've 'left the short-form video'". FIX6
 removed that line's example "or when a video shrinks to picture-in-picture" (a Short moved to PiP is no longer
 "left").
 

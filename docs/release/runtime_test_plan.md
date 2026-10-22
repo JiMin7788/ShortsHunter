@@ -266,7 +266,7 @@ findings in brackets).
 
 | # | Check | Expected | Result |
 |---|---|---|---|
-| FIX2-1 | YouTube Shorts warning → HOME while YouTube auto-enters picture-in-picture; leave the PiP Short over the launcher; then expand it back to full screen | Superseded by FIX4-1 (L-R1 replaced by FIX4 L-P1: a Short in PiP still counts as watching); run FIX4-1 instead [B1] | |
+| FIX2-1 | YouTube Shorts warning → HOME while YouTube auto-enters picture-in-picture; leave the PiP Short over the launcher; then expand it back to full screen | Superseded by FIX6-1 (L-R1 replaced by FIX6 L-P1: a Short in PiP still counts as watching); run FIX6-1 instead [B1] | |
 | FIX2-2 | Signed out: on a Short open the comments → comment box → account-picker dialog appears during the warning; then close it | The warning keeps counting (no reset, resisted unchanged); after closing, the same countdown continues (L-R2) [B3]. Also try a full-screen bottom sheet of YouTube over a Short and note the result (FY1 open question) | |
 | FIX2-3 | A Short is playing; disable and re-enable the accessibility service (or run `adb shell uiautomator dump`) without touching the screen | Warning within ~1 s without a swipe (L-R4) [B4] | |
 | FIX2-4 | Window-list regression during a warning: pull the notification shade, open the comment keyboard, a chat head appears; then press Home, switch app, open Recents, open ShortsHunter; finally split screen with Shorts in one half | Shade / keyboard / chat head: warning continues. Home / other app / Recents / ShortsHunter: cancels. Split screen with Shorts visible: warning (L-R3) | |
@@ -287,17 +287,17 @@ Mirrors the FIX3 rows of `CLAUDE_CODE_TODO.md` (FZ1, FZ2, FZ5; verdict issues in
 | FIX3-4 | iOS, daytime, free time 0 → emergency unlock, don't use the apps for 31 min, open ShortsHunter; repeat with free time 20 (shield after the free time ran out); then during bedtime | Home shows the standing shield ("Shield is up", Walk to unlock), never the bedtime line and not "Daily free time: 20 min"; during bedtime the bedtime line shows instead (L-Z2, FZ2) [B2-2] | |
 | FIX3-5 | iOS in all 5 languages: Settings emergency caption, Home strict / "less than 1 minute" lines, the warning notification, setup intro ("100 by default"), notification copy; warning color | Core numbers shown correctly (en plural "1 minute"); warning color #B35C00 where used (L-Z1, FZ2) [B2-6] | |
 
-### v1.11 FIX4: Shorts in picture-in-picture
+### v1.11 FIX6: Shorts in picture-in-picture
 
-Rows for `docs/modules/FIX4_PIP.md` (Lead decisions L-P1..L-P3; item 6). Human phone with YouTube Premium (auto-PiP);
-mirrors the FIX4 row of `CLAUDE_CODE_TODO.md`.
+Rows for `docs/modules/FIX6_PIP.md` (Lead decisions L-P1..L-P3; item 6). Human phone with YouTube Premium (auto-PiP);
+mirrors the FIX6 row of `CLAUDE_CODE_TODO.md`.
 
 | # | Check | Expected | Result |
 |---|---|---|---|
-| FIX4-1 | YouTube Short → warning → HOME (YouTube auto-enters picture-in-picture over the launcher); let it run into the siren; repeat and close the PiP (✕ or drag away) during the warning; repeat and close it during the siren | PiP: the warning card stays and the siren starts on schedule (L-P1). PiP closed during the warning → the warning ends within ~0.5 s, resisted +1 (L-P2). PiP closed during the siren → the siren continues (D1, stop-on-exit off) and watch time stops | |
-| FIX4-2 | Regular (long-form) video → HOME → PiP over the launcher | No warning (= Y11) | |
-| FIX4-3 | PiP Short during the warning → tap it back to full screen | Still Shorts: the same warning continues, nothing restarts | |
-| FIX4-4 | Regular YouTube video in PiP; open Instagram Reels → warning; press Home (launcher + the YouTube PiP remain) | The warning ends, resisted +1: the YouTube PiP is not the app whose Short was on screen, so it counts as another app (L-P3) | |
+| FIX6-1 | YouTube Short → warning → HOME (YouTube auto-enters picture-in-picture over the launcher); let it run into the siren; repeat and close the PiP (✕ or drag away) during the warning; repeat and close it during the siren | PiP: the warning card stays and the siren starts on schedule (L-P1). PiP closed during the warning → the warning ends within ~0.5 s, resisted +1 (L-P2). PiP closed during the siren → the siren continues (D1, stop-on-exit off) and watch time stops | |
+| FIX6-2 | Regular (long-form) video → HOME → PiP over the launcher | No warning (= Y11) | |
+| FIX6-3 | PiP Short during the warning → tap it back to full screen | Still Shorts: the same warning continues, nothing restarts | |
+| FIX6-4 | Regular YouTube video in PiP; open Instagram Reels → warning; press Home (launcher + the YouTube PiP remain) | The warning ends, resisted +1: the YouTube PiP is not the app whose Short was on screen, so it counts as another app (L-P3) | |
 
 ### v1.12 Pass criteria (v1 exit)
 
@@ -305,7 +305,7 @@ mirrors the FIX4 row of `CLAUDE_CODE_TODO.md`.
   off), iOS-7, FIX1-1 (no alert while the screen is off) and FIX1-3 (alarm volume restored after a force
   stop, D6) — any FAIL = no release. FIX3-1 (no crash on configuration changes in Settings) is also blocking.
 - No false "left Shorts" in M16-1/M16-3/FIX2-2/FIX2-4 and every M16-2 cancel within ~0.3 s; a Short moved to PiP
-  keeps alerting and closing the PiP ends the warning within ~0.5 s (FIX4-1).
+  keeps alerting and closing the PiP ends the warning within ~0.5 s (FIX6-1).
 - Stats rows (M13-*, M16-5, M16-8) lose at most 60 s of watch time; streak values match the definition (no siren and
   no emergency unlock).
 - All M18 rows PASS in every locale; any untranslated or clipped string is a FAIL logged in `CLAUDE_CODE_TODO.md`.

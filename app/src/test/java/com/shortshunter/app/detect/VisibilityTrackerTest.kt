@@ -525,7 +525,7 @@ class VisibilityTrackerTest {
     private val chatHead = WindowSnapshot(null, isApplication = false, inPictureInPicture = false)
     private val shortsWindow = TargetWindow(shortForm = true, dialogLike = false)
     private val dialogWindow = TargetWindow(shortForm = false, dialogLike = true)
-    /** A PiP player window whose root does not classify (the app hides the Shorts UI in PiP, FIX4 L-P1). */
+    /** A PiP player window whose root does not classify (the app hides the Shorts UI in PiP, FIX6 L-P1). */
     private val pipWindow = TargetWindow(shortForm = false, dialogLike = true)
 
     /** Shorts full screen in the window list. */
@@ -737,7 +737,7 @@ class VisibilityTrackerTest {
         assertNull(t.shortsPkg)
     }
 
-    // ---- FIX4 L-P2: TYPE_WINDOWS_CHANGED ----
+    // ---- FIX6 L-P2: TYPE_WINDOWS_CHANGED ----
 
     @Test
     fun windowsChanged_beforeSettings_screenOff_orNotVisible_schedulesNothing() {

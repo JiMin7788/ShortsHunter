@@ -34,11 +34,11 @@ interface ScreenPort {
  * - Settings not loaded yet ([onSettings] never called): every event is ignored (A6), so DataStore defaults never
  *   classify a toggled-off app or skip free time. The first settings emission runs one classification (FIX2 L-R4),
  *   so a Short already on screen when the service (re)connects is detected without waiting for an event.
- * - Classification looks at every visible application window ([GoneFilter.onWindows], FIX2 L-R3 / FIX4 L-P1: a Short
+ * - Classification looks at every visible application window ([GoneFilter.onWindows], FIX2 L-R3 / FIX6 L-P1: a Short
  *   in picture-in-picture is still watching, a same-app dialog over Shorts is not leaving) and falls back to the
  *   active window's root ([GoneFilter.onActiveRoot]) when the system reports no windows.
- * - Only a PiP window of the package that last classified as Shorts ([shortsPkg]) keeps the last result (FIX4 L-P3).
- * - A window-list change ([onWindowsChanged], FIX4 L-P2) re-classifies while Shorts is visible, so closing a PiP
+ * - Only a PiP window of the package that last classified as Shorts ([shortsPkg]) keeps the last result (FIX6 L-P3).
+ * - A window-list change ([onWindowsChanged], FIX6 L-P2) re-classifies while Shorts is visible, so closing a PiP
  *   Short (no other app's window-state change follows) ends the session.
  * - Screen off ([onScreenOff] until [onScreenOn], or `screenOn = false` at connect): every event is ignored and no
  *   ShortsVisible is emitted (A3, E1), so nothing can start an alert with the screen off.
@@ -87,7 +87,7 @@ class VisibilityTracker(
         private set
 
     /**
-     * FIX4 L-P3: package of the window that last classified as Shorts; null while Shorts is not visible. Set by a
+     * FIX6 L-P3: package of the window that last classified as Shorts; null while Shorts is not visible. Set by a
      * `Classified(true)`, kept by Keep, cleared by Gone / `Classified(false)` / GONE_NOW / screen off / reset.
      */
     var shortsPkg: String? = null
@@ -125,7 +125,7 @@ class VisibilityTracker(
     }
 
     /**
-     * FIX4 L-P2: `TYPE_WINDOWS_CHANGED` (no package; e.g. a PiP window closed over the launcher, which fires no other
+     * FIX6 L-P2: `TYPE_WINDOWS_CHANGED` (no package; e.g. a PiP window closed over the launcher, which fires no other
      * app's window-state change). While Shorts is visible it schedules the throttled classification; before settings
      * (A6), with the screen off (A3) or while Shorts is not visible (L2: nothing to end) it does nothing. It never
      * touches [goneCheckPending].

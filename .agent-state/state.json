@@ -1,206 +1,216 @@
 {
- "phase": "v1_done",
- "current_wave": 8,
- "modules": {
-  "M01": {
-   "status": "pass",
-   "attempt": 1
+  "phase": "v1_done",
+  "current_wave": 8,
+  "modules": {
+    "M01": {
+      "status": "pass",
+      "attempt": 1
+    },
+    "M02": {
+      "status": "pass",
+      "attempt": 1
+    },
+    "M03": {
+      "status": "pass",
+      "attempt": 2
+    },
+    "M04": {
+      "status": "pass",
+      "attempt": 1
+    },
+    "M05": {
+      "status": "pass",
+      "attempt": 2
+    },
+    "M06": {
+      "status": "pass",
+      "attempt": 2
+    },
+    "M07": {
+      "status": "pass",
+      "attempt": 2
+    },
+    "M08": {
+      "status": "pass",
+      "attempt": 1
+    },
+    "M09": {
+      "status": "pass",
+      "attempt": 1
+    },
+    "M10": {
+      "status": "pass",
+      "attempt": 2
+    },
+    "FINAL": {
+      "status": "pass",
+      "attempt": 2
+    },
+    "M11": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "Lead: SDK 36, AGP 8.10.1, backup rules, localeConfig, contracts v2, en/ko split, docs 03-05"
+    },
+    "M12": {
+      "status": "pass",
+      "attempt": 2,
+      "note": "merged f9ee993"
+    },
+    "M13": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "merged bc0949e; review PASS + delta PASS, all minors fixed"
+    },
+    "M14": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "merged 7285e54; TikTok live from merge, toggle with M17"
+    },
+    "M15": {
+      "status": "pass",
+      "attempt": 2,
+      "note": "merged; 78 core XCTests pass on WSL Swift; Xcode build + device = CLAUDE_CODE_TODO iOS section"
+    },
+    "M16": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "merged; L1-L3 Lead decisions implemented + Lead-reviewed"
+    },
+    "M17": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "merged 7cbc678; minors fixed"
+    },
+    "M18": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "merged 252ed88; 14 minors fixed"
+    },
+    "FINAL_V1": {
+      "status": "pass",
+      "attempt": 3,
+      "note": "A3/B3/C3 PASS; minors fixed in FIX4/FIX5"
+    },
+    "FX1": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; +50 tests; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FX2": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FX3": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; preview call state follow-up; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FX4": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; 86 iOS core tests; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FX5": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FY1": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "merged; delta review PASS (FY1_verdict.json)"
+    },
+    "FY2": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FY3": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FY4": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FY5": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "merged; Lead-reviewed diff + gates, no verdict file"
+    },
+    "FZ1": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
+    },
+    "FZ2": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
+    },
+    "FZ3": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
+    },
+    "FZ4": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
+    },
+    "FZ5": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
+    },
+    "FW1": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates"
+    },
+    "FW2": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates"
+    },
+    "FW3": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates"
+    },
+    "FW4": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates"
+    },
+    "FV1": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates"
+    },
+    "FV2": {
+      "status": "merged",
+      "attempt": 1,
+      "note": "Lead-reviewed diff + gates"
+    },
+    "M19": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "alarm sound v1 (temporary, D15); FS1+FS2 merged; review PASS + 3 minors fixed"
+    },
+    "FP1": {
+      "status": "pass",
+      "attempt": 2,
+      "note": "FIX6 PiP: Short in PiP still counts (L-P1/L-P2/L-P3); 438 tests; review PASS x2"
+    },
+    "FP2": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "FIX6 release docs + onb_a11y_other_apps 5 locales; review PASS + 4 minors fixed"
+    }
   },
-  "M02": {
-   "status": "pass",
-   "attempt": 1
-  },
-  "M03": {
-   "status": "pass",
-   "attempt": 2
-  },
-  "M04": {
-   "status": "pass",
-   "attempt": 1
-  },
-  "M05": {
-   "status": "pass",
-   "attempt": 2
-  },
-  "M06": {
-   "status": "pass",
-   "attempt": 2
-  },
-  "M07": {
-   "status": "pass",
-   "attempt": 2
-  },
-  "M08": {
-   "status": "pass",
-   "attempt": 1
-  },
-  "M09": {
-   "status": "pass",
-   "attempt": 1
-  },
-  "M10": {
-   "status": "pass",
-   "attempt": 2
-  },
-  "FINAL": {
-   "status": "pass",
-   "attempt": 2
-  },
-  "M11": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "Lead: SDK 36, AGP 8.10.1, backup rules, localeConfig, contracts v2, en/ko split, docs 03-05"
-  },
-  "M12": {
-   "status": "pass",
-   "attempt": 2,
-   "note": "merged f9ee993"
-  },
-  "M13": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "merged bc0949e; review PASS + delta PASS, all minors fixed"
-  },
-  "M14": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "merged 7285e54; TikTok live from merge, toggle with M17"
-  },
-  "M15": {
-   "status": "pass",
-   "attempt": 2,
-   "note": "merged; 78 core XCTests pass on WSL Swift; Xcode build + device = CLAUDE_CODE_TODO iOS section"
-  },
-  "M16": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "merged; L1-L3 Lead decisions implemented + Lead-reviewed"
-  },
-  "M17": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "merged 7cbc678; minors fixed"
-  },
-  "M18": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "merged 252ed88; 14 minors fixed"
-  },
-  "FINAL_V1": {
-   "status": "pass",
-   "attempt": 3,
-   "note": "A3/B3/C3 PASS; minors fixed in FIX4/FIX5"
-  },
-  "FX1": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; +50 tests; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FX2": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FX3": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; preview call state follow-up; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FX4": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; 86 iOS core tests; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FX5": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FY1": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "merged; delta review PASS (FY1_verdict.json)"
-  },
-  "FY2": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FY3": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FY4": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FY5": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "merged; Lead-reviewed diff + gates, no verdict file"
-  },
-  "FZ1": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
-  },
-  "FZ2": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
-  },
-  "FZ3": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
-  },
-  "FZ4": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
-  },
-  "FZ5": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates; re-reviewed by FINAL_V1 attempt 3"
-  },
-  "FW1": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates"
-  },
-  "FW2": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates"
-  },
-  "FW3": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates"
-  },
-  "FW4": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates"
-  },
-  "FV1": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates"
-  },
-  "FV2": {
-   "status": "merged",
-   "attempt": 1,
-   "note": "Lead-reviewed diff + gates"
-  },
-  "M19": {
-   "status": "pass",
-   "attempt": 1,
-   "note": "alarm sound v1 (temporary, D15); FS1+FS2 merged; review PASS + 3 minors fixed"
-  }
- },
- "updated": "2026-10-22T02:48:08+09:00"
+  "updated": "2026-10-22T13:05:00+09:00"
 }

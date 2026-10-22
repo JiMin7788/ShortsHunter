@@ -59,7 +59,7 @@ sealed interface ScreenDecision {
 
     /**
      * An enabled target is in front and was classified: emit [shortsVisible]. [shortsPkg] is the package of the window
-     * that classified as short-form (set only with [shortsVisible] = true; FIX4 L-P3: only a PiP window of that
+     * that classified as short-form (set only with [shortsVisible] = true; FIX6 L-P3: only a PiP window of that
      * package keeps the last result later).
      */
     data class Classified(val shortsVisible: Boolean, val shortsPkg: String? = null) : ScreenDecision
@@ -129,7 +129,7 @@ object GoneFilter {
     }
 
     /**
-     * FIX2 L-R3 (+ L-R2, FIX4 L-P1/L-P3): what the on-screen [windows] (top first, non-empty; an empty list falls
+     * FIX2 L-R3 (+ L-R2, FIX6 L-P1/L-P3): what the on-screen [windows] (top first, non-empty; an empty list falls
      * back to [onActiveRoot]) say about Shorts. [inspect] reads one window's root and is called only for candidates, i.e.
      * application windows of an [enabledTargets] package, picture-in-picture included (P2: still only enabled target
      * windows), in list order until one classifies:

@@ -305,7 +305,7 @@ class GoneFilterTest {
         assertEquals(ScreenDecision.Classified(false), windows(list, mapOf(1 to notShorts)))
     }
 
-    // ---- FIX4 L-P1: a target window in picture-in-picture is still watched content ----
+    // ---- FIX6 L-P1: a target window in picture-in-picture is still watched content ----
 
     /** A small PiP player window (dialog-sized: its dialogLike is ignored, L-P1). */
     private val pipNotShorts = TargetWindow(shortForm = false, dialogLike = true)
@@ -487,7 +487,7 @@ class GoneFilterTest {
 
     @Test
     fun windows_dialogSizedWindowThatClassifies_isWatching() {
-        // Freeform / pop-up view Shorts: watching whatever the window size (picture-in-picture too, FIX4 L-P1).
+        // Freeform / pop-up view Shorts: watching whatever the window size (picture-in-picture too, FIX6 L-P1).
         val freeformShorts = TargetWindow(shortForm = true, dialogLike = true)
         val list = listOf(app(youtube), app(launcher))
         assertEquals(ScreenDecision.Classified(true, youtube), windows(list, mapOf(0 to freeformShorts)))

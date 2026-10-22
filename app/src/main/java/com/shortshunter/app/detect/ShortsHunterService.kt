@@ -51,7 +51,7 @@ import java.time.ZoneId
  * [ServiceStatus]. Pipeline per `01_SYSTEM_ARCHITECTURE.md` §6, with "left Shorts" decided by [GoneFilter] (M16 §3);
  * the visibility bookkeeping (dedup, re-check flag, throttle, watch checkpoint, screen state, settings gate) lives in
  * the pure, unit-tested [VisibilityTracker] (FIX1 A13); this class only adapts Android to it. FIX2 L-R3: Shorts is
- * decided over the visible application windows (`flagRetrieveInteractiveWindows`), see [readWindows]; FIX4 L-P2:
+ * decided over the visible application windows (`flagRetrieveInteractiveWindows`), see [readWindows]; FIX6 L-P2:
  * `TYPE_WINDOWS_CHANGED` re-classifies while Shorts is visible (a closed PiP Short).
  * Everything runs on the main looper (architecture §2).
  *
@@ -204,7 +204,7 @@ class ShortsHunterService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val vis = visibility ?: return
-        // FIX4 L-P2: window-list changes usually carry no package, so they are handled before the package check
+        // FIX6 L-P2: window-list changes usually carry no package, so they are handled before the package check
         // (e.g. a PiP Short closed over the launcher fires no other app's window-state change).
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
             vis.onWindowsChanged()
