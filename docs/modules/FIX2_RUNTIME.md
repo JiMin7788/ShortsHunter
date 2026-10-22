@@ -1,7 +1,7 @@
 # FIX2 — fixes from the emulator runtime pass (`docs/reports/RUNTIME_EMULATOR_report.md` §4)
 
 ## Lead decisions
-- L-R1 (B1, PiP) A Short shown in **picture-in-picture** is **not** "watching Shorts" (after FY1 review: PiP only —
+- L-R1 (B1, PiP) — **superseded by FIX4 L-P1 (2026-10-22): a Short in PiP counts as watching.** A Short shown in **picture-in-picture** is **not** "watching Shorts" (after FY1 review: PiP only —
   a freeform / pop-up-view window is a deliberate choice and counts as watching; known limitation: YouTube home inside
   a dialog-sized freeform window keeps the last result): pressing HOME / switching away while YouTube auto-PiPs counts as leaving. Rationale: the user's action is
   leaving; a siren for an auto-PiP would read as a bug (design = function), and the strict mode/D1 still cover

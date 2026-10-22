@@ -36,6 +36,14 @@ Human-confirmed bug; the Lead revises D14 (not a D1-D7 / P1-P4 change).
      windows-changed event → ShortsGone"; scenario "long video PiP stays not visible"; `onWindowsChanged` while not
      visible / screen off / before settings schedules nothing; repeated windows-changed events are throttled.
 6. Runtime (human device, after merge): YouTube Premium Short → HOME (PiP) → warning/siren continue; close PiP →
-   stops within ~0.5 s; long video PiP → nothing; PiP tap back to full screen → still Shorts.
+   the warning ends within ~0.5 s (resisted +1); a running siren continues (D1, stop-on-exit off) and watch time
+   stops; long video PiP → nothing; PiP tap back to full screen → still Shorts.
+7. Accepted edge cases (FP1 report): a reconnect while a non-classifying PiP Short is on screen stays not-visible
+   until it classifies or returns to full screen; a PiP Short over another app's full-screen window stays Shorts.
+
+## FP2 — M18 (`docs/release/**`): the disclosure / declaration / runtime plan text that says a Short in PiP counts
+as leaving (accessibility_declaration.md incl. ko copy, runtime_test_plan.md FIX2-1 + summary line) → L-P1: the
+structure of an enabled target's PiP window is read like its other windows; other apps' PiP windows still only type /
+package / PiP flag. `a11y_service_description` stays (still accurate).
 
 Gate: `bash tools/verify/local_verify.sh` green. Report: `docs/reports/FP1_report.md`.
