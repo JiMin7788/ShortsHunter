@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+CHROME = os.environ.get('CHROME', r'C:\Program Files\Google\Chrome\Application\chrome.exe')
 
 # The launcher foreground, verbatim from ic_launcher_foreground.xml.
 GLYPH = """
@@ -42,7 +42,7 @@ body{{background:radial-gradient(circle at 78% 30%,#5c6bc0 0,#3f51b5 45%,#283593
   color:#fff;display:flex;align-items:center;gap:56px;padding:0 96px;box-sizing:border-box}}
 .mark{{flex:none;width:248px;height:248px;border-radius:56px;background:rgba(255,255,255,.12);
   box-shadow:0 0 0 2px rgba(255,255,255,.18) inset;display:flex;align-items:center;justify-content:center}}
-.mark svg{{width:212px;height:212px}}
+.mark svg{{width:212px;height:212px}}  /* glyph incl. crosshair ticks fits the 248 px mark (300 px overflowed) */
 h1{{margin:0 0 18px;font:800 64px/1.05 {font},sans-serif;letter-spacing:-1px}}
 p{{margin:0;font:600 38px/1.35 {font},sans-serif;color:rgba(255,255,255,.92)}}
 .waves{{position:absolute;right:-60px;bottom:-120px;width:520px;height:520px;border-radius:50%;
@@ -54,6 +54,7 @@ p{{margin:0;font:600 38px/1.35 {font},sans-serif;color:rgba(255,255,255,.92)}}
 
 
 def shoot(html, out_png, width, height):
+    # --disable-lcd-text: otherwise headless Chrome renders text with LCD subpixel colour fringes.
     with tempfile.TemporaryDirectory() as tmp:
         page = os.path.join(tmp, 'page.html')
         with open(page, 'w', encoding='utf-8') as f:

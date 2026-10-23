@@ -14,11 +14,13 @@
 # short-form screen, 03 Home, 04 Stats, 05 Settings. No siren shot: the emulator has no step detector, so staying past
 # the warning shows the E6 hint instead of the siren (tools/runtime/README.md "Limits").
 #
-# What it does to the emulator (all restored on exit): System UI demo mode (12:00, full battery/wifi, no
+# What it does to the emulator (restored on exit): System UI demo mode (12:00, full battery/wifi, no
 # notification icons), airplane mode (offline: UMP fails, so no ad is requested and the banner slot collapses: no
 # test-ad label), display 1080x1920 @ 420 dpi, light theme, and a daytime time zone when the local hour falls in the
 # app's default sleep window (23:00-07:00, where a Sleep card replaces the warning). App data is CLEARED (pm clear):
 # Stats come from real warning -> leave cycles run on the fake target, not from fabricated files.
+# Left in place on purpose: the installed APKs (app + fake targets), the cleared app data and the
+# ACTIVITY_RECOGNITION grant (a fresh install needs them again anyway).
 # Never runs `uiautomator dump` while a warning can be on screen (it unbinds the accessibility service); dumps are used
 # only for Home -> Stats / Settings navigation after every overlay shot is done.
 # Fake targets: tools/runtime/fake-targets (build there with ./gradlew assembleDebug). On Google-APIs images the real
@@ -102,7 +104,9 @@ restore() {
     [ -n "$PREV_NIGHT" ] && sh_ cmd uimode night "$PREV_NIGHT" >/dev/null
     if [ "$PREV_A11Y" = null ] || [ -z "$PREV_A11Y" ]; then sh_ settings delete secure enabled_accessibility_services >/dev/null
     else sh_ settings put secure enabled_accessibility_services "$PREV_A11Y"; fi
-    [ "$PREV_A11Y_ON" = null ] || sh_ settings put secure accessibility_enabled "$PREV_A11Y_ON"
+    if [ "$PREV_A11Y_ON" = null ]; then sh_ settings delete secure accessibility_enabled >/dev/null
+    else sh_ settings put secure accessibility_enabled "$PREV_A11Y_ON"; fi
+    sh_ dumpsys deviceidle whitelist -"$PKG" >/dev/null
     sh_ cmd locale set-app-locales "$PKG" --locales "" >/dev/null
 }
 trap restore EXIT
@@ -160,12 +164,13 @@ sh_ dumpsys deviceidle whitelist +"$PKG" >/dev/null
 sh_ settings put secure enabled_accessibility_services "$SERVICE"
 sh_ settings put secure accessibility_enabled 1
 
-service_bound() { sh_ dumpsys accessibility | grep -A2 "Bound services:" | grep -q "Service\[label="; }
+# Capture first, then match: `grep -q` exiting early would SIGPIPE the producer and fail the pipeline (pipefail).
+service_bound() { local out; out=$(sh_ dumpsys accessibility); [[ $(grep -A2 "Bound services:" <<<"$out") == *"Service[label="* ]]; }
 wait_service() {
     for _ in $(seq 1 40); do service_bound && return 0; sleep 0.5; done
     die "accessibility service did not bind"
 }
-overlay_up() { sh_ dumpsys window windows | grep -q "package=$PKG appop=CREATE_ACCESSIBILITY_OVERLAY"; }
+overlay_up() { local out; out=$(sh_ dumpsys window windows); grep -q "package=$PKG appop=CREATE_ACCESSIBILITY_OVERLAY" <<<"$out"; }
 set_locale() {
     sh_ cmd locale set-app-locales "$PKG" --locales "$1"
     [ "$(sh_ cmd locale get-app-locales "$PKG")" = "Locales for $PKG for user 0 are [$1]" ] || die "locale $1 not applied"
