@@ -13,6 +13,14 @@ val keystoreProps = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
 }
 
+// AdMob (D16): debug always uses Google's public test IDs; release uses admob.properties at the repo root
+// (appId, bannerId — not secret, committed once the AdMob account exists) and falls back to the test IDs.
+val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
+val admobTestBannerId = "ca-app-pub-3940256099942544/9214589741" // anchored adaptive banner test unit
+val admobProps = Properties().apply {
+    rootProject.file("admob.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+
 android {
     namespace = "com.shortshunter.app"
     compileSdk = 36
@@ -23,6 +31,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+        manifestPlaceholders["admobAppId"] = admobTestAppId
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobTestBannerId\"")
     }
 
     signingConfigs {
@@ -39,6 +49,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
+            manifestPlaceholders["admobAppId"] = admobProps.getProperty("appId", admobTestAppId)
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"${admobProps.getProperty("bannerId", admobTestBannerId)}\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -74,6 +86,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.play.services.ads)
+    implementation(libs.google.ump)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }

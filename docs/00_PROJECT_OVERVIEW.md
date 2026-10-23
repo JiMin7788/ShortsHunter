@@ -49,10 +49,14 @@ D1 toggle, daily free time (D8). v1 adds stats/streaks (D10), alert preview, 5 l
 | D13 | Brand theme with light/dark, dynamic color off; one design system (`04_DESIGN_SYSTEM.md`). | Consistent brand across devices, overlay and iOS. |
 | D14 | "Shorts visible" = an app window of an enabled target classifies as short-form, picture-in-picture included (FIX6 L-P1: a PiP window that does not classify keeps the last result, so a Short moved to PiP stays Shorts; closing the PiP is leaving); a dialog of the same target app over Shorts is not leaving (L-R2). | FIX2 counted PiP as leaving; on a real device (YouTube Premium) HOME from Shorts keeps the Short playing in PiP, which made PiP a way around the alert. In-app dialogs must not reset the warning. |
 | D15 | Alarm sound v1 "Shorts Patrol" (temporary, will be replaced): voice/whoop intro → comic siren loop that slows and drops in pitch as you walk → unlock fanfare + voice only when the steps are done. **ko (FIX7, human 2026-10-23):** a 60 s meme-voice medley loop starting at a random 5 s cue, no siren tone, no intro, no unlock sound. Assets + rules in `docs/06_SOUND.md`; swap = same file names. | Meme-able, shareable alarm; progress you can hear; reward on unlock (ko: the embarrassment stopping is the reward). |
+| D16 | **Ads (FIX8, human 2026-10-23, P1 revised):** an AdMob anchored adaptive banner at the bottom of Home, Stats and Settings only — never in the alert overlay, onboarding, or any other app's window. UMP consent (GDPR/US states) before ads load; a "Privacy options" row in Settings when required. Debug builds always use Google's test ad IDs; release uses the IDs in the repo-root `admob.properties` (test IDs until the AdMob account exists). No ad SDK code runs in the accessibility service. iOS: no ads yet (parity gap, accepted). | Monetization requested by the human; banner on the app's own screens keeps the alert and the accessibility path ad-free and keeps screen data out of any SDK. |
 
 ## Principles (auto-FAIL)
 
-- **P1** On-device only: no INTERNET permission, no analytics, no network calls.
+- **P1** On-device detection: screen information, stats and settings never leave the device; the app's own code makes
+  no network calls and has no analytics. The only network use is the Google Mobile Ads SDK + UMP consent SDK (D16):
+  banner ads on the app's own screens; they never receive screen content, stats or settings. (Until FIX8: no INTERNET
+  permission at all.)
 - **P2** Screen content is read only to classify Shorts/Reels. Screen text is never persisted, except in debug dump mode (off by default, dev only, disclosed in onboarding).
 - **P3** Never act on other apps: no `performAction`, `dispatchGesture`, `performGlobalAction`.
 - **P4** Safety first: calls and screen-off always stop the alert; the siren never blocks touch input outside its own card.

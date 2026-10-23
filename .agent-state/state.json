@@ -220,8 +220,18 @@
       "status": "pass",
       "attempt": 1,
       "note": "lead_fix 6fc8c46 release signing; delta review PASS (FR1_verdict.json), wiki PASS (1 minor fixed)"
+    },
+    "FA1": {
+      "status": "assigned",
+      "attempt": 1,
+      "note": "FIX8 ads UI: ui/ads + Home/Stats/Settings banner + consent"
+    },
+    "FA2": {
+      "status": "assigned",
+      "attempt": 1,
+      "note": "FIX8 ads release docs + onboarding disclosure"
     }
   },
-  "updated": "2026-10-23T09:55:00+09:00",
-  "next_action": "Human: FIX6 L-P3 check on the phone (CLAUDE_CODE_TODO.md), then Play closed testing; before release: paid ElevenLabs re-conversion of the ko medley"
+  "updated": "2026-10-23T10:30:00+09:00",
+  "next_action": "FA1 + FA2 (FIX8 ads) agents → review → wiki → merge; then privacy policy hosting, store assets, declaration video"
 }

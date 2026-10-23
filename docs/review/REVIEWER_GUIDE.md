@@ -8,7 +8,9 @@ the module spec, the Agent Report, and every file in the module's ownership row.
 Checklist (every item → a `criteria` key in the verdict):
 - **A. Hard rules** P1-P4 (00 §Principles). Any violation → FAIL, listed in `hard_rule_violations`.
   Grep the diff for `INTERNET`, `performAction`, `dispatchGesture`, `performGlobalAction`, `URL(`, `HttpURLConnection`,
-  `URLSession`, analytics SDKs; check nothing stores screen text.
+  `URLSession`, analytics SDKs; check nothing stores screen text. Since FIX8 (D16) the merged manifest has INTERNET
+  from the AdMob SDK only: our code must still make no network calls, and no ad/UMP call may appear outside
+  `ui/ads/**` + the screens D16 lists (never in `detect/**`, `alert/**`, `effects/**`, onboarding).
 - **B. Ownership**: files outside the ownership row touched (`git diff --name-only`)? Contracts unchanged vs
   `docs/reports/contract_hashes.txt`?
 - **C. Acceptance criteria**: find the code + the test for every AC. Missing test for a pure-tier AC = fail for that
