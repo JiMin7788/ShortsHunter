@@ -2,6 +2,9 @@
 
     python tools/site/build_site.py <out_dir>
 
+Needs the `markdown` package (`python -m pip install --user markdown`); run it with plain `python` — `python -I`
+hides user site-packages and the import fails.
+
 Values for the placeholders come from tools/site/site.json. Draft-only text is dropped: the leading "> Draft ..."
 blockquote, `<VERIFY...>` markers and the "(must match the store listing name)" note after the developer name.
 Fails if any `<UPPER_CASE>` placeholder survives. Writes <out_dir>/index.html, <out_dir>/privacy/<lang>/index.html
