@@ -230,8 +230,13 @@
       "status": "pass",
       "attempt": 1,
       "note": "merged 2e9a309; review PASS (3 minors fixed ee12957), wiki PASS (howto/play-data-safety.md)"
+    },
+    "FS1_SITE": {
+      "status": "assigned",
+      "attempt": 1,
+      "note": "lead_fix: tools/site policy site generator; published c63613f to JiMin7788/ShortsHunter; delta review pending"
     }
   },
-  "updated": "2026-10-23T12:10:00+09:00",
-  "next_action": "Human: FIX8 ads check on the phone (CLAUDE_CODE_TODO FA1 rows) + AdMob account; Lead: privacy policy hosting (GitHub Pages user site + app-ads.txt), store assets, declaration video script"
+  "updated": "2026-10-23T12:40:00+09:00",
+  "next_action": "Human: enable GitHub Pages (CLAUDE_CODE_TODO), FIX8 phone check, AdMob account + messages; Lead: store assets, declaration video script"
 }
