@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,6 +32,7 @@ import com.shortshunter.app.settings.EmergencyLogRepository
 import com.shortshunter.app.stats.StatsMath
 import com.shortshunter.app.stats.StatsRepository
 import com.shortshunter.app.ui.Permissions
+import com.shortshunter.app.ui.ads.AdBanner
 import com.shortshunter.app.ui.components.HeroStatusCard
 import com.shortshunter.app.ui.components.NavRow
 import com.shortshunter.app.ui.components.SectionHeader
@@ -45,7 +47,7 @@ import java.time.ZoneId
 
 /**
  * Home (04 §1.4 status first): protection hero (live alert state from [ServiceStatus]), setup problems only when
- * there are any, today's numbers, the streak, and links to Stats and Settings.
+ * there are any, today's numbers, the streak, and links to Stats and Settings; the ad banner is the bottom bar (D16).
  * [resumeTick] changes on every activity resume and re-reads permission status and the current day.
  */
 @Composable
@@ -83,139 +85,141 @@ fun HomeScreen(
     }
     val openBattery: () -> Unit = { Permissions.open(context, Permissions.batteryOptimizationSettingsIntent()) }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-        )
+    Scaffold(bottomBar = { AdBanner() }) { innerPadding ->
+        Column(
+            Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
 
-        // 1. Protection status.
-        val targets = watchedApps(settings)
-        when (val hero = heroStatus(a11yOn, targets, alert)) {
-            HeroStatus.Off -> HeroStatusCard(
-                active = false,
-                title = stringResource(R.string.home_hero_off_title),
-                body = stringResource(R.string.home_hero_off_body),
-                onClick = openA11y,
-            )
-            HeroStatus.NoTargets -> HeroStatusCard(
-                active = false,
-                title = stringResource(R.string.home_hero_no_targets_title),
-                body = stringResource(R.string.home_hero_no_targets_body),
-                onClick = onOpenSettings,
-            )
-            HeroStatus.Protected -> {
-                val names = targets.map { stringResource(it.nameRes()) }
-                HeroStatusCard(
+            // 1. Protection status.
+            val targets = watchedApps(settings)
+            when (val hero = heroStatus(a11yOn, targets, alert)) {
+                HeroStatus.Off -> HeroStatusCard(
+                    active = false,
+                    title = stringResource(R.string.home_hero_off_title),
+                    body = stringResource(R.string.home_hero_off_body),
+                    onClick = openA11y,
+                )
+                HeroStatus.NoTargets -> HeroStatusCard(
+                    active = false,
+                    title = stringResource(R.string.home_hero_no_targets_title),
+                    body = stringResource(R.string.home_hero_no_targets_body),
+                    onClick = onOpenSettings,
+                )
+                HeroStatus.Protected -> {
+                    val names = targets.map { stringResource(it.nameRes()) }
+                    HeroStatusCard(
+                        active = true,
+                        title = stringResource(R.string.home_hero_protected_title),
+                        body = stringResource(
+                            R.string.home_hero_protected_body,
+                            ListFormatter.getInstance(locale).format(names),
+                        ),
+                    )
+                }
+                HeroStatus.Warning -> HeroStatusCard(
                     active = true,
-                    title = stringResource(R.string.home_hero_protected_title),
-                    body = stringResource(
-                        R.string.home_hero_protected_body,
-                        ListFormatter.getInstance(locale).format(names),
+                    title = stringResource(R.string.home_hero_warning_title),
+                    body = stringResource(R.string.home_hero_warning_body),
+                )
+                HeroStatus.Allowed -> HeroStatusCard(
+                    active = true,
+                    title = stringResource(R.string.home_hero_allowed_title),
+                    body = stringResource(R.string.home_hero_allowed_body),
+                )
+                is HeroStatus.Siren -> HeroStatusCard(
+                    active = true,
+                    title = stringResource(R.string.home_hero_siren_title),
+                    body = pluralStringResource(R.plurals.home_hero_siren_body, hero.stepsLeft, hero.stepsLeft),
+                )
+            }
+
+            // 2. Setup problems only.
+            when (stepProblem(activityOn, stepDetector)) {
+                StepProblem.PERMISSION -> StatusCard(
+                    label = stringResource(R.string.home_problem_activity_label),
+                    value = stringResource(R.string.home_problem_activity_value),
+                    ok = false,
+                    onClick = openAppDetails,
+                )
+                // Hardware: nothing to fix, so no tap action (04 §1 design = function).
+                StepProblem.SENSOR -> StatusCard(
+                    label = stringResource(R.string.home_problem_sensor_label),
+                    value = stringResource(R.string.home_problem_sensor_value),
+                    ok = false,
+                )
+                StepProblem.NONE -> Unit
+            }
+            if (!batteryOn) {
+                StatusCard(
+                    label = stringResource(R.string.home_problem_battery_label),
+                    value = stringResource(R.string.home_problem_battery_value),
+                    ok = false,
+                    onClick = openBattery,
+                )
+            }
+
+            // 3. Today + 4. streak, once the stored stats are read (no zeros flash at cold start).
+            if (statsLoaded) {
+                SectionHeader(stringResource(R.string.home_today_header))
+                val today = remember(days, nowMs) { statsRepo.today(nowMs) }
+                val tiles = mutableListOf(
+                    TileSpec(formatDuration(today.watchMs), stringResource(R.string.stats_tile_watch_time)),
+                    TileSpec(
+                        formatCount(today.sessions, locale),
+                        pluralStringResource(R.plurals.stats_tile_sessions, today.sessions),
+                    ),
+                    TileSpec(
+                        formatCount(today.resisted, locale),
+                        pluralStringResource(R.plurals.stats_tile_resisted, today.resisted),
+                        positive = true,
+                    ),
+                    TileSpec(
+                        formatCount(today.sirens, locale),
+                        pluralStringResource(R.plurals.stats_tile_sirens, today.sirens),
+                    ),
+                    TileSpec(
+                        formatCount(today.stepsWalked, locale),
+                        pluralStringResource(R.plurals.stats_tile_steps, today.stepsWalked),
                     ),
                 )
-            }
-            HeroStatus.Warning -> HeroStatusCard(
-                active = true,
-                title = stringResource(R.string.home_hero_warning_title),
-                body = stringResource(R.string.home_hero_warning_body),
-            )
-            HeroStatus.Allowed -> HeroStatusCard(
-                active = true,
-                title = stringResource(R.string.home_hero_allowed_title),
-                body = stringResource(R.string.home_hero_allowed_body),
-            )
-            is HeroStatus.Siren -> HeroStatusCard(
-                active = true,
-                title = stringResource(R.string.home_hero_siren_title),
-                body = pluralStringResource(R.plurals.home_hero_siren_body, hero.stepsLeft, hero.stepsLeft),
-            )
-        }
+                if (settings.dailyAllowanceMin > 0) {
+                    tiles += TileSpec(
+                        formatDuration(roundUpToMinute(freeTimeLeftMs(settings.dailyAllowanceMin, today.watchMs))),
+                        stringResource(R.string.home_tile_free_time_left),
+                    )
+                }
+                if (emergencyLoaded) {
+                    // Display count from the log entries (never the fail-closed usedToday()).
+                    val used = EmergencyLog.countOnDay(emergencyEntries, nowMs, zone)
+                    tiles += TileSpec(
+                        stringResource(R.string.home_fraction, used, AlertConfig().emergencyDailyLimit),
+                        stringResource(R.string.home_tile_emergency_today),
+                    )
+                }
+                StatTileGrid(tiles)
 
-        // 2. Setup problems only.
-        when (stepProblem(activityOn, stepDetector)) {
-            StepProblem.PERMISSION -> StatusCard(
-                label = stringResource(R.string.home_problem_activity_label),
-                value = stringResource(R.string.home_problem_activity_value),
-                ok = false,
-                onClick = openAppDetails,
-            )
-            // Hardware: nothing to fix, so no tap action (04 §1 design = function).
-            StepProblem.SENSOR -> StatusCard(
-                label = stringResource(R.string.home_problem_sensor_label),
-                value = stringResource(R.string.home_problem_sensor_value),
-                ok = false,
-            )
-            StepProblem.NONE -> Unit
-        }
-        if (!batteryOn) {
-            StatusCard(
-                label = stringResource(R.string.home_problem_battery_label),
-                value = stringResource(R.string.home_problem_battery_value),
-                ok = false,
-                onClick = openBattery,
-            )
-        }
-
-        // 3. Today + 4. streak, once the stored stats are read (no zeros flash at cold start).
-        if (statsLoaded) {
-            SectionHeader(stringResource(R.string.home_today_header))
-            val today = remember(days, nowMs) { statsRepo.today(nowMs) }
-            val tiles = mutableListOf(
-                TileSpec(formatDuration(today.watchMs), stringResource(R.string.stats_tile_watch_time)),
-                TileSpec(
-                    formatCount(today.sessions, locale),
-                    pluralStringResource(R.plurals.stats_tile_sessions, today.sessions),
-                ),
-                TileSpec(
-                    formatCount(today.resisted, locale),
-                    pluralStringResource(R.plurals.stats_tile_resisted, today.resisted),
-                    positive = true,
-                ),
-                TileSpec(
-                    formatCount(today.sirens, locale),
-                    pluralStringResource(R.plurals.stats_tile_sirens, today.sirens),
-                ),
-                TileSpec(
-                    formatCount(today.stepsWalked, locale),
-                    pluralStringResource(R.plurals.stats_tile_steps, today.stepsWalked),
-                ),
-            )
-            if (settings.dailyAllowanceMin > 0) {
-                tiles += TileSpec(
-                    formatDuration(roundUpToMinute(freeTimeLeftMs(settings.dailyAllowanceMin, today.watchMs))),
-                    stringResource(R.string.home_tile_free_time_left),
-                )
+                firstEpochDay?.let { first ->
+                    val streak = StatsMath.currentStreak(days, todayEpochDay, first, lastUncleanEpochDay)
+                    StatTile(
+                        value = pluralStringResource(R.plurals.home_streak_value, streak, streak),
+                        label = stringResource(R.string.home_streak_label),
+                        positive = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
-            if (emergencyLoaded) {
-                // Display count from the log entries (never the fail-closed usedToday()).
-                val used = EmergencyLog.countOnDay(emergencyEntries, nowMs, zone)
-                tiles += TileSpec(
-                    stringResource(R.string.home_fraction, used, AlertConfig().emergencyDailyLimit),
-                    stringResource(R.string.home_tile_emergency_today),
-                )
-            }
-            StatTileGrid(tiles)
 
-            firstEpochDay?.let { first ->
-                val streak = StatsMath.currentStreak(days, todayEpochDay, first, lastUncleanEpochDay)
-                StatTile(
-                    value = pluralStringResource(R.plurals.home_streak_value, streak, streak),
-                    label = stringResource(R.string.home_streak_label),
-                    positive = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            // 5. Navigation.
+            Column {
+                NavRow(label = stringResource(R.string.home_nav_stats), onClick = onOpenStats)
+                NavRow(label = stringResource(R.string.home_nav_settings), onClick = onOpenSettings)
             }
-        }
-
-        // 5. Navigation.
-        Column {
-            NavRow(label = stringResource(R.string.home_nav_stats), onClick = onOpenStats)
-            NavRow(label = stringResource(R.string.home_nav_settings), onClick = onOpenSettings)
         }
     }
 }

@@ -28,6 +28,7 @@ import com.shortshunter.app.R
 import com.shortshunter.app.stats.DailyStats
 import com.shortshunter.app.stats.StatsMath
 import com.shortshunter.app.stats.StatsRepository
+import com.shortshunter.app.ui.ads.AdBanner
 import com.shortshunter.app.ui.components.AppTopBar
 import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.WeeklyBarChart
@@ -39,7 +40,7 @@ import java.time.format.TextStyle
 /**
  * Stats (F5): 7-day watch-time chart with an accessible description, 7-day totals, current and best streak (D10).
  * Shows an empty state until any counter is non-zero. Data from [StatsRepository]; [resumeTick] re-reads the
- * current day on every activity resume.
+ * current day on every activity resume. The ad banner is the bottom bar (D16).
  */
 @Composable
 fun StatsScreen(resumeTick: Int, onBack: () -> Unit) {
@@ -53,7 +54,10 @@ fun StatsScreen(resumeTick: Int, onBack: () -> Unit) {
     // Re-read on resume and whenever the data changes (e.g. the first add after midnight while open).
     val todayEpochDay = remember(resumeTick, days) { LocalDate.now().toEpochDay() }
 
-    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.stats_title), onBack = onBack) }) { innerPadding ->
+    Scaffold(
+        topBar = { AppTopBar(title = stringResource(R.string.stats_title), onBack = onBack) },
+        bottomBar = { AdBanner() },
+    ) { innerPadding ->
         Column(
             Modifier
                 .fillMaxSize()

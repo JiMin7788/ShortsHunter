@@ -48,6 +48,8 @@ import com.shortshunter.app.settings.EmergencyLog
 import com.shortshunter.app.settings.EmergencyLogRepository
 import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.Permissions
+import com.shortshunter.app.ui.ads.AdBanner
+import com.shortshunter.app.ui.ads.AdsConsent
 import com.shortshunter.app.ui.components.AppTopBar
 import com.shortshunter.app.ui.components.IntSliderRow
 import com.shortshunter.app.ui.components.NavRow
@@ -63,8 +65,9 @@ private const val FREE_TIME_STEP = 5
 /**
  * Settings (04 §8.4: exactly one control per [AppSettings] field except `onboardingDone`). Writes go through
  * [SettingsRepository.update]; [settings] is the latest stored value. Also: alert preview (F7), emergency-unlock
- * history from [EmergencyLogRepository.entries], app language (API 33+), About with "Run setup again", and the
- * debug-dump switch in debug builds only (D7). [onRerunOnboarding] runs after `onboardingDone = false` is stored.
+ * history from [EmergencyLogRepository.entries], app language (API 33+), About with the on-device / ads note, the UMP
+ * "Privacy options" row while UMP requires it (D16) and "Run setup again", and the debug-dump switch in debug builds
+ * only (D7). The ad banner is the bottom bar. [onRerunOnboarding] runs after `onboardingDone = false` is stored.
  */
 @Composable
 fun SettingsScreen(
@@ -78,7 +81,10 @@ fun SettingsScreen(
     val settingsRepo = remember(context) { SettingsRepository.get(context) }
     val edit: ((AppSettings) -> AppSettings) -> Unit = { transform -> scope.launch { settingsRepo.update(transform) } }
 
-    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.settings_title), onBack = onBack) }) { innerPadding ->
+    Scaffold(
+        topBar = { AppTopBar(title = stringResource(R.string.settings_title), onBack = onBack) },
+        bottomBar = { AdBanner() },
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -199,7 +205,15 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Caption(stringResource(R.string.settings_offline))
+            Caption(stringResource(R.string.settings_privacy_note))
+            // L-AD2: only where UMP requires an entry point (e.g. EEA / UK); opens the UMP privacy options form.
+            val privacyOptionsRequired by AdsConsent.privacyOptionsRequired.collectAsState()
+            if (privacyOptionsRequired) {
+                NavRow(
+                    label = stringResource(R.string.settings_privacy_options),
+                    onClick = { AdsConsent.showPrivacyOptions(context) },
+                )
+            }
             // True while the onboardingDone=false write is in flight; prevents double submission.
             var rerunning by remember { mutableStateOf(false) }
             NavRow(
