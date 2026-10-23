@@ -235,8 +235,13 @@
       "status": "pass",
       "attempt": 2,
       "note": "lead_fix 80333fe + 334ce9f; delta review FAIL (CJK autolink) → PASS attempt 2; site republished; wiki howto/policy-site.md"
+    },
+    "FS2_STORE": {
+      "status": "pass",
+      "attempt": 2,
+      "note": "lead_fix 757e661 + 53eefc0 + fe2b54d; delta review FAIL (pipefail SIGPIPE) → PASS attempt 2; wiki howto/store-assets.md PASS"
     }
   },
-  "updated": "2026-10-23T13:05:00+09:00",
+  "updated": "2026-10-23T13:50:00+09:00",
   "next_action": "Human: enable GitHub Pages (CLAUDE_CODE_TODO), FIX8 phone check, AdMob account + messages; Lead: store assets, declaration video script"
 }

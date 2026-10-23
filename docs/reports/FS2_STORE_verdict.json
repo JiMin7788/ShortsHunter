@@ -1,0 +1,16 @@
+{"module":"FS2_STORE","attempt":2,"verdict":"PASS",
+ "hard_rule_violations":[],
+ "criteria":{
+  "glyph_matches_launcher_foreground":"pass (unchanged)",
+  "background_color":"pass (#3F51B5)",
+  "output_sizes":"pass (attempt 1 run: 512x512 icon, 1024x500 x5, RGB no alpha; attempt 2 touches only an env override and comments in build_graphics.py)",
+  "no_third_party_marks":"pass",
+  "chrome_throwaway_profile":"pass",
+  "emulator_only":"pass",
+  "restore_on_all_exits":"pass: trap EXIT; now also deletes accessibility_enabled when it was null and removes the deviceidle whitelist entry; header lists what is intentionally left",
+  "no_uiautomator_during_warning":"pass",
+  "no_fabricated_stats":"pass",
+  "writes_only_under_build":"pass",
+  "bash_robustness":"pass: overlay_up and service_bound capture dumpsys first and match with a here-string / [[ ]] pattern, so no pipeline producer can SIGPIPE under pipefail; bash -n ok"},
+ "verify":{"pure_tests":"n/a","android_compile":"n/a","unverified_files":["tools/store/capture_screenshots.sh (runtime-only; Lead is running it on the emulator)"]},
+ "issues":[]}
