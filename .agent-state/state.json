@@ -232,11 +232,11 @@
       "note": "merged 2e9a309; review PASS (3 minors fixed ee12957), wiki PASS (howto/play-data-safety.md)"
     },
     "FS1_SITE": {
-      "status": "assigned",
-      "attempt": 1,
-      "note": "lead_fix: tools/site policy site generator; published c63613f to JiMin7788/ShortsHunter; delta review pending"
+      "status": "pass",
+      "attempt": 2,
+      "note": "lead_fix 80333fe + 334ce9f; delta review FAIL (CJK autolink) → PASS attempt 2; site republished; wiki howto/policy-site.md"
     }
   },
-  "updated": "2026-10-23T12:40:00+09:00",
+  "updated": "2026-10-23T13:05:00+09:00",
   "next_action": "Human: enable GitHub Pages (CLAUDE_CODE_TODO), FIX8 phone check, AdMob account + messages; Lead: store assets, declaration video script"
 }
