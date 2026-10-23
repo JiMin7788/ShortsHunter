@@ -1,14 +1,16 @@
-# FA1 Agent Report — attempt 1
+# FA1 Agent Report — attempt 1 (+ L-AD7 follow-up)
 
-Branch: `wave8/FA1` · Goals served: D16 (FIX8 ads), P1 (revised) · Spec: `docs/modules/FIX8_ADS.md` §FA1, L-AD1..6
+Branch: `wave8/FA1` · Goals served: D16 (FIX8 ads), P1 (revised) · Spec: `docs/modules/FIX8_ADS.md` §FA1, L-AD1..6; L-AD7 (Lead answer, background
+`MobileAds.initialize`)
 
 ## Files changed
 - `app/src/main/java/com/shortshunter/app/ui/ads/AdSlot.kt` — new, pure: `BannerLoad`, `BannerSlot`, `bannerSlot()`
-  (L-AD4), `ConsentGate` (one consent request per process, SDK init once after `canRequestAds`), `ConsentDebugOptions`
+  (L-AD4), `ConsentGate` (one consent request per process, SDK init started once after `canRequestAds`, banners
+  allowed only after the init returned and while consent holds), `ConsentDebugOptions`
   + `consentDebugOptions()` (debug-only EEA geography from launch extras `ump_debug_eea` / `ump_test_device`).
 - `app/src/main/java/com/shortshunter/app/ui/ads/AdsConsent.kt` — new: process-wide UMP gatherer
   (`requestConsentInfoUpdate` → `loadAndShowConsentFormIfRequired` → `MobileAds.setRequestConfiguration(PG)` +
-  `MobileAds.initialize` once); `canRequestAds` / `privacyOptionsRequired` as `StateFlow`; `showPrivacyOptions(context)`.
+  `MobileAds.initialize` once on an `ads-init` background thread, completion posted to the main looper — L-AD7); `canRequestAds` / `privacyOptionsRequired` as `StateFlow`; `showPrivacyOptions(context)`.
 - `app/src/main/java/com/shortshunter/app/ui/ads/AdBanner.kt` — new: `AdBanner()` composable (anchored adaptive size
   from `BoxWithConstraints.maxWidth`, surface slot + 1 dp outline-variant divider, `AndroidView` + `AdView`, one
   `loadAd` per composition, pause/resume via one `LifecycleEventObserver`, `destroy()` in `onDispose`).
@@ -21,7 +23,7 @@ Branch: `wave8/FA1` · Goals served: D16 (FIX8 ads), P1 (revised) · Spec: `docs
   `settings_privacy_note` caption + "Privacy options" `NavRow` only while `privacyOptionsRequired`.
 - `app/src/main/res/values{,-ko,-ja,-b+zh+Hans,-b+zh+Hant}/strings_settings.xml` — `settings_offline` removed,
   `settings_privacy_note` + `settings_privacy_options` added (5 locales).
-- `app/src/test/java/com/shortshunter/app/ui/ads/AdSlotTest.kt` — new, 6 tests.
+- `app/src/test/java/com/shortshunter/app/ui/ads/AdSlotTest.kt` — new, 8 tests.
 - `CLAUDE_CODE_TODO.md` — 5 FIX8 FA1 device rows appended under "Runtime checks".
 
 ## Acceptance criteria → evidence
@@ -32,6 +34,7 @@ Branch: `wave8/FA1` · Goals served: D16 (FIX8 ads), P1 (revised) · Spec: `docs
 | L-AD2 UMP after onboarding, never during | `MainActivity`: `if (it.onboardingDone) LaunchedEffect(Unit) { AdsConsent.gather(...) }` | review / runtime R2 |
 | L-AD2 request once per process, idempotent across recreations | `AdSlotTest.consentGate_requestsOncePerProcess`; `gather` re-publishes stored state on every call | done |
 | L-AD2 `MobileAds.initialize` once, only after `canRequestAds()` | `AdSlotTest.consentGate_initializesOnlyAfterCanRequestAds_andOnlyOnce`; `AdsConsent.publish` → `gate.update` | done |
+| L-AD7 initialize on a background thread; UI state published on main; ad load / AdView / UMP forms on main | `AdsConsent.startInitialization` (`thread(name = "ads-init")` → `Handler(mainLooper).post { _canRequestAds.value = gate.onInitialized() }`), KDoc "L-AD7, FIX8"; `AdSlotTest.consentGate_adsAllowedOnlyAfterBackgroundInitReturned_andWhileConsentHolds`, `consentGate_initReturningWithoutConsent_allowsNothing` | done |
 | L-AD2 Privacy options row only when `REQUIRED`, opens `showPrivacyOptionsForm` | `SettingsScreen` About row behind `AdsConsent.privacyOptionsRequired`; `AdsConsent.showPrivacyOptions` | review / runtime R2 |
 | L-AD3 `MAX_AD_CONTENT_RATING_PG`, child / under-age tags unspecified | `AdsConsent.initializeAds` (only `setMaxAdContentRating`; no `setTagFor*` on either SDK) | review |
 | L-AD4 slot reserves height while allowed; collapses without consent / on failed load | `AdSlotTest.bannerSlot_reservedWhileAdsAllowed_untilLoadFails`, `bannerSlot_hiddenWithoutConsent_whateverTheLoadState`; `AdBanner` returns before composing anything while `!canRequestAds` | done / runtime R3 |
@@ -47,7 +50,8 @@ Branch: `wave8/FA1` · Goals served: D16 (FIX8 ads), P1 (revised) · Spec: `docs
 
 SDK wiring (UMP calls, `AdView` lifecycle, `MobileAds` init) is verified by review + runtime rows only, as the spec
 allows (no mocking libraries; the SDKs cannot run in JVM unit tests). API signatures were checked with `javap` against
-`play-services-ads-api-24.9.0` and `user-messaging-platform-4.0.0` from the Gradle cache.
+`play-services-ads-api-24.9.0` and `user-messaging-platform-4.0.0` from the Gradle cache. The only off-main work is
+the `MobileAds.initialize` call (L-AD7); `setRequestConfiguration` runs on main before the thread starts.
 
 L-AD5 grep (`grep -rlnE "com\.google\.android\.(gms\.ads|ump)|AdsConsent|AdBanner" app/src/main/java`):
 `MainActivity.kt`, `ui/ads/AdBanner.kt`, `ui/ads/AdsConsent.kt`, `ui/home/HomeScreen.kt`, `ui/settings/SettingsScreen.kt`,
@@ -56,7 +60,7 @@ L-AD5 grep (`grep -rlnE "com\.google\.android\.(gms\.ads|ump)|AdsConsent|AdBanne
 ## Verify
 - command: `bash tools/verify/local_verify.sh`
 - summary lines:
-  - `== unit tests: 449/449 passed, 0 failures, 0 errors, 0 skipped` (6 new in `AdSlotTest`)
+  - `== unit tests: 451/451 passed, 0 failures, 0 errors, 0 skipped` (8 new in `AdSlotTest`)
   - `== lint: 0 errors, 8 warnings` (all `AndroidGradlePluginVersion` / `GradleDependency` notices in Lead-owned Gradle files)
   - `== kotlin warnings: 0`
   - `BUILD SUCCESSFUL`
@@ -104,16 +108,16 @@ L-AD5 grep (`grep -rlnE "com\.google\.android\.(gms\.ads|ump)|AdsConsent|AdBanne
   the siren (P4); no banner over other apps.
 
 ## Open questions / assumptions
-- `MobileAds.initialize` runs on the main thread (01 §2: everything on main). Google suggests a background thread for
-  start-up performance; moving it would add an off-main exception to 01 §2 — Lead decision if R1 shows jank.
-- Debug EEA testing uses launch extras (debug builds only) instead of a code constant, so no edit is needed for the
-  runtime test; emulators are UMP test devices by default, phones need the logged hash.
-- Consent is requested once per process ("app start" = process start); a recreated activity only re-reads the stored
-  state. If the activity dies between the info update and the form, the form is shown on the newest live activity,
-  else skipped until the next process start (R4).
-- A failed load collapses the slot until the screen is composed again (spec: `loadAd` once per composition); no
-  timed retry.
-- FYI for FA2 / Lead (Data safety): the merged manifest now also has `ACCESS_NETWORK_STATE`,
+- Resolved by the Lead: L-AD7 — `MobileAds.initialize` on a background thread (implemented above; documented as an
+  exception to 01 §2 in the `AdsConsent` KDoc).
+- Accepted by the Lead: consent is requested once per process ("app start" = process start; a recreated activity only
+  re-reads the stored state; if the activity dies between the info update and the form, the form is shown on the
+  newest live activity, else skipped until the next process start, R4).
+- Accepted by the Lead: a failed load collapses the slot until the screen is composed again (spec: `loadAd` once per
+  composition); no timed retry.
+- Assumption: debug EEA testing uses launch extras (debug builds only) instead of a code constant, so no edit is
+  needed for the runtime test; emulators are UMP test devices by default, phones need the logged hash.
+- Forwarded to FA2 by the Lead (Data safety): the merged manifest now also has `ACCESS_NETWORK_STATE`,
   `com.google.android.gms.permission.AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`,
   `ACCESS_ADSERVICES_TOPICS` (from play-services-ads), besides `INTERNET`.
 

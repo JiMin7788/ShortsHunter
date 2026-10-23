@@ -42,7 +42,27 @@ class AdSlotTest {
         gate.update(canRequestAds = true)
         gate.update(canRequestAds = false)
         gate.update(canRequestAds = true)
+        gate.onInitialized()
+        gate.update(canRequestAds = true)
         assertEquals(1, inits)
+    }
+
+    @Test
+    fun consentGate_adsAllowedOnlyAfterBackgroundInitReturned_andWhileConsentHolds() {
+        val gate = ConsentGate {}
+        assertFalse(gate.update(canRequestAds = true)) // L-AD7: initialization started, not yet returned
+        assertTrue(gate.onInitialized())
+        assertTrue(gate.update(canRequestAds = true))
+        assertFalse(gate.update(canRequestAds = false)) // consent withdrawn via Privacy options
+        assertTrue(gate.update(canRequestAds = true))
+    }
+
+    @Test
+    fun consentGate_initReturningWithoutConsent_allowsNothing() {
+        val gate = ConsentGate {}
+        gate.update(canRequestAds = true)
+        gate.update(canRequestAds = false) // withdrawn while the SDK was still initializing
+        assertFalse(gate.onInitialized())
     }
 
     @Test

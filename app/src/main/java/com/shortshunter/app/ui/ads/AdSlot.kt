@@ -17,13 +17,16 @@ internal fun bannerSlot(canRequestAds: Boolean, load: BannerLoad): BannerSlot = 
 }
 
 /**
- * Consent bookkeeping for one process (L-AD2): the UMP consent request is sent once ([shouldRequest]), and
- * [initializeAds] (`MobileAds.initialize` + request configuration) runs once, the first time [update] reports that ads
- * can be requested. Main thread, not synchronized.
+ * Consent bookkeeping for one process (L-AD2, L-AD7): the UMP consent request is sent once ([shouldRequest]);
+ * [startInitialization] (request configuration + `MobileAds.initialize` on a background thread) starts once, the first
+ * time [update] reports that ads can be requested; banners may load only after [onInitialized] and while UMP still
+ * allows ads. Main thread, not synchronized.
  */
-internal class ConsentGate(private val initializeAds: () -> Unit) {
+internal class ConsentGate(private val startInitialization: () -> Unit) {
     private var requested = false
-    private var initialized = false
+    private var initStarted = false
+    private var sdkReady = false
+    private var canRequestAds = false
 
     /** True on the first call only: the caller then sends the consent info update. */
     fun shouldRequest(): Boolean {
@@ -32,13 +35,26 @@ internal class ConsentGate(private val initializeAds: () -> Unit) {
         return true
     }
 
-    /** Initializes the SDK the first time [canRequestAds] is true; later calls never initialize again. */
-    fun update(canRequestAds: Boolean) {
-        if (canRequestAds && !initialized) {
-            initialized = true
-            initializeAds()
+    /**
+     * Records UMP's latest `canRequestAds()`; starts the SDK initialization the first time it is true (never again).
+     * Returns whether banners may load now.
+     */
+    fun update(canRequestAds: Boolean): Boolean {
+        this.canRequestAds = canRequestAds
+        if (canRequestAds && !initStarted) {
+            initStarted = true
+            startInitialization()
         }
+        return adsAllowed()
     }
+
+    /** The background `MobileAds.initialize` call returned (posted to the main thread). Returns [update]'s answer. */
+    fun onInitialized(): Boolean {
+        sdkReady = true
+        return adsAllowed()
+    }
+
+    private fun adsAllowed(): Boolean = canRequestAds && sdkReady
 }
 
 /**
