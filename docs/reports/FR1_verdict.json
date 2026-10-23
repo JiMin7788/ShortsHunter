@@ -1,0 +1,16 @@
+{
+ "module": "FR1",
+ "attempt": 1,
+ "verdict": "PASS",
+ "hard_rule_violations": [],
+ "criteria": {
+  "gradle_dsl": "ok: Properties loaded only if rootProject keystore.properties isFile; signingConfigs.create(release) only when props non-empty; signingConfig = signingConfigs.findByName(release) is null-safe so release stays unsigned without the file",
+  "no_secret_committed": "ok: git ls-files has only keystore.properties.example (placeholders CHANGE_ME); no .jks/.keystore/keystore.properties tracked",
+  "gitignore": "ok: git check-ignore matches keystore.properties, *.jks, *.keystore",
+  "p1_debug": "ok: no INTERNET permission in app manifests; debug build config untouched",
+  "style": "ok: comment style consistent",
+  "verify": "local_verify.sh green: BUILD SUCCESSFUL, 443/443 tests, lint 0 errors, 0 Kotlin warnings"
+ },
+ "issues": [],
+ "notes": ["Minor, non-blocking: if keystore.properties exists but lacks a key, getProperty returns null and configuration fails with an unclear error; acceptable for a human-maintained file."]
+}

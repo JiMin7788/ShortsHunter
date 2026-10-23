@@ -215,8 +215,13 @@
       "status": "pass",
       "attempt": 1,
       "note": "merged 37b7824; review PASS (1 minor fixed), wiki PASS (wiki edits uncommitted: wiki/ has no git repo yet); device-confirmed 2026-10-23"
+    },
+    "FR1": {
+      "status": "pass",
+      "attempt": 1,
+      "note": "lead_fix 6fc8c46 release signing; delta review PASS (FR1_verdict.json), wiki PASS (1 minor fixed)"
     }
   },
-  "updated": "2026-10-23T09:00:00+09:00",
+  "updated": "2026-10-23T09:55:00+09:00",
   "next_action": "Human: FIX6 L-P3 check on the phone (CLAUDE_CODE_TODO.md), then Play closed testing; before release: paid ElevenLabs re-conversion of the ko medley"
 }
