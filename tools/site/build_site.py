@@ -98,8 +98,9 @@ def clean(text, cfg):
     left = re.findall(r'<[A-Z][A-Z_]{2,}[^>]*>', text)
     if left:
         sys.exit(f'unfilled placeholders: {sorted(set(left))}')
-    # Bare URLs → links (markdown does not autolink them).
-    return re.sub(r'(?<![(<\[])(https?://[^\s)）,，。、]+)', r'<\1>', text)
+    # Bare URLs → links (markdown does not autolink them). ASCII URL characters only, so CJK text right after a URL
+    # (e.g. a fullwidth parenthesis) stays outside the link.
+    return re.sub(r'(?<![(<\[])(https?://[A-Za-z0-9._~:/?#@!$&*+;=%-]*[A-Za-z0-9/#=_-])', r'<\1>', text)
 
 
 def render(md):
