@@ -20,6 +20,10 @@ changes P1, the privacy policy, data safety, listing and disclosures. Binding: `
   slot. Nothing from `detect/**`, `alert/**`, `effects/**`, `stats/**`, `settings/**` is passed to an ad request
   (no custom targeting, no keywords, no content URL). Our code still makes no network calls.
 - L-AD6 IDs: `BuildConfig.ADMOB_BANNER_ID` (debug = Google test unit; release from `admob.properties`, Lead).
+- L-AD7 (FA1 question, exception to 01 §2): `MobileAds.initialize` runs on a background thread (Google's
+  recommendation against ANRs), still once and only after `canRequestAds()`; observed state is published on main.
+  Accepted: consent is requested once per app process; a banner that failed to load stays hidden until the screen is
+  opened again (no timed retry).
 - iOS: no ads (parity gap, accepted, D16).
 
 ## Lead already did (do not edit)
