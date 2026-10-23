@@ -222,16 +222,16 @@
       "note": "lead_fix 6fc8c46 release signing; delta review PASS (FR1_verdict.json), wiki PASS (1 minor fixed)"
     },
     "FA1": {
-      "status": "assigned",
+      "status": "pass",
       "attempt": 1,
-      "note": "FIX8 ads UI: ui/ads + Home/Stats/Settings banner + consent"
+      "note": "merged ac98889; review PASS (3 minors fixed b3bf72d, L-AD7 87887f7), wiki PASS (components/ads.md)"
     },
     "FA2": {
-      "status": "assigned",
+      "status": "pass",
       "attempt": 1,
-      "note": "FIX8 ads release docs + onboarding disclosure"
+      "note": "merged 2e9a309; review PASS (3 minors fixed ee12957), wiki PASS (howto/play-data-safety.md)"
     }
   },
-  "updated": "2026-10-23T10:30:00+09:00",
-  "next_action": "FA1 + FA2 (FIX8 ads) agents → review → wiki → merge; then privacy policy hosting, store assets, declaration video"
+  "updated": "2026-10-23T12:10:00+09:00",
+  "next_action": "Human: FIX8 ads check on the phone (CLAUDE_CODE_TODO FA1 rows) + AdMob account; Lead: privacy policy hosting (GitHub Pages user site + app-ads.txt), store assets, declaration video script"
 }
