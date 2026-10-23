@@ -15,3 +15,8 @@ wiki/
 
 # Raw voice recordings (local only; processed takes live in tools/sound/voice/)
 *.m4a
+
+# Release signing (Play upload key) — never commit
+keystore.properties
+*.jks
+*.keystore
