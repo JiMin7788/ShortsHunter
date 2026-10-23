@@ -1,7 +1,7 @@
 # Runtime test plan (stage 5, manual, human-gated)
 
 Executed by the human on their own phone (primary: Samsung Galaxy, One UI). Results go in the tables
-(`Result` = PASS / FAIL / note). Rules: `docs/00_PROJECT_OVERVIEW.md` (P1-P4, E1-E6, D1-D13).
+(`Result` = PASS / FAIL / note). Rules: `docs/00_PROJECT_OVERVIEW.md` (P1-P4, E1-E6, D1-D16).
 §0-§6 = MVP plan (stage 5). **§v1** (end of file) = every runtime-only check added by the v1 modules M12-M18 and the
 iOS app; run it on top of §0-§6 for a v1 release.
 
@@ -299,11 +299,30 @@ mirrors the FIX6 row of `CLAUDE_CODE_TODO.md`.
 | FIX6-3 | PiP Short during the warning → tap it back to full screen | Still Shorts: the same warning continues, nothing restarts | |
 | FIX6-4 | Regular YouTube video in PiP; open Instagram Reels → warning; press Home (launcher + the YouTube PiP remain) | The warning ends, resisted +1: the YouTube PiP is not the app whose Short was on screen, so it counts as another app (L-P3) | |
 
-### v1.12 Pass criteria (v1 exit)
+### v1.12 FIX8: AdMob banner + UMP consent
+
+Rows for `docs/modules/FIX8_ADS.md` (L-AD1..L-AD6; FA1 item 6, FA2). Debug builds always use Google's test IDs (D16);
+never tap live ads. UMP debug geography and the test device hash are debug-only and must not exist in release.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| FIX8-1 | Debug build, network on: open Home, Stats, Settings; then go through setup ("Run setup again", every step), trigger the warning, siren, Sleep card, gray hint card and free-time card | Home / Stats / Settings: a Google **test** banner at the bottom, above the navigation-bar inset; all content scrolls fully above it. No ad in setup, in any overlay card, or over another app (L-AD1, **blocking**) | |
+| FIX8-2 | Debug build with UMP `ConsentDebugSettings` geography EEA and the test device hash from logcat; fresh install → finish setup → Home; then Settings | Consent form appears on first Home, never during setup; no ad request before consent (slot collapsed). After consent the banner loads. Settings shows "Privacy options" (`settings_privacy_options`) → opens the UMP privacy options form; without EEA debug geography (outside the EEA/US-state regions) the row is hidden (L-AD2) | |
+| FIX8-3 | Same setup as FIX8-2: decline / close the consent form; separately force a load failure (e.g. no fill) | Slot collapses to 0, no empty box (L-AD4); Home / Stats / Settings fully usable | |
+| FIX8-4 | Airplane mode → launch app, open Home / Stats / Settings; open a Short → warning → siren → walk to unlock; network back on | Slot collapses, app works; warning, siren and step unlock unchanged; with network back a later visit may show the banner | |
+| FIX8-5 | Home / Stats / Settings: rotate; switch dark mode; let an ad arrive after the screen is shown | Banner re-sizes to the width (adaptive), no crash; slot on the surface token with a 1 dp outline-variant top divider; no layout jump when the ad arrives (height reserved while ads can be requested, L-AD4) | |
+| FIX8-6 | Banner loaded on Home → switch to YouTube Shorts → warning, siren, emergency unlock, incoming call, power button; Settings preview with a banner loaded | Alert flow, P4 stops (call / screen off), alarm-volume restore and the preview all behave exactly as without ads (**blocking**, P4) | |
+| FIX8-7 | Setup step 2 (accessibility disclosure) and Settings in all 5 languages, largest font | `onb_a11y_not_stored` reads "… never sent anywhere. This app uses the internet only for ads on its own screens." (localized), equal to `accessibility_declaration.md` §4; the Settings privacy note (`settings_privacy_note`) shows; nothing clipped | |
+| FIX8-8 | **Release** AAB built with the real `admob.properties`: `aapt dump permissions` (or the merger report); install and open Home | Permissions exactly as `play_listing_draft.md` §5 "Re-check before each release"; real (non-test) ad unit; no UMP debug geography / test device in the release code path | |
+| FIX8-9 | Human, after the AdMob account exists (`closed_testing.md` A5-A6) | AdMob shows app-ads.txt "verified" for the app; the European and US state regulations messages are published | |
+
+### v1.13 Pass criteria (v1 exit)
 
 - §6 still holds (MVP). P4 rows are blocking: E1/E2/F7, M12-R1 (touch pass-through), M17-R7 (preview stops on screen
   off), iOS-7, FIX1-1 (no alert while the screen is off) and FIX1-3 (alarm volume restored after a force
   stop, D6) — any FAIL = no release. FIX3-1 (no crash on configuration changes in Settings) is also blocking.
+- FIX8: FIX8-1 (no ad outside Home / Stats / Settings) and FIX8-6 (alert and P4 unaffected by ads) are blocking;
+  FIX8-8 PASS before any Play upload.
 - No false "left Shorts" in M16-1/M16-3/FIX2-2/FIX2-4 and every M16-2 cancel within ~0.3 s; a Short moved to PiP
   keeps alerting and closing the PiP ends the warning within ~0.5 s (FIX6-1).
 - Stats rows (M13-*, M16-5, M16-8) lose at most 60 s of watch time; streak values match the definition (no siren and

@@ -8,6 +8,10 @@ service reads the on-screen window list, and the disclosure and service descript
 screen" (incl. picture-in-picture). FIX6 (L-P1): a Short moved to picture-in-picture still counts as watching; the
 PiP window of an enabled target app is read like its other windows (§2). The service description is unchanged
 (still accurate); the disclosure line `onb_a11y_other_apps` drops its picture-in-picture example (§4).
+FIX8 (D16, ads): the app now shows a Google AdMob banner on its own Home, Stats and Settings screens, so the merged
+manifest has the INTERNET permission (added by the Google Mobile Ads SDK). Accessibility data is still never
+transmitted and never reaches the ad SDK (§2a); `onb_a11y_not_stored` drops "This app has no internet permission"
+(§4). **Resubmit the declaration** with the FIX8 release (new network use, [S1]).
 
 ## 1. Classification
 
@@ -30,8 +34,10 @@ PiP window of an enabled target app is read like its other windows (§2). The se
 > the view structure (resource IDs) of YouTube/Instagram windows and classify them. TikTok-family apps (TikTok,
 > TikTok Lite, Douyin) are short-form end to end, so for them only the package name of the windows on screen is used;
 > their screen content is not read. The service is read-only, never acts on other apps, processes everything on-device
-> only, does not store screen content, and the app has no internet permission. The service also hosts the warning
-> overlay (`TYPE_ACCESSIBILITY_OVERLAY`), which never blocks touches outside its own card.
+> only, does not store screen content, and never sends screen information anywhere. The app's only network use is a
+> Google AdMob banner on the app's own screens (Home, Stats, Settings), which never receives accessibility data. The
+> service also hosts the warning overlay (`TYPE_ACCESSIBILITY_OVERLAY`), which never blocks touches outside its own
+> card and never contains ads.
 
 Why events from all packages are received (D4): window-change events from other apps (launcher, messenger) are the
 only signal that the user has left the short-form video. The service lists the on-screen windows
@@ -63,18 +69,34 @@ Scope in code: target packages are fixed in `detect/TargetApps.kt` — `com.goog
 `com.zhiliaoapp.musically.go`, `com.ss.android.ugc.aweme`, `com.ss.android.ugc.aweme.lite`. Each group has its own
 toggle in Settings (TikTok on by default).
 
+## 2a. Ads and the network (FIX8, D16)
+
+- The INTERNET permission (plus `ACCESS_NETWORK_STATE`, `com.google.android.gms.permission.AD_ID` and the
+  `ACCESS_ADSERVICES_*` permissions) is added to the merged manifest by the Google Mobile Ads SDK
+  (`play-services-ads` 24.9.0) and the UMP consent SDK (4.0.0). It is used only by those SDKs, for the banner ad and
+  the consent form on the app's own Activity screens (Home, Stats, Settings). The app's own code makes no network
+  calls (P1).
+- Ads never use accessibility data: no ad or consent code runs in the accessibility service; the ad request carries
+  no custom targeting, keywords or content URL, and nothing from detection, the alert, stats or settings is passed to
+  it (FIX8 L-AD5). No ad appears in the alert overlay, onboarding (this disclosure included) or over other apps
+  (L-AD1).
+- What the ad SDK itself collects (device identifiers, IP address, interactions, diagnostics) is declared in the Data
+  safety form (`play_listing_draft.md` §5) and the privacy policy §4. It is independent of the accessibility service.
+
 ## 3. Draft answers to Play Console questions [S1]
 
 | Question | Draft answer |
 |---|---|
 | Is the app an accessibility tool (isAccessibilityTool)? | No |
 | Why does your app use the AccessibilityService API? | **App functionality** only. (Not analytics, developer communications, fraud prevention, advertising/marketing, personalization, or account management.) |
-| Does the app collect or share personal or sensitive user data via accessibility capabilities? | **No.** Screen structure (YouTube/Instagram) and the on-screen window list (each window's type, picture-in-picture flag and package name: TikTok family, "left" signal) are processed transiently on-device and never leave the device; there is no INTERNET permission. ("Collect" in Play's data definitions means transmitting off the device [S3].) The v1 statistics are counts per day, stored only on the device, with no package names or screen content (D10). Debug dump mode exists only in debug builds (D7, `BuildConfig.DEBUG`); the release build has no dump path or toggle, so screen structure is never stored or transmitted. |
+| Does the app collect or share personal or sensitive user data via accessibility capabilities? | **No.** Screen structure (YouTube/Instagram) and the on-screen window list (each window's type, picture-in-picture flag and package name: TikTok family, "left" signal) are processed transiently on-device and never leave the device; the INTERNET permission exists only for the AdMob banner on the app's own screens, and no accessibility data is ever passed to the ad SDK (§2a). ("Collect" in Play's data definitions means transmitting off the device [S3].) The v1 statistics are counts per day, stored only on the device, with no package names or screen content (D10). Debug dump mode exists only in debug builds (D7, `BuildConfig.DEBUG`); the release build has no dump path or toggle, so screen structure is never stored or transmitted. |
 | Data categories (only if Yes) | n/a |
 | Video link | `<VIDEO_URL>` — see §5 for the required shot list |
 
 If the API usage ever changes (new target apps, new data, any network use), the declaration must be resubmitted. [S1]
 v1 adds the TikTok family as targets: **resubmit the declaration (and a new video) with the v1 release.**
+FIX8 adds network use (ads): resubmit with that release too; the video's §5 step 2 shows the updated
+`onb_a11y_not_stored` line, and §5 step 10 shows that the banner is only on the app's own screens.
 
 ## 4. In-app prominent disclosure (onboarding step 2 — M17 `ui/onboarding/OnboardingScreen.kt`)
 
@@ -108,7 +130,7 @@ ShortsHunter uses an Android accessibility service.
 • Why: to detect Shorts and Reels on the screen you're viewing right now, or that TikTok is open, so it can show a warning (vibration, warning pop-up, siren).
 
 [onb_a11y_not_stored]
-• Not stored or sent: screen information is discarded right after the check and is never sent off your device. This app has no internet permission.
+• Not stored or sent: screen information is discarded right after the check and is never sent anywhere. This app uses the internet only for ads on its own screens.
 
 [onb_a11y_no_actions]
 • No actions in other apps: it only reads the screen. It never taps or moves anything in other apps on your behalf.
@@ -164,7 +186,7 @@ ShortsHunter는 Android 접근성 서비스를 사용합니다.
 • 이유: 지금 보고 있는 화면이 쇼츠·릴스인지, 또는 TikTok이 열려 있는지 판별해 경고(진동·경고창·사이렌)를 띄우기 위해서입니다.
 
 [onb_a11y_not_stored]
-• 저장·전송하지 않음: 화면 정보는 판별 직후 버려지며, 기기 밖으로 전송되지 않습니다. 이 앱에는 인터넷 권한이 없습니다.
+• 저장·전송하지 않음: 화면 정보는 판별 직후 버려지며, 어디로도 전송되지 않습니다. 이 앱은 앱 자체 화면의 광고에만 인터넷을 사용합니다.
 
 [onb_a11y_no_actions]
 • 다른 앱을 조작하지 않음: 화면을 읽기만 하며, 다른 앱을 대신 누르거나 움직이지 않습니다.
@@ -220,7 +242,7 @@ ShortsHunter は Android のユーザー補助サービスを使用します。
 • 目的：今見ている画面のショートやリール、または TikTok が開いていることを検出して、警告（バイブレーション、警告ポップアップ、サイレン）を出すためです。
 
 [onb_a11y_not_stored]
-• 保存・送信しません：画面の情報は判定後すぐに破棄され、端末の外に送信されることはありません。このアプリにはインターネット権限がありません。
+• 保存・送信しません：画面の情報は判定後すぐに破棄され、どこにも送信されることはありません。このアプリがインターネットを使うのは、アプリ自身の画面に表示する広告のためだけです。
 
 [onb_a11y_no_actions]
 • 他のアプリを操作しません：画面を読み取るだけで、あなたの代わりに他のアプリをタップしたり動かしたりすることはありません。
@@ -276,7 +298,7 @@ ShortsHunter 使用 Android 无障碍服务。
 • 原因：为了检测你当前正在看的屏幕是否为 Shorts 或 Reels，或者 TikTok（抖音）是否已打开，以便发出警告（振动、警告弹窗、警报）。
 
 [onb_a11y_not_stored]
-• 不存储、不发送：屏幕信息在检测后会立即丢弃，绝不会发送到设备之外。本应用没有联网权限。
+• 不存储、不发送：屏幕信息在检测后会立即丢弃，绝不会发送到任何地方。本应用只为在自己的页面上显示广告而联网。
 
 [onb_a11y_no_actions]
 • 不操作其他应用：只读取屏幕，绝不会代替你在其他应用中点按或移动任何内容。
@@ -332,7 +354,7 @@ ShortsHunter 會使用 Android 無障礙服務。
 • 原因：為了偵測你目前正在看的畫面是否為 Shorts 或 Reels，或者 TikTok 是否已開啟，以便發出警告（震動、警告彈出視窗、警報）。
 
 [onb_a11y_not_stored]
-• 不儲存、不傳送：畫面資訊在檢查後會立即捨棄，絕不會傳送到裝置之外。本應用程式沒有網際網路權限。
+• 不儲存、不傳送：畫面資訊在檢查後會立即捨棄，絕不會傳送到任何地方。本應用程式只為了在自己的畫面上顯示廣告而使用網際網路。
 
 [onb_a11y_no_actions]
 • 不操作其他應用程式：只讀取畫面，絕不會代替你在其他應用程式中輕觸或移動任何內容。
@@ -399,8 +421,10 @@ Premium) for step 7:
    watched; closing it counts as leaving."
 8. Show a regular YouTube video and the Instagram feed → no alert (demonstrates narrow scope).
 9. Settings → "What to detect": the per-app toggles (YouTube Shorts, Instagram Reels, TikTok).
+10. FIX8: show the banner at the bottom of Home / Stats / Settings, and that the warning overlay and siren (step 5)
+    contain no ad. Caption: "Ads appear only on ShortsHunter's own screens; no accessibility data is used for ads."
 
-## Sources (accessed 2026-10-21)
+## Sources (accessed 2026-10-21; FIX8 additions 2026-10-23)
 
 - [S1] Google Play Console Help — "Use of the AccessibilityService API":
   https://support.google.com/googleplay/android-developer/answer/10964491?hl=en

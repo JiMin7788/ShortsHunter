@@ -1,7 +1,7 @@
 # Store listing draft (v1) — Google Play + App Store
 
 Store copy in 5 locales (ko = primary market; en, ja, zh-Hans, zh-Hant). Notes are English. Placeholders: `<...>`.
-Not legal advice. Sources at the bottom (accessed 2026-10-21). Terms follow `docs/05_LOCALIZATION.md` §5.
+Not legal advice. Sources at the bottom (accessed 2026-10-21; FIX8 ads items 2026-10-23). Terms follow `docs/05_LOCALIZATION.md` §5.
 Lengths were checked with Python (`len()` = Unicode code points for Play and App Store name/subtitle; UTF-8 bytes for
 App Store keywords); results are listed in `docs/reports/M18_report.md`.
 
@@ -12,13 +12,16 @@ Copy rules for every locale:
   field; the "keywords" lines are the search terms the Play copy is written around (ASO) and the Play tags.
 - The iOS copy describes the iOS version honestly as app-level (D11): it limits whole apps through Screen Time and
   cannot tell Shorts from regular videos.
+- FIX8 (D16): the **Android** app contains ads (AdMob banner on Home / Stats / Settings), so the Play copy never says
+  "no ads", "no internet" or "no data collected"; it says screen information, stats and settings stay on the phone.
+  The iOS app has no ads and no network code, so the App Store copy keeps "no ads, no network".
 
 ## 1. Google Play store listing (one section per locale)
 
 ### 1.1 Korean (ko-KR) — default listing
 
 - **Title** (≤ 30): `ShortsHunter - 쇼츠 경보기`
-- **Short description** (≤ 80): `쇼츠·릴스·TikTok을 보면 사이렌이 울려요. 끄려면 걸으세요! 인터넷 권한 없는 숏폼 절제 앱`
+- **Short description** (≤ 80): `쇼츠·릴스·TikTok을 보면 사이렌이 울려요. 끄려면 걸으세요! 화면 정보는 기기 밖으로 안 나가요`
 - **Keywords** (ASO / tags): 쇼츠, 릴스, 숏폼, 디지털 웰빙, 사용 시간, 습관, 집중, 걸음, 사이렌
 - **Full description** (≤ 4000):
 
@@ -58,7 +61,8 @@ ShortsHunter는 YouTube 쇼츠, Instagram 릴스, TikTok을 보기 시작하면 
 - 사이렌 중에도 경고창 밖의 화면은 그대로 사용할 수 있습니다
 
 ■ 개인정보
-- 인터넷 권한이 없습니다. 어떤 데이터도 수집·전송하지 않습니다. 계정, 광고, 분석 도구도 없습니다.
+- 화면 정보, 통계, 설정은 휴대폰 밖으로 나가지 않습니다. 계정과 분석 도구가 없습니다.
+- 광고 포함: 홈·통계·설정 화면 아래쪽에 Google AdMob 배너 1개. 경고창, 사이렌, 다른 앱 위에는 광고가 나오지 않습니다. 광고 표시를 위해 Google 광고 SDK가 일부 기기 정보(광고 ID, IP 주소 등)를 수집합니다. 자세한 내용은 개인정보처리방침을 참고하세요.
 - 접근성 서비스는 YouTube·Instagram의 화면 구조를 읽어 쇼츠·릴스인지 판별하는 데에만 쓰고, TikTok을 포함한 다른 앱은 화면에 어떤 앱이 있는지만 확인합니다. 화면 내용은 저장하지 않으며, 다른 앱을 조작하지 않습니다.
 - 통계는 휴대폰 안에만 저장됩니다 (숫자만, 최근 90일).
 
@@ -72,7 +76,7 @@ ShortsHunter는 YouTube 쇼츠, Instagram 릴스, TikTok을 보기 시작하면 
 ### 1.2 English (en-US)
 
 - **Title** (≤ 30): `ShortsHunter - Shorts Siren`
-- **Short description** (≤ 80): `Watching Shorts, Reels or TikTok sets off a siren. Walk to stop it. No internet.`
+- **Short description** (≤ 80): `Watching Shorts, Reels or TikTok sets off a siren. Walk to stop it!`
 - **Keywords** (ASO / tags): shorts, reels, short-form video, digital wellbeing, screen time, habit, focus, steps, siren
 - **Full description** (≤ 4000):
 
@@ -112,7 +116,8 @@ Not a block — a siren. And the only way to turn the siren off is to get up and
 - Even during a siren, everything outside the warning card keeps working
 
 ■ Privacy
-- No internet permission. No data is collected or sent anywhere. No account, no ads, no analytics.
+- Screen information, stats and settings never leave your phone. No account, no analytics.
+- Contains ads: one Google AdMob banner at the bottom of Home, Stats and Settings. No ads in the warning card, the siren or over other apps. To show ads, Google's ad SDK collects some device data (such as the advertising ID and IP address); details in the privacy policy.
 - The accessibility service reads the screen structure of YouTube and Instagram only to recognize Shorts and Reels; for other apps, including TikTok, only which apps are on screen is used. Screen content is never stored, and the app never operates other apps.
 - Stats stay on your phone (numbers only, last 90 days).
 
@@ -126,7 +131,7 @@ Not a block — a siren. And the only way to turn the siren off is to get up and
 ### 1.3 Japanese (ja-JP)
 
 - **Title** (≤ 30): `ShortsHunter - ショート動画サイレン`
-- **Short description** (≤ 80): `ショート・リール・TikTok を見るとサイレンが鳴ります。止めるには歩くしかありません。通信なしで安心。`
+- **Short description** (≤ 80): `ショート・リール・TikTok を見るとサイレンが鳴ります。止めるには歩くしかありません。画面の情報は端末の外に出ません。`
 - **Keywords** (ASO / tags): ショート動画, ショート, リール, デジタルウェルビーイング, スクリーンタイム, 習慣, 集中, 歩数, サイレン
 - **Full description** (≤ 4000):
 
@@ -166,7 +171,8 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 - サイレン中も、警告カードの外の画面はふつうに使えます
 
 ■ プライバシー
-- インターネット権限はありません。データの収集や送信は一切ありません。アカウント、広告、分析ツールもありません。
+- 画面の情報、統計、設定はスマートフォンの外に出ません。アカウントや分析ツールもありません。
+- 広告あり：ホーム・統計・設定の画面下部に Google AdMob のバナーを1つ表示します。警告カードやサイレン、他のアプリの上には表示しません。広告を表示するため、Google の広告 SDK が端末の一部の情報（広告 ID、IP アドレスなど）を収集します。詳しくはプライバシーポリシーをご覧ください。
 - ユーザー補助サービスは、YouTube と Instagram の画面構造を読み取ってショートやリールかどうかを判定するためだけに使い、TikTok を含むその他のアプリについては、画面にどのアプリが表示されているかだけを確認します。画面の内容は保存せず、他のアプリを操作することもありません。
 - 統計はスマートフォンの中だけに保存されます（数値のみ、過去90日間）。
 
@@ -180,7 +186,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 ### 1.4 Chinese, Simplified (zh-CN)
 
 - **Title** (≤ 30): `ShortsHunter - 短视频警报`
-- **Short description** (≤ 80): `看 Shorts、Reels 或 TikTok（抖音）就会响起警报，走路才能关掉。无联网权限，安心使用。`
+- **Short description** (≤ 80): `看 Shorts、Reels 或 TikTok（抖音）就会响起警报，走路才能关掉。屏幕信息不会离开设备。`
 - **Keywords** (ASO / tags): 短视频, Shorts, Reels, 数字健康, 屏幕使用时间, 自律, 专注, 计步, 警报
 - **Full description** (≤ 4000):
 
@@ -220,7 +226,8 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 - 即使在警报期间，警告卡片以外的屏幕也能照常使用
 
 ■ 隐私
-- 没有联网权限。不会收集或发送任何数据。没有账号、广告或分析工具。
+- 屏幕信息、统计和设置绝不会离开你的手机。没有账号或分析工具。
+- 含广告：首页、统计和设置页面底部有 1 个 Google AdMob 横幅广告；警告卡片、警报中以及其他应用之上都不会出现广告。为展示广告，Google 广告 SDK 会收集部分设备信息（如广告 ID、IP 地址）。详情请见隐私政策。
 - 无障碍服务只用于读取 YouTube 和 Instagram 的屏幕结构，以判断是否为 Shorts 或 Reels；对于包括 TikTok（抖音）在内的其他应用，只确认屏幕上有哪些应用。屏幕内容绝不会被存储，本应用也绝不会操作其他应用。
 - 统计数据只保存在你的手机上（只有数字，最近 90 天）。
 
@@ -234,7 +241,7 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 ### 1.5 Chinese, Traditional (zh-TW, also used for zh-HK)
 
 - **Title** (≤ 30): `ShortsHunter - 短影音警報`
-- **Short description** (≤ 80): `看 Shorts、Reels 或 TikTok 就會響起警報，走路才能關掉。沒有網際網路權限，安心使用。`
+- **Short description** (≤ 80): `看 Shorts、Reels 或 TikTok 就會響起警報，走路才能關掉。畫面資訊不會離開裝置。`
 - **Keywords** (ASO / tags): 短影音, Shorts, Reels, 數位健康, 螢幕使用時間, 自律, 專注, 計步, 警報
 - **Full description** (≤ 4000):
 
@@ -274,7 +281,8 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 - 即使在警報期間，警告卡片以外的畫面也能照常使用
 
 ■ 隱私權
-- 沒有網際網路權限。不會收集或傳送任何資料。沒有帳戶、廣告或分析工具。
+- 畫面資訊、統計和設定絕不會離開你的手機。沒有帳戶或分析工具。
+- 含廣告：首頁、統計和設定畫面底部有 1 個 Google AdMob 橫幅廣告；警告卡片、警報中以及其他應用程式之上都不會出現廣告。為了顯示廣告，Google 廣告 SDK 會收集部分裝置資訊（例如廣告 ID、IP 位址）。詳情請見隱私權政策。
 - 無障礙服務只用於讀取 YouTube 和 Instagram 的畫面結構，以判斷是否為 Shorts 或 Reels；至於包括 TikTok 在內的其他應用程式，只確認畫面上有哪些應用程式。畫面內容絕不會被儲存，本應用程式也絕不會操作其他應用程式。
 - 統計資料只儲存在你的手機上（只有數字，最近 90 天）。
 
@@ -287,7 +295,9 @@ ShortsHunter は、YouTube ショート、Instagram リール、TikTok を見始
 
 Listing notes (all locales):
 - Screenshots per locale (app language switched in Settings): onboarding disclosure, warning overlay, siren + step
-  counter, Home, Stats, Settings. Do not include third-party app UI that shows other people's content.
+  counter, Home, Stats, Settings. Do not include third-party app UI that shows other people's content. Home / Stats /
+  Settings screenshots show the banner slot; never capture a live (non-test) ad or a Google **test** ad label
+  `<VERIFY: Play screenshot rules for ads>`.
 - Privacy policy URL: `<PRIVACY_POLICY_URL>` — host all five `privacy_policy_*.md` (e.g. GitHub Pages; not PDF) and
   link the matching language where the console allows it. [S2]
 - Contact email: `<CONTACT_EMAIL>`.
@@ -478,6 +488,7 @@ iOS 不允許 App 查看其他 App 的畫面，因此 iPhone 版 ShortsHunter �
 ```
 
 App Store notes:
+- iOS has no ads (D16 parity gap, accepted), so nothing in this section changes with FIX8.
 - App Privacy ("nutrition label"): **Data Not Collected** — matches `ios/Resources/PrivacyInfo.xcprivacy`
   (`NSPrivacyCollectedDataTypes` empty, `NSPrivacyTracking` false). Required-reason API: UserDefaults `1C8F.1`.
 - Age rating: 4+ expected (no objectionable content) `<CONFIRM in App Store Connect>`; not in the Kids category.
@@ -498,51 +509,99 @@ App Store notes:
 
 - Category: Utility/Productivity (not a game).
 - No violence, sexual content, profanity, gambling, controlled substances.
-- No user-generated content, no user-to-user interaction, no location sharing, no purchases, no ads.
+- No user-generated content, no user-to-user interaction, no location sharing, no purchases.
+- Android contains ads (FIX8): an AdMob banner, maximum ad content rating **PG** (`RequestConfiguration`, L-AD3). The
+  IARC questionnaire has no ads question of its own `<VERIFY in Console>`; the ads answer is the separate "Ads"
+  declaration below.
 - Expected result: all ages `<CONFIRM after questionnaire>`.
-- Target audience (App content > Target audience): 18+ recommended (or 13+), **not** designed for children —
-  avoids Families policy obligations. A loud siren is unsuitable for kids. `<DECIDE>`
-- Ads declaration: **No ads.**
+- Target audience (App content > Target audience and content), FIX8 decision: **13 and over** — tick the age groups
+  13-15, 16-17 and 18 and over; **not** designed for children, no youthful characters in the listing. Play has no
+  single "13+" option, and states that ages 13-15 "may be considered to include children in some locales" [S9]; if
+  the Console then requires Families obligations (Families Self-Certified Ads SDKs, neutral age screen [S9]), drop
+  13-15 (16+) — `<VERIFY in Console; Lead decision if flagged>`. A loud siren is unsuitable for kids.
+- The ad requests leave the child-directed and under-age-of-consent tags unspecified (L-AD3), which matches "not
+  designed for children".
+- Ads declaration (App content > Ads): **Yes, my app contains ads** — banner ads from a third-party SDK count [S8];
+  the listing then shows the "Contains ads" label to all users [S8].
 
-## 5. Data safety form answers (Play) [S3]
+## 5. Data safety form answers (Play) [S3][S7]
 
-"Collect" = transmitting data off the device; data processed only on-device need not be declared. The form must still
-be completed and a privacy policy link provided even when nothing is collected. [S3]
+Since FIX8 (D16) the Android app contains the Google Mobile Ads SDK (`play-services-ads` 24.9.0) and Google's UMP
+consent SDK (`user-messaging-platform` 4.0.0). Data processed only on the device still need not be declared [S3]; what
+the ad SDK sends to Google must be. The ad-SDK rows below copy Google's own disclosure page for the Mobile Ads SDK
+[S7] (accessed 2026-10-23, page "Last updated 2026-10-22 UTC", which "lists the end-user data collected by only the
+latest version (version 25.5.0)"; the app ships 24.9.0, pinned for Kotlin 2.1 — `<VERIFY: 24.9.0 collects nothing
+beyond this list, or re-check after the 25.x upgrade>`). Google: "Developers are solely responsible for deciding how
+to respond to Google Play's Data safety form" [S7]. Google publishes no separate data disclosure for the UMP SDK (the
+UMP setup page [S10] lists none) — `<VERIFY: UMP adds no data type beyond [S7]>`.
 
 | Question | Answer | Basis |
 |---|---|---|
-| Does your app collect or share any of the required user data types? | **No** | No INTERNET permission. Merged manifest: VIBRATE, ACTIVITY_RECOGNITION, plus androidx.core's app-internal `com.shortshunter.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (declared and used by the library with `protectionLevel="signature"` so only this app can send to its own non-exported runtime receivers; not a user permission, shown to nobody, grants no data access). No SDKs/analytics (P1) |
-| Is all user data encrypted in transit? | n/a (nothing transmitted) | — |
-| Do you provide a way for users to request data deletion? | n/a — no data collected; local data removed by uninstall / Clear data | privacy policy §5 |
+| Does your app collect or share any of the required user data types? | **Yes** | Google Mobile Ads SDK "collects and shares" the types below automatically [S7] |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | "All of the user data collected by Google Mobile Ads SDK (Legacy) is encrypted in transit using the Transport Layer Security (TLS) protocol" [S7]; the app's own code transmits nothing |
+| Do you provide a way for users to request that their data is deleted? | **No** `<VERIFY>` | The developer holds no user data (on-device data is removed by uninstall / Clear data, privacy policy §5). Ad data is held by Google; [S7] states only that "the ad ID can be reset or deleted by users using ad ID controls in the Android settings menu" and says nothing about deletion requests |
 | Privacy policy URL | `<PRIVACY_POLICY_URL>` | required [S2][S3] |
 
-Resulting label: "No data collected" / "No data shared with third parties".
+Data types (Play Console label ← Google's wording in [S7]). [S7] names the data in prose, not with the Console
+labels; the mapping is ours — `<VERIFY each mapping in the Console>`.
 
-Why the v1 statistics do not change this answer:
+| Play category › data type | Google's description [S7] | Collected | Shared | Processed ephemerally | Required or optional | Purposes |
+|---|---|---|---|---|---|---|
+| Location › Approximate location | IP address: "Collects device's IP address, which may be used to estimate the general location of a device." | Yes | Yes | No `<VERIFY>` | Required `<VERIFY>` | Advertising or marketing; Analytics; Fraud prevention, security, and compliance |
+| App activity › App interactions | "Collects user product interactions and interaction information, including app launch, taps, and video views." | Yes | Yes | No `<VERIFY>` | Required `<VERIFY>` | same three |
+| App info and performance › Diagnostics | "Collects information related to the performance of your app and the SDK, including app launch time, hang rate, and energy usage." | Yes | Yes | No `<VERIFY>` | Required `<VERIFY>` | same three |
+| Device or other IDs › Device or other IDs | "Collects Android advertising (ad) ID, app set ID, and, if applicable, other identifiers related to signed-in accounts on the device." | Yes | Yes | No `<VERIFY>` | Required `<VERIFY>` | same three |
+
+- Purposes: [S7] says the SDK collects and shares these types "for advertising, analytics, and fraud prevention
+  purposes" → Console purposes "Advertising or marketing", "Analytics", "Fraud prevention, security, and compliance".
+- Ephemeral / required: [S7] does not say. Draft "not ephemeral" and "required" because the SDK collects
+  automatically whenever an ad is requested; UMP consent (EEA/UK/CH, US states) changes how the data may be used
+  (e.g. limited ads), not whether the SDK runs once ads may be requested `<VERIFY>`.
+- [S7]: "Android ad ID collection is optional ... you can prevent the collection of ad IDs by updating the app's
+  manifest file", and Limited Ads "may also disable transmission of the ad ID and other data". FIX8 keeps the AD_ID
+  permission (merged from the SDK), so the ad ID row stays.
+- No optional SDK features with extra data are used (no "advance reporting", no test programmes) [S7].
+- Resulting label (expected): "Data shared" and "Data collected": Location, App activity, App info and performance,
+  Device or other IDs; "Data is encrypted in transit"; no deletion request option.
+
+Not declared — what ShortsHunter processes itself (on-device only, never transmitted [S3]):
 - Stats/streaks (daily counters for 90 days), the emergency-unlock log (30 days) and the settings are written only to
-  app-private storage (DataStore files `stats`, `emergency_log`, `settings`) and are **never transmitted**: the app has
-  no INTERNET permission and no network code, so no data can leave the device. Under Play's definition this is
-  on-device processing, not collection. [S3]
+  app-private storage (DataStore files `stats`, `emergency_log`, `settings`) and are **never transmitted**: the app's
+  own code makes no network calls, and nothing from `detect/**`, `alert/**`, `effects/**`, `stats/**` or `settings/**`
+  is passed to an ad request (no custom targeting, keywords or content URL; FIX8 L-AD5). Under Play's definition this
+  is on-device processing, not collection. [S3]
 - The stats hold only numbers per local date (sessions, resisted, sirens, steps walked, emergency unlocks, watch
   time) — no package names, no screen content (D10).
 - App data is excluded from Android backup and device transfer (`allowBackup="false"`, `data_extraction_rules.xml`
   excludes every domain), so it does not even reach the user's own cloud backup.
 - TikTok detection and the "left" signal use only the package names (and PiP flag) of the windows on screen,
-  transiently (D9, FIX2); screen structure of YouTube/Instagram is discarded after each check (P2).
+  transiently (D9, FIX2); screen structure of YouTube/Instagram is discarded after each check (P2). No ad code runs
+  in the accessibility service.
 
-Keep consistent with the Accessibility declaration answer "does not collect or share" (`accessibility_declaration.md` §3).
-Re-check before each release: if any dependency adds network/analytics (e.g. Firebase, crash reporting) or the
-INTERNET permission appears in the merged manifest, these answers become false. Check with
-`aapt dump permissions app-release.apk` or the merged manifest in Android Studio. Expected list: `VIBRATE`,
-`ACTIVITY_RECOGNITION` and `com.shortshunter.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core,
-signature-level, declared and used by the app itself). Anything else, above all `INTERNET`, invalidates these answers.
+Keep consistent with the Accessibility declaration answer "does not collect or share [via accessibility]"
+(`accessibility_declaration.md` §2a, §3).
+
+Re-check before each release (merged manifest, e.g. `aapt dump permissions app-release.apk` or
+`app/build/outputs/logs/manifest-merger-release-report.txt`). Expected permissions:
+- app: `VIBRATE`, `ACTIVITY_RECOGNITION`; androidx.core's app-internal
+  `com.shortshunter.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature-level, declared and used by the app
+  itself; not a user permission, grants no data access);
+- Google Mobile Ads SDK (`play-services-ads-api` 24.9.0): `INTERNET`, `ACCESS_NETWORK_STATE`,
+  `com.google.android.gms.permission.AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`,
+  `ACCESS_ADSERVICES_TOPICS`;
+- libraries the ad SDK pulls in: `WAKE_LOCK` (`play-services-measurement-sdk-api` 20.1.2, `androidx.work`
+  2.7.0), `FOREGROUND_SERVICE` (`androidx.work` 2.7.0).
+Anything else, any new SDK (e.g. Firebase, crash reporting), a `play-services-ads` upgrade, or network code of our
+own invalidates these answers: re-read [S7] and redo this section.
 
 ## 6. Other App content items (Play)
 
 | Item | Answer |
 |---|---|
 | Privacy policy | `<PRIVACY_POLICY_URL>` |
-| Ads | No |
+| Ads | **Yes** — AdMob banner on Home / Stats / Settings (FIX8, D16) [S8] |
+| Advertising ID | Uses advertising ID: **Yes** (AD_ID permission merged from `play-services-ads`); purposes as in §5: advertising or marketing, analytics, fraud prevention [S7] `<VERIFY: Console form wording at submit time>` |
+| Target audience and content | 13 and over, not designed for children (§4) [S9] |
 | App access | All features available without login; note for reviewers: "Enable 'ShortsHunter Detection' (ko: 'ShortsHunter 감지') in Accessibility settings via onboarding; grant Physical activity." |
 | Accessibility API | see `accessibility_declaration.md` |
 | Health apps | see §3 |
@@ -557,3 +616,13 @@ signature-level, declared and used by the app itself). Anything else, above all 
 - [S4] Health apps declaration form — https://support.google.com/googleplay/android-developer/answer/14738291
 - [S5] App Store Review Guidelines (2.3.7 metadata, 5.1 privacy) — https://developer.apple.com/app-store/review/guidelines/
 - [S6] App Store product page (name 30, subtitle 30, keywords 100) — https://developer.apple.com/app-store/product-page/
+
+FIX8 sources (accessed 2026-10-23):
+- [S7] Google Mobile Ads SDK — Google Play data disclosure ("Last updated 2026-10-22 UTC", SDK 25.5.0) —
+  https://developers.google.com/admob/android/privacy/play-data-disclosure
+- [S8] Prepare your app for review (App content > Ads, "Contains ads" label) —
+  https://support.google.com/googleplay/android-developer/answer/9859455
+- [S9] Manage target audience and app content settings —
+  https://support.google.com/googleplay/android-developer/answer/9867159
+- [S10] Set up UMP SDK (Android) — https://developers.google.com/admob/android/privacy
+- [S11] Advertising ID (AD_ID permission) — https://support.google.com/googleplay/android-developer/answer/6048248

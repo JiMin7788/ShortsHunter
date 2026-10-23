@@ -11,8 +11,13 @@
 
 ## 1. 摘要
 
-ShortsHunter **不會收集、傳送或分享任何個人資料。** 沒有帳戶、分析工具、廣告或伺服器。Android 應用程式沒有網際
-網路權限，iOS 應用程式中也沒有任何連網程式碼。以下所述的處理全部只在你的裝置上進行，資料不會離開裝置。
+- **畫面資訊、統計和設定絕不會離開你的裝置。** ShortsHunter 沒有帳戶、分析工具或自己的伺服器，應用程式本身的程式碼
+  不會進行任何網路連線。第 2 章和第 3 章所述的處理全部只在你的裝置上進行，資料不會離開裝置。
+- **Android：廣告。** Android 應用程式會在自己的首頁、統計和設定畫面底部顯示 1 個 Google AdMob 橫幅廣告；不會出現在
+  警告卡片或警報中，不會在設定精靈期間顯示，也不會顯示在其他應用程式之上。為了顯示和衡量這些廣告，Android 應用程式
+  內建的 Google 廣告 SDK（Google Mobile Ads SDK 和用於管理同意的 User Messaging Platform SDK）會收集部分裝置資訊並
+  傳送給 Google。具體內容、目的和你的選擇請見第 4 章。
+- **iOS：沒有廣告。** iOS 應用程式沒有廣告，也沒有任何連網程式碼，不會收集、傳送或分享任何資訊。
 
 ## 2. Android：在裝置上處理的資訊
 
@@ -31,6 +36,7 @@ ShortsHunter **不會收集、傳送或分享任何個人資料。** 沒有帳�
 - 無障礙服務只會**讀取**畫面，絕不會操作其他應用程式（不會輕觸、執行手勢或「返回」等全域操作）。
 - 應用程式資料已從 Android 雲端備份和裝置間轉移中排除。
 - 透過商店發布的版本沒有記錄畫面內容的功能（畫面結構轉存僅存在於開發版本中）。
+- 上表中的資訊絕不會提供給廣告 SDK 或 Google（第 4 章）。
 
 ## 3. iOS：在裝置上處理的資訊
 
@@ -48,15 +54,48 @@ Activity、Managed Settings）以應用程式為單位運作。
 - 應用程式使用時間由 Apple 的螢幕使用時間架構依照 Apple 自己的隱私權條款在裝置上處理，ShortsHunter 只會收到上表中的事件。
 - 與其他應用程式的資料一樣，這些資料可能包含在你自己的加密 iPhone 備份（iCloud 或電腦）中。開發人員無法存取這些資料。
 
-## 4. 與第三方分享
+## 4. Android：廣告（Google AdMob）與第三方分享
 
-無。我們不會向任何人提供或出售任何資訊。
+Android 應用程式會在首頁、統計和設定畫面底部顯示固定橫幅廣告。廣告由 Google 透過 Google Mobile Ads SDK 提供，同意
+管理則由 Google 的 User Messaging Platform（UMP）SDK 負責。廣告的最高內容分級限制為 Google 的「PG」。iOS 應用程式
+沒有廣告。
+
+**Google 廣告 SDK 收集並傳送給 Google 的資訊。** 根據 Google 針對 Google Mobile Ads SDK 的資料揭露［G1］，此 SDK
+會自動收集下列資訊並與 Google 分享：
+
+| 資訊 | 說明（依據 Google 的揭露［G1］） |
+|---|---|
+| IP 位址 | 裝置的 IP 位址，可能用來估計裝置的大概位置 |
+| 產品互動 | 應用程式啟動、輕觸和影片觀看等產品互動及互動資訊 |
+| 診斷資訊 | 應用程式和 SDK 的效能資訊，例如應用程式啟動時間、停止回應比率、耗電量 |
+| 裝置和帳戶 ID | Android 廣告 ID、應用程式組 ID，以及（如適用）與裝置上已登入帳戶相關的其他 ID |
+
+- **目的**（依據 Google 的揭露［G1］）：廣告（顯示廣告；在你同意或法律允許時顯示個人化廣告）、分析（廣告成效評估）
+  和防範詐騙。
+- **安全性：** Google 表示這些資訊在傳輸過程中會經過加密（TLS）［G1］。
+- **Google 如何使用：** 請參閱 Google 的「Google 如何使用採用 Google 服務的網站或應用程式所提供的資訊」［G2］和
+  《Google 隱私權政策》［G3］。這些資訊由 Google 依照其自身政策處理；除了 AdMob 提供的匯總報表外，開發人員無法
+  存取這些資訊 `<VERIFY: AdMob 報表內容>`。
+- **絕不會提供給廣告 SDK 或 Google 的資訊：** 無障礙服務讀取的畫面資訊、畫面上應用程式的名稱、統計、設定和緊急解鎖
+  紀錄。ShortsHunter 不會在廣告請求中加入關鍵字、內容網址或自訂指定目標資訊。無障礙服務中不會執行任何廣告程式碼。
+- **你的選擇：**
+  - **同意（歐洲經濟區、英國、瑞士）：** 在請求任何廣告之前，Google 的同意聲明表單會詢問你的選擇。
+  - **有隱私法的美國各州：** 你可以在 Google 的美國州級法規訊息中，拒絕將你的資訊用於個人化廣告
+    `<VERIFY: 取決於在 AdMob「隱私權與訊息」中發布的訊息>`。
+  - 你可以隨時在 ShortsHunter 的**設定 > 隱私權選項**中變更這些選擇（僅在你所在地區需要時顯示）
+    `<VERIFY: FA1 settings_privacy_options 文案>`。
+  - **廣告 ID：** 你可以在 Android 設定中重設或刪除廣告 ID（例如「設定 > 隱私權 > 廣告」或「設定 > Google > 廣告」，
+    路徑因裝置而異）。
+- 除本章所述 Google 廣告 SDK 傳送給 Google 的資訊外，我們不會向任何人提供或出售任何資訊。美國部分州的法律可能將為
+  個人化廣告而傳送資訊給 Google 視為「出售」或「分享」，你可以透過上述選擇拒絕 `<VERIFY>`。
 
 ## 5. 保留與刪除
 
 - 每日統計保留 90 天後自動刪除，緊急解鎖紀錄保留 30 天。設定和用於連續天數的 3 個數值會一直保留，直到你刪除應用程式資料。
 - 解除安裝應用程式（在 Android 上也可以透過「設定 > 應用程式 > ShortsHunter > 儲存空間 > 清除資料」）會立即刪除所有資料。
-- 資料在其他任何地方都沒有副本，開發人員也無法存取你的資料，因此不需要提出刪除要求。
+- 裝置上的這些資料在其他任何地方都沒有副本，開發人員也無法存取，因此不需要提出刪除要求。
+- Android 廣告：Google 廣告 SDK 收集的資訊（第 4 章）由 Google 依照其隱私權政策［G3］保留和刪除，開發人員無法
+  查看或刪除。你可以隨時在 Android 設定中重設或刪除廣告 ID。
 
 ## 6. 權限
 
@@ -65,15 +104,21 @@ Activity、Managed Settings）以應用程式為單位運作。
 | Android | 無障礙服務 | 偵測 Shorts/Reels 畫面和畫面上有哪些應用程式，顯示警告浮層 |
 | Android | 體能活動（`ACTIVITY_RECOGNITION`） | 透過走路停止警報 |
 | Android | 震動（`VIBRATE`） | 警告震動 |
+| Android | 網際網路、網路狀態（`INTERNET`、`ACCESS_NETWORK_STATE`）— 由 Google Mobile Ads SDK 新增 | 載入橫幅廣告和同意聲明表單（第 4 章）；ShortsHunter 本身的程式碼不使用 |
+| Android | 廣告 ID（`com.google.android.gms.permission.AD_ID`、`ACCESS_ADSERVICES_AD_ID`、`ACCESS_ADSERVICES_ATTRIBUTION`、`ACCESS_ADSERVICES_TOPICS`）— 由 Google Mobile Ads SDK 新增 | 廣告 ID 和 Android 注重隱私的廣告 API，僅用於廣告（第 4 章） |
+| Android | 喚醒鎖定、前景服務（`WAKE_LOCK`、`FOREGROUND_SERVICE`）— 由廣告 SDK 使用的程式庫（WorkManager、Google Play 服務評估 API）新增 | 這些程式庫的背景工作；不含 ShortsHunter 本身的使用者資訊 |
 | iOS | 螢幕使用時間（Family Controls，用於你自己的 iPhone） | 對所選應用程式套用每日自由時間和封鎖 |
 | iOS | 動作與健身 | 透過走路解除封鎖 |
 | iOS | 通知 | 警告、警報和就寢時間通知 |
 
-本應用程式不要求網際網路權限。你可以隨時在系統設定中撤銷任何權限，撤銷後只有相關功能會停止運作。
+網際網路權限只由 Google 廣告 SDK 使用（第 4 章）。iOS 應用程式不要求網路存取權。你可以隨時在系統設定中撤銷執行
+階段權限（無障礙服務、體能活動權限、動作與健身、螢幕使用時間、通知），撤銷後只有相關功能會停止運作。
 
 ## 7. 兒童
 
-本應用程式並非以兒童為對象，也不會收集包括兒童在內的任何人的資料。
+本應用程式並非以兒童為對象（Google Play 目標對象：13 歲以上 `<VERIFY: 最終年齡層>`），不會在知情的情況下收集兒童的
+資料。應用程式本身的功能不會收集任何人的資料；在 Android 上，Google 廣告 SDK 會收集第 4 章所述的資訊，廣告限制為
+「PG」內容分級。
 
 ## 8. 變更
 
@@ -82,3 +127,10 @@ Activity、Managed Settings）以應用程式為單位運作。
 ## 9. 聯絡方式
 
 `<CONTACT_EMAIL>`
+
+## 資料來源（2026-10-23 存取）
+
+- ［G1］Google Mobile Ads SDK — Google Play 資料揭露：
+  https://developers.google.com/admob/android/privacy/play-data-disclosure（頁面顯示「上次更新：2026-10-22」，適用 SDK 25.5.0；本應用程式使用 24.9.0 `<VERIFY>`）
+- ［G2］Google 如何使用採用 Google 服務的網站或應用程式所提供的資訊：https://policies.google.com/technologies/partner-sites
+- ［G3］Google 隱私權政策：https://policies.google.com/privacy

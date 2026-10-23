@@ -11,8 +11,13 @@
 
 ## 1. 概要
 
-ShortsHunter **不会收集、发送或共享任何个人信息。** 没有账号、分析工具、广告或服务器。Android 应用没有联网权限，
-iOS 应用中没有任何联网代码。以下所述的处理全部只在你的设备上进行，数据不会离开设备。
+- **屏幕信息、统计和设置绝不会离开你的设备。** ShortsHunter 没有账号、分析工具或自己的服务器，应用本身的代码不会进行
+  任何网络连接。第 2 章和第 3 章所述的处理全部只在你的设备上进行，数据不会离开设备。
+- **Android：广告。** Android 应用会在自己的首页、统计和设置页面底部显示 1 个 Google AdMob 横幅广告；不会出现在警告
+  卡片或警报中，不会在设置向导期间显示，也不会显示在其他应用之上。为了展示和衡量这些广告，Android 应用内置的 Google
+  广告 SDK（Google 移动广告 SDK 和用于管理同意的 User Messaging Platform SDK）会收集部分设备信息并发送给 Google。
+  具体内容、目的和你的选择见第 4 章。
+- **iOS：没有广告。** iOS 应用没有广告，也没有任何联网代码，不会收集、发送或共享任何信息。
 
 ## 2. Android：在设备上处理的信息
 
@@ -31,6 +36,7 @@ iOS 应用中没有任何联网代码。以下所述的处理全部只在你的�
 - 无障碍服务只会**读取**屏幕，绝不会操作其他应用（不会点按、执行手势或“返回”等全局操作）。
 - 应用数据已从 Android 云备份和设备间迁移中排除。
 - 通过商店分发的版本没有记录屏幕内容的功能（屏幕结构转储仅存在于开发版本中）。
+- 上表中的信息绝不会提供给广告 SDK 或 Google（第 4 章）。
 
 ## 3. iOS：在设备上处理的信息
 
@@ -48,15 +54,47 @@ Activity、Managed Settings）以应用为单位运行。
 - 应用使用时间由 Apple 的屏幕使用时间框架依照 Apple 自己的隐私条款在设备上处理，ShortsHunter 只会收到上表中的事件。
 - 与其他应用的数据一样，这些数据可能包含在你自己的加密 iPhone 备份（iCloud 或电脑）中。开发者无法访问这些数据。
 
-## 4. 与第三方共享
+## 4. Android：广告（Google AdMob）与第三方共享
 
-无。我们不会向任何人提供或出售任何信息。
+Android 应用会在首页、统计和设置页面底部显示固定横幅广告。广告由 Google 通过 Google 移动广告 SDK 提供，同意管理由
+Google 的 User Messaging Platform（UMP）SDK 负责。广告的最高内容分级限制为 Google 的“PG”。iOS 应用没有广告。
+
+**Google 广告 SDK 收集并发送给 Google 的信息。** 根据 Google 对 Google 移动广告 SDK 的数据披露［G1］，该 SDK 会自动
+收集以下信息并与 Google 共享：
+
+| 信息 | 说明（依据 Google 的披露［G1］） |
+|---|---|
+| IP 地址 | 设备的 IP 地址，可能被用来估算设备的大致位置 |
+| 产品互动 | 应用启动、点按和视频观看等产品互动及互动信息 |
+| 诊断信息 | 应用和 SDK 的性能信息，例如应用启动时间、卡顿率、耗电量 |
+| 设备和账号标识符 | Android 广告 ID、应用集 ID，以及（如适用）与设备上已登录账号相关的其他标识符 |
+
+- **目的**（依据 Google 的披露［G1］）：广告（展示广告；在你同意或法律允许时展示个性化广告）、分析（广告效果衡量）
+  和防范欺诈。
+- **安全：** Google 表示这些信息在传输过程中经过加密（TLS）［G1］。
+- **Google 如何使用：** 请参阅 Google 的《Google 如何使用来自使用其服务的网站或应用的信息》［G2］和《Google 隐私权
+  政策》［G3］。这些信息由 Google 依照其自身政策处理；除 AdMob 提供的汇总报告外，开发者无法访问这些信息
+  `<VERIFY: AdMob 报告内容>`。
+- **绝不会提供给广告 SDK 或 Google 的信息：** 无障碍服务读取的屏幕信息、屏幕上应用的名称、统计、设置和紧急解锁记录。
+  ShortsHunter 不会在广告请求中加入关键词、内容 URL 或自定义定向信息。无障碍服务中不会运行任何广告代码。
+- **你的选择：**
+  - **同意（欧洲经济区、英国、瑞士）：** 在请求任何广告之前，Google 的同意表单会询问你的选择。
+  - **有隐私法的美国各州：** 你可以在 Google 的美国州级法规消息中拒绝将你的信息用于个性化广告
+    `<VERIFY: 取决于在 AdMob“隐私权和消息”中发布的消息>`。
+  - 你可以随时在 ShortsHunter 的**设置 > 隐私选项**中更改这些选择（仅在你所在地区需要时显示）
+    `<VERIFY: FA1 settings_privacy_options 文案>`。
+  - **广告 ID：** 你可以在 Android 设置中重置或删除广告 ID（例如“设置 > 隐私 > 广告”或“设置 > Google > 广告”，
+    路径因设备而异）。
+- 除本章所述 Google 广告 SDK 发送给 Google 的信息外，我们不会向任何人提供或出售任何信息。美国部分州的法律可能将为
+  个性化广告向 Google 发送信息视为“出售”或“共享”，你可以通过上述选择拒绝 `<VERIFY>`。
 
 ## 5. 保留与删除
 
 - 每日统计保留 90 天后自动删除，紧急解锁记录保留 30 天。设置和用于连续天数的 3 个数值会一直保留，直到你删除应用数据。
 - 卸载应用（在 Android 上也可以通过“设置 > 应用 > ShortsHunter > 存储 > 清除数据”）会立即删除所有数据。
-- 数据在其他任何地方都没有副本，开发者也无法访问你的数据，因此无需提出删除请求。
+- 设备上的这些数据在其他任何地方都没有副本，开发者也无法访问，因此无需提出删除请求。
+- Android 广告：Google 广告 SDK 收集的信息（第 4 章）由 Google 依照其隐私权政策［G3］保留和删除，开发者无法查看或
+  删除。你可以随时在 Android 设置中重置或删除广告 ID。
 
 ## 6. 权限
 
@@ -65,15 +103,20 @@ Activity、Managed Settings）以应用为单位运行。
 | Android | 无障碍服务 | 检测 Shorts/Reels 屏幕和屏幕上有哪些应用，显示警告浮层 |
 | Android | 身体活动（`ACTIVITY_RECOGNITION`） | 通过走路停止警报 |
 | Android | 振动（`VIBRATE`） | 警告振动 |
+| Android | 网络、网络状态（`INTERNET`、`ACCESS_NETWORK_STATE`）— 由 Google 移动广告 SDK 添加 | 加载横幅广告和同意表单（第 4 章）；ShortsHunter 自身的代码不使用 |
+| Android | 广告 ID（`com.google.android.gms.permission.AD_ID`、`ACCESS_ADSERVICES_AD_ID`、`ACCESS_ADSERVICES_ATTRIBUTION`、`ACCESS_ADSERVICES_TOPICS`）— 由 Google 移动广告 SDK 添加 | 广告 ID 和 Android 注重隐私的广告 API，仅用于广告（第 4 章） |
+| Android | 唤醒锁、前台服务（`WAKE_LOCK`、`FOREGROUND_SERVICE`）— 由广告 SDK 使用的库（WorkManager、Google Play 服务衡量 API）添加 | 这些库的后台任务；不含 ShortsHunter 自身的用户信息 |
 | iOS | 屏幕使用时间（Family Controls，用于你自己的 iPhone） | 为所选应用启用每日自由时间和屏蔽 |
 | iOS | 运动与健身 | 通过走路解除屏蔽 |
 | iOS | 通知 | 警告、警报和就寝时间通知 |
 
-本应用不申请联网权限。你可以随时在系统设置中撤销任何权限，撤销后只有相关功能会停止工作。
+联网权限只由 Google 广告 SDK 使用（第 4 章）。iOS 应用不申请网络访问。你可以随时在系统设置中撤销运行时权限（无障碍
+服务、身体活动权限、运动与健身、屏幕使用时间、通知），撤销后只有相关功能会停止工作。
 
 ## 7. 儿童
 
-本应用并非面向儿童，也不会收集包括儿童在内的任何人的信息。
+本应用并非面向儿童（Google Play 目标受众：13 岁及以上 `<VERIFY: 最终年龄段>`），不会有意收集儿童的信息。应用自身的
+功能不会收集任何人的信息；在 Android 上，Google 广告 SDK 会收集第 4 章所述的信息，广告限制为“PG”内容分级。
 
 ## 8. 变更
 
@@ -82,3 +125,10 @@ Activity、Managed Settings）以应用为单位运行。
 ## 9. 联系方式
 
 `<CONTACT_EMAIL>`
+
+## 来源（2026-10-23 访问）
+
+- ［G1］Google 移动广告 SDK — Google Play 数据披露：
+  https://developers.google.com/admob/android/privacy/play-data-disclosure（页面显示“最后更新 2026-10-22”，针对 SDK 25.5.0；本应用使用 24.9.0 `<VERIFY>`）
+- ［G2］Google 如何使用来自使用其服务的网站或应用的信息：https://policies.google.com/technologies/partner-sites
+- ［G3］Google 隐私权政策：https://policies.google.com/privacy
