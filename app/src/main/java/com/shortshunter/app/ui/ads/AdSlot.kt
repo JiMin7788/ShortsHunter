@@ -58,6 +58,20 @@ internal class ConsentGate(private val startInitialization: () -> Unit) {
 }
 
 /**
+ * Runs [initialize] (`MobileAds.initialize` on the L-AD7 background thread) and returns whether it returned normally.
+ * An exception goes to [onError] and is never rethrown (it would kill the process from that thread); the caller then
+ * never reports the SDK ready, so banners stay off and the slot stays collapsed (L-AD4).
+ */
+internal fun initializeSafely(initialize: () -> Unit, onError: (Exception) -> Unit): Boolean =
+    try {
+        initialize()
+        true
+    } catch (e: Exception) {
+        onError(e)
+        false
+    }
+
+/**
  * UMP debug options for runtime tests (FIX8 item 6): force the EEA debug geography; [testDeviceHashedId] registers a
  * real phone as a test device (emulators are test devices already).
  */

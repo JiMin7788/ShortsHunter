@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.ump.ConsentDebugSettings
@@ -27,6 +28,8 @@ import kotlin.concurrent.thread
  * detection, alert, stats or settings is passed to the SDKs (L-AD5).
  */
 object AdsConsent {
+
+    private const val TAG = "ShortsHunterAds"
 
     private val _canRequestAds = MutableStateFlow(false)
     private val _privacyOptionsRequired = MutableStateFlow(false)
@@ -101,8 +104,11 @@ object AdsConsent {
         )
         val main = Handler(Looper.getMainLooper())
         thread(name = "ads-init", isDaemon = true) {
-            MobileAds.initialize(context)
-            main.post { _canRequestAds.value = gate.onInitialized() }
+            val ok = initializeSafely(
+                initialize = { MobileAds.initialize(context) },
+                onError = { Log.w(TAG, "MobileAds.initialize failed", it) },
+            )
+            if (ok) main.post { _canRequestAds.value = gate.onInitialized() }
         }
     }
 

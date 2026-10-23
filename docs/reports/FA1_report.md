@@ -23,7 +23,7 @@ Branch: `wave8/FA1` · Goals served: D16 (FIX8 ads), P1 (revised) · Spec: `docs
   `settings_privacy_note` caption + "Privacy options" `NavRow` only while `privacyOptionsRequired`.
 - `app/src/main/res/values{,-ko,-ja,-b+zh+Hans,-b+zh+Hant}/strings_settings.xml` — `settings_offline` removed,
   `settings_privacy_note` + `settings_privacy_options` added (5 locales).
-- `app/src/test/java/com/shortshunter/app/ui/ads/AdSlotTest.kt` — new, 8 tests.
+- `app/src/test/java/com/shortshunter/app/ui/ads/AdSlotTest.kt` — new, 10 tests.
 - `CLAUDE_CODE_TODO.md` — 5 FIX8 FA1 device rows appended under "Runtime checks".
 
 ## Acceptance criteria → evidence
@@ -34,9 +34,9 @@ Branch: `wave8/FA1` · Goals served: D16 (FIX8 ads), P1 (revised) · Spec: `docs
 | L-AD2 UMP after onboarding, never during | `MainActivity`: `if (it.onboardingDone) LaunchedEffect(Unit) { AdsConsent.gather(...) }` | review / runtime R2 |
 | L-AD2 request once per process, idempotent across recreations | `AdSlotTest.consentGate_requestsOncePerProcess`; `gather` re-publishes stored state on every call | done |
 | L-AD2 `MobileAds.initialize` once, only after `canRequestAds()` | `AdSlotTest.consentGate_initializesOnlyAfterCanRequestAds_andOnlyOnce`; `AdsConsent.publish` → `gate.update` | done |
-| L-AD7 initialize on a background thread; UI state published on main; ad load / AdView / UMP forms on main | `AdsConsent.startInitialization` (`thread(name = "ads-init")` → `Handler(mainLooper).post { _canRequestAds.value = gate.onInitialized() }`), KDoc "L-AD7, FIX8"; `AdSlotTest.consentGate_adsAllowedOnlyAfterBackgroundInitReturned_andWhileConsentHolds`, `consentGate_initReturningWithoutConsent_allowsNothing` | done |
+| L-AD7 initialize on a background thread; UI state published on main; ad load / AdView / UMP forms on main | `AdsConsent.startInitialization` (`thread(name = "ads-init")` → `Handler(mainLooper).post { _canRequestAds.value = gate.onInitialized() }` only when `initializeSafely` reports success; an exception is logged, never rethrown, and the slot stays collapsed), KDoc "L-AD7, FIX8"; `AdSlotTest.consentGate_adsAllowedOnlyAfterBackgroundInitReturned_andWhileConsentHolds`, `consentGate_initReturningWithoutConsent_allowsNothing`, `initializeSafely_reportsSuccess`, `initializeSafely_swallowsAndReportsFailure` | done |
 | L-AD2 Privacy options row only when `REQUIRED`, opens `showPrivacyOptionsForm` | `SettingsScreen` About row behind `AdsConsent.privacyOptionsRequired`; `AdsConsent.showPrivacyOptions` | review / runtime R2 |
-| L-AD3 `MAX_AD_CONTENT_RATING_PG`, child / under-age tags unspecified | `AdsConsent.initializeAds` (only `setMaxAdContentRating`; no `setTagFor*` on either SDK) | review |
+| L-AD3 `MAX_AD_CONTENT_RATING_PG`, child / under-age tags unspecified | `AdsConsent.startInitialization` (only `setMaxAdContentRating`; no `setTagFor*` on either SDK) | review |
 | L-AD4 slot reserves height while allowed; collapses without consent / on failed load | `AdSlotTest.bannerSlot_reservedWhileAdsAllowed_untilLoadFails`, `bannerSlot_hiddenWithoutConsent_whateverTheLoadState`; `AdBanner` returns before composing anything while `!canRequestAds` | done / runtime R3 |
 | L-AD4 surface background, 1 dp outline-variant top divider | `AdBanner`: `background(colorScheme.surface)`, `HorizontalDivider(1.dp, outlineVariant)` | review |
 | L-AD5 ad/UMP code only in `ui/ads/**`, `MainActivity.kt`, three screens' slot; no targeting | grep below; `AdRequest.Builder().build()` with nothing added; grep `addKeyword\|setContentUrl\|setNeighboringContentUrls\|addNetworkExtras\|setCustomTargeting` → 0 hits | done |
@@ -60,7 +60,7 @@ L-AD5 grep (`grep -rlnE "com\.google\.android\.(gms\.ads|ump)|AdsConsent|AdBanne
 ## Verify
 - command: `bash tools/verify/local_verify.sh`
 - summary lines:
-  - `== unit tests: 451/451 passed, 0 failures, 0 errors, 0 skipped` (8 new in `AdSlotTest`)
+  - `== unit tests: 453/453 passed, 0 failures, 0 errors, 0 skipped` (10 new in `AdSlotTest`)
   - `== lint: 0 errors, 8 warnings` (all `AndroidGradlePluginVersion` / `GradleDependency` notices in Lead-owned Gradle files)
   - `== kotlin warnings: 0`
   - `BUILD SUCCESSFUL`
@@ -93,7 +93,8 @@ L-AD5 grep (`grep -rlnE "com\.google\.android\.(gms\.ads|ump)|AdsConsent|AdBanne
 ## Runtime plan rows (for docs/release/runtime_test_plan.md §v1)
 - R1 Debug build, setup done → a Google test banner ("Test Ad") at the bottom of Home, Stats and Settings, above the
   navigation bar, 1 dp divider; none in setup (incl. "Run setup again") or the alert overlay; last item of each
-  screen scrolls fully above the banner.
+  screen scrolls fully above the banner. On the first screen of a process the slot appears once (0 → banner height)
+  when the background `MobileAds.initialize` returns (L-AD7); later screens reserve the height at once.
 - R2 Consent EEA: `adb shell am force-stop com.shortshunter.app`, then
   `adb shell am start -n com.shortshunter.app/.MainActivity --ez ump_debug_eea true` (phone: add
   `--es ump_test_device <hash>` from the UMP logcat "addTestDeviceHashedId" line) → consent form on Home, never in
@@ -102,7 +103,8 @@ L-AD5 grep (`grep -rlnE "com\.google\.android\.(gms\.ads|ump)|AdsConsent|AdBanne
 - R3 Airplane mode (and a first EEA-debug start offline after `pm clear`, consent never obtained) → no banner, no
   empty box; app, warning, siren and walk-off work; back online + reopen the screen → banner loads.
 - R4 With a banner shown: rotation, dark-mode switch, app-language change on each of the three screens → no crash,
-  banner reloads at the new width, no layout jump when the ad arrives; rotate while the consent form is shown → no
+  banner reloads at the new width, no layout jump when the ad arrives (only the one-time 0 → banner height step when
+  the background init returns on a process's first screen, see R1); rotate while the consent form is shown → no
   crash, ads load on the next start at the latest.
 - R5 With a banner loaded on Home, open Shorts → warning, siren and overlay as before; call / screen-off still stop
   the siren (P4); no banner over other apps.

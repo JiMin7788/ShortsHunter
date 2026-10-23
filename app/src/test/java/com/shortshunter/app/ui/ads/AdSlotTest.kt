@@ -66,6 +66,25 @@ class AdSlotTest {
     }
 
     @Test
+    fun initializeSafely_reportsSuccess() {
+        var errors = 0
+        assertTrue(initializeSafely(initialize = {}, onError = { errors++ }))
+        assertEquals(0, errors)
+    }
+
+    @Test
+    fun initializeSafely_swallowsAndReportsFailure() {
+        val boom = IllegalStateException("init failed")
+        var reported: Exception? = null
+        assertFalse(initializeSafely(initialize = { throw boom }, onError = { reported = it }))
+        assertEquals(boom, reported)
+        // The caller never calls onInitialized after a failure, so banners stay off (L-AD4).
+        val gate = ConsentGate {}
+        assertFalse(gate.update(canRequestAds = true))
+        assertFalse(gate.update(canRequestAds = true))
+    }
+
+    @Test
     fun consentDebugOptions_neverInRelease() {
         assertNull(consentDebugOptions(debugBuild = false, eea = true, testDeviceHashedId = "ABC123"))
         assertNull(consentDebugOptions(debugBuild = false, eea = false, testDeviceHashedId = null))
