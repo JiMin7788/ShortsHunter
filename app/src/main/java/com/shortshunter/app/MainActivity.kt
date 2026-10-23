@@ -23,6 +23,10 @@ import androidx.compose.ui.Modifier
 import com.shortshunter.app.effects.AlarmVolumeGuard
 import com.shortshunter.app.settings.AppSettings
 import com.shortshunter.app.settings.SettingsRepository
+import com.shortshunter.app.ui.ads.AdsConsent
+import com.shortshunter.app.ui.ads.EXTRA_UMP_DEBUG_EEA
+import com.shortshunter.app.ui.ads.EXTRA_UMP_TEST_DEVICE
+import com.shortshunter.app.ui.ads.consentDebugOptions
 import com.shortshunter.app.ui.home.HomeScreen
 import com.shortshunter.app.ui.onboarding.OnboardingScreen
 import com.shortshunter.app.ui.settings.SettingsScreen
@@ -34,6 +38,7 @@ import com.shortshunter.app.ui.theme.ShortsHunterTheme
  * [AppSettings.onboardingDone], then Home ⇄ Stats and Home ⇄ Settings; system / predictive back returns to Home.
  * [resumeTick] increments on every resume so screens re-read permission status after returning from system settings.
  * On create, restores an alarm volume left raised by a process that died during a siren or preview (L-A2).
+ * Once onboarding is done, starts UMP consent and the ads SDK ([AdsConsent], FIX8 L-AD2); never during onboarding.
  */
 class MainActivity : ComponentActivity() {
 
@@ -45,6 +50,12 @@ class MainActivity : ComponentActivity() {
         // L-A2: a siren or preview cut off by a process death (force stop, crash) left the alarm volume raised.
         AlarmVolumeGuard.restorePending(applicationContext)
         val repo = SettingsRepository.get(applicationContext)
+        // Runtime tests only (FIX8 item 6): debug builds may force the UMP EEA geography via launch extras.
+        val consentDebug = consentDebugOptions(
+            debugBuild = BuildConfig.DEBUG,
+            eea = intent.getBooleanExtra(EXTRA_UMP_DEBUG_EEA, false),
+            testDeviceHashedId = intent.getStringExtra(EXTRA_UMP_TEST_DEVICE),
+        )
         setContent {
             ShortsHunterTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -52,7 +63,12 @@ class MainActivity : ComponentActivity() {
                         val settingsFlow = remember(repo) { repo.settings }
                         val settings by settingsFlow.collectAsState(initial = null)
                         // Null until DataStore's first emission: render nothing rather than flash onboarding.
-                        settings?.let { AppNav(it, resumeTick) }
+                        settings?.let {
+                            if (it.onboardingDone) {
+                                LaunchedEffect(Unit) { AdsConsent.gather(this@MainActivity, consentDebug) }
+                            }
+                            AppNav(it, resumeTick)
+                        }
                     }
                 }
             }

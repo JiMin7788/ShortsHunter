@@ -70,7 +70,8 @@
 
     <string name="settings_section_about">정보</string>
     <string name="settings_version">버전 %1$s</string>
-    <string name="settings_offline">인터넷 권한 없음 — 모든 데이터는 이 기기에만 저장돼요</string>
+    <string name="settings_privacy_note">화면 정보, 통계, 설정은 이 기기 밖으로 나가지 않아요. 광고는 Google AdMob에서 제공해요.</string>
+    <string name="settings_privacy_options">개인정보 보호 옵션</string>
     <string name="settings_rerun_onboarding">온보딩 다시 보기</string>
 
     <string name="settings_section_developer">개발자</string>

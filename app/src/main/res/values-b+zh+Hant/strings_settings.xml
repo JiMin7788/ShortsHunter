@@ -70,7 +70,8 @@
 
     <string name="settings_section_about">關於</string>
     <string name="settings_version">版本 %1$s</string>
-    <string name="settings_offline">沒有網際網路權限 — 所有資料都只保存在這部裝置上</string>
+    <string name="settings_privacy_note">螢幕資訊、統計和設定都只保留在這部裝置上。廣告由 Google AdMob 提供。</string>
+    <string name="settings_privacy_options">隱私權選項</string>
     <string name="settings_rerun_onboarding">重新執行設定精靈</string>
 
     <string name="settings_section_developer">開發人員</string>
