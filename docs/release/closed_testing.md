@@ -91,9 +91,10 @@ requirements. For a solo developer the personal account path is assumed.
   network use is the AdMob banner on the app's own screens, no ad code in the service), clear video, disclosure
   exactly matching behaviour (resubmit the declaration + video for v1, which adds TikTok, and for FIX8, which adds ads).
 - **Ads policy** — AdMob "discourages" banners placed right next to navigation buttons (accidental clicks) and
-  forbids ads overlapping app content [S13]; the banner sits at the bottom of Home / Stats / Settings
-  `<VERIFY: spacing from the app's navigation bar, FA1 layout>`. Test ads only during development (debug = Google
-  test IDs, D16); never click your own live ads.
+  forbids ads overlapping app content [S13]. The app has no bottom tab bar: the banner is the Scaffold bottom bar of
+  Home / Stats / Settings, so the only nearby navigation is the system navigation bar / gesture area
+  `<VERIFY on device: the banner sits above the navigationBars inset with clear spacing from the system buttons /
+  gesture handle>`. Test ads only during development (debug = Google test IDs, D16); never click your own live ads.
 - **Trademark/impersonation** — no YouTube/Instagram/TikTok logos in icon/screenshots; non-affiliation line.
 - **Loud siren** — listing and onboarding state it is loud; P4 ensures it stops on calls/screen-off.
 - **Tester attrition** — 12 is a minimum; recruit buffer.

@@ -114,15 +114,22 @@ location, App activity › App interactions, App info and performance › Diagno
   before any upload.
 
 ## Open questions / assumptions
-- **Banner placement vs AdMob policy (for Lead/FA1):** AdMob's "Discouraged banner implementations"
-  (https://support.google.com/admob/answer/6275345) says banners "should not be placed immediately next to …
-  Navigational buttons … or a custom app menu bar". If FA1 puts the banner directly above or below the app's bottom
-  navigation bar (Home / Stats / Settings tabs), that could be a policy finding. I noted it as a risk in
-  `closed_testing.md` §3 with `<VERIFY>`; the layout is not mine.
+- **Banner placement vs AdMob policy — closed (Lead, after review):** AdMob's "Discouraged banner implementations"
+  (https://support.google.com/admob/answer/6275345) warns against banners "immediately next to … Navigational
+  buttons … or a custom app menu bar". The app has no bottom tab bar (FA1: banner = Scaffold bottomBar of Home /
+  Stats / Settings), so the concern reduces to spacing from the system navigation bar / gesture area;
+  `closed_testing.md` §3 now says that, with an on-device `<VERIFY>`.
 - Assumed the app's own network use = zero (L-AD5). The policies attribute all traffic to Google's SDKs.
 - I did not hard-code the app-ads.txt TAG ID: Google's help page does not show it and says to copy the personalized
   snippet from AdMob, so the docs say exactly that.
 - The ko policy stays the primary text; en/ja/zh are its translations with the same structure and `<VERIFY>` tags.
+
+## Review minors (after PASS)
+- `play_listing_draft.md` §5: the "solely responsible" sentence is no longer in quotation marks (paraphrased, cited
+  [S7]); the ad-ID bullet explains that [S7]'s "optional" refers to the developer removing AD_ID from the manifest,
+  not a user choice, so "Required" stays `<VERIFY>`.
+- `closed_testing.md` §3: the ads-policy risk is reworded to spacing from the system navigation bar / gesture area
+  (no bottom tab bar).
 
 ## blocked_by
 - none

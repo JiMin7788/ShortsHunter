@@ -531,8 +531,8 @@ consent SDK (`user-messaging-platform` 4.0.0). Data processed only on the device
 the ad SDK sends to Google must be. The ad-SDK rows below copy Google's own disclosure page for the Mobile Ads SDK
 [S7] (accessed 2026-10-23, page "Last updated 2026-10-22 UTC", which "lists the end-user data collected by only the
 latest version (version 25.5.0)"; the app ships 24.9.0, pinned for Kotlin 2.1 — `<VERIFY: 24.9.0 collects nothing
-beyond this list, or re-check after the 25.x upgrade>`). Google: "Developers are solely responsible for deciding how
-to respond to Google Play's Data safety form" [S7]. Google publishes no separate data disclosure for the UMP SDK (the
+beyond this list, or re-check after the 25.x upgrade>`). Google states that the app developer alone is responsible
+for deciding how to answer Google Play's Data safety form [S7]. Google publishes no separate data disclosure for the UMP SDK (the
 UMP setup page [S10] lists none) — `<VERIFY: UMP adds no data type beyond [S7]>`.
 
 | Question | Answer | Basis |
@@ -559,7 +559,9 @@ labels; the mapping is ours — `<VERIFY each mapping in the Console>`.
   (e.g. limited ads), not whether the SDK runs once ads may be requested `<VERIFY>`.
 - [S7]: "Android ad ID collection is optional ... you can prevent the collection of ad IDs by updating the app's
   manifest file", and Limited Ads "may also disable transmission of the ad ID and other data". FIX8 keeps the AD_ID
-  permission (merged from the SDK), so the ad ID row stays.
+  permission (merged from the SDK), so the ad ID row stays. [S7]'s "optional" means the developer can remove AD_ID
+  from the manifest; it is not a choice the user makes in the app, so the row stays "Required" unless Console
+  guidance says otherwise `<VERIFY>`.
 - No optional SDK features with extra data are used (no "advance reporting", no test programmes) [S7].
 - Resulting label (expected): "Data shared" and "Data collected": Location, App activity, App info and performance,
   Device or other IDs; "Data is encrypted in transit"; no deletion request option.
