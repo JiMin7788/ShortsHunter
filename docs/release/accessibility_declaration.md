@@ -402,6 +402,8 @@ service description alone does not satisfy the disclosure requirement; the in-ap
 
 ## 5. Declaration video shot list [S1]
 
+Scene-by-scene recording script with timings and EN/KO captions: `declaration_video_script.md`.
+
 Record on a real device, ≤ ~1–2 min, app language English (add Korean captions, or record a second take in Korean).
 The recording phone needs YouTube to move Shorts into picture-in-picture automatically on Home (e.g. YouTube
 Premium) for step 7:
