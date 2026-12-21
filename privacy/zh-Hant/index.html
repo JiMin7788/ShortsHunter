@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShortsHunter 隱私權政策</title>
+<style>
+:root { --bg: #ffffff; --fg: #1b1b1f; --muted: #5d5e66; --accent: #3f51b5; --line: #e2e2ea; --code: #f3f3f8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121318; --fg: #e4e1e9; --muted: #a9a9b4; --accent: #b9c3ff; --line: #2e3038; --code: #1e1f26; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Noto Sans JP", "Noto Sans SC",
+  "Noto Sans TC", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--line); }
+nav a { color: var(--muted); text-decoration: none; } nav a[aria-current] { color: var(--accent); font-weight: 600; }
+a { color: var(--accent); overflow-wrap: anywhere; }
+h1 { font-size: 1.75rem; line-height: 1.3; margin: 24px 0 8px; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; overflow-wrap: anywhere; }
+.table { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+th { background: var(--code); }
+.note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
+ul.langs { list-style: none; padding: 0; } ul.langs li { margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../ko/">한국어</a><a href="../en/">English</a><a href="../ja/">日本語</a><a href="../zh-Hans/">简体中文</a><a href="../zh-Hant/" aria-current="page">繁體中文</a></nav>
+<h1>ShortsHunter 隱私權政策</h1>
+<p class="note">本文為譯文，以韓語版為準。 <a href="../ko/">한국어</a></p>
+<ul>
+<li>應用程式：ShortsHunter v1 — Android（套件 <code>com.shortshunter.app</code>）、iOS（Bundle ID <code>com.shortshunter.app</code>）</li>
+<li>開發人員：JiMin7788</li>
+<li>聯絡方式：<a href="mailto:pjm-7142@naver.com">pjm-7142@naver.com</a></li>
+<li>生效日期：2026-10-23</li>
+</ul>
+<h2>1. 摘要</h2>
+<ul>
+<li><strong>畫面資訊、統計和設定絕不會離開你的裝置。</strong> ShortsHunter 沒有帳戶、分析工具或自己的伺服器，應用程式本身的程式碼
+  不會進行任何網路連線。第 2 章和第 3 章所述的處理全部只在你的裝置上進行，資料不會離開裝置。</li>
+<li><strong>Android：廣告。</strong> Android 應用程式會在自己的首頁、統計和設定畫面底部顯示 1 個 Google AdMob 橫幅廣告；不會出現在
+  警告卡片或警報中，不會在設定精靈期間顯示，也不會顯示在其他應用程式之上。為了顯示和衡量這些廣告，Android 應用程式
+  內建的 Google 廣告 SDK（Google Mobile Ads SDK 和用於管理同意的 User Messaging Platform SDK）會收集部分裝置資訊並
+  傳送給 Google。具體內容、目的和你的選擇請見第 4 章。</li>
+<li><strong>iOS：沒有廣告。</strong> iOS 應用程式沒有廣告，也沒有任何連網程式碼，不會收集、傳送或分享任何資訊。</li>
+</ul>
+<h2>2. Android：在裝置上處理的資訊</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>資訊</th>
+<th>用途</th>
+<th>是否儲存</th>
+<th>是否傳送到裝置之外</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YouTube 和 Instagram 應用程式的畫面結構（無障礙服務：畫面元素的類型和 ID）</td>
+<td>判斷目前畫面是否為 Shorts 或 Reels</td>
+<td>否 — 每次檢查後立即捨棄</td>
+<td>否</td>
+</tr>
+<tr>
+<td>畫面上應用程式（前景應用程式、分割畫面和子母畫面視窗）及目前鍵盤的套件名稱</td>
+<td>TikTok 系列應用程式（TikTok、TikTok Lite、抖音等）僅憑套件名稱辨識，不讀取其畫面內容。畫面上出現其他應用程式（包括其子母畫面視窗），即表示你已「離開短影音」；縮小成子母畫面的 Shorts 在關閉前仍視為正在觀看。鍵盤和系統視窗會被忽略。</td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr>
+<td>計步事件（計步感應器、體能活動權限）</td>
+<td>計算停止警報所需的步數</td>
+<td>只把警報期間走的步數計入今天的統計（見下文）</td>
+<td>否</td>
+</tr>
+<tr>
+<td>應用程式設定（偵測的應用程式、每日自由時間、震動、等待時間、警報音量、解鎖所需步數、睡眠模式等），以及 2 個技術值：警報結束後要恢復的鬧鐘音量、上次解鎖後重新監測開始的時間（用後即刪除）</td>
+<td>依你的設定運作</td>
+<td>是，儲存在應用程式專用儲存空間中</td>
+<td>否</td>
+</tr>
+<tr>
+<td>緊急解鎖紀錄（每次使用的日期和時間）</td>
+<td>每天 3 次的上限、30 分鐘嚴格模式、設定中最近 30 天的清單</td>
+<td>是，儲存在應用程式專用儲存空間中；超過 30 天的紀錄會被刪除</td>
+<td>否</td>
+</tr>
+<tr>
+<td>每日統計：每個日期的短影音觀看次數、忍住了的次數、警報次數、已走步數、緊急解鎖次數和觀看時間；以及用於連續天數的 3 個數值（開始使用的日期、最後一次出現警報或緊急解鎖的日期、最長連續天數）</td>
+<td>統計畫面、首頁的「今天」、連續天數，以及每日自由時間（今天的觀看時間）</td>
+<td>是，儲存在應用程式專用儲存空間中；超過 90 天的日期會自動刪除</td>
+<td>否</td>
+</tr>
+<tr>
+<td>通話狀態、螢幕開關狀態</td>
+<td>通話中或螢幕關閉時立即停止警報</td>
+<td>否</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>統計中只有數字和日期，絕不包含應用程式名稱、套件名稱、影片標題或任何畫面上顯示的內容。</li>
+<li>每日自由時間不會產生新的資料：剩餘自由時間 = 每日自由時間 − 今天的觀看時間。</li>
+<li>無障礙服務只會<strong>讀取</strong>畫面，絕不會操作其他應用程式（不會輕觸、執行手勢或「返回」等全域操作）。</li>
+<li>應用程式資料已從 Android 雲端備份和裝置間轉移中排除。</li>
+<li>透過商店發布的版本沒有記錄畫面內容的功能（畫面結構轉存僅存在於開發版本中）。</li>
+<li>上表中的資訊絕不會提供給廣告 SDK 或 Google（第 4 章）。</li>
+</ul>
+<h2>3. iOS：在裝置上處理的資訊</h2>
+<p>iOS 不允許應用程式讀取其他應用程式的畫面。因此 iOS 版本透過 Apple 的螢幕使用時間 API（Family Controls、Device
+Activity、Managed Settings）以應用程式為單位運作。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>資訊</th>
+<th>用途</th>
+<th>是否儲存</th>
+<th>是否傳送到裝置之外</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>你在 Apple 選擇器中選擇的應用程式（或類別、網站）</td>
+<td>哪些對象適用每日自由時間和封鎖（警報卡片）</td>
+<td>是，以 Apple 提供的不透明權杖形式儲存在裝置上的應用程式共用容器中。本應用程式看不到它們的名稱，也看不到你在其中看了什麼、做了什麼</td>
+<td>否</td>
+</tr>
+<tr>
+<td>螢幕使用時間門檻事件（當所選應用程式的每日自由時間即將用完和已用完時，由 iOS 通知本應用程式）</td>
+<td>警告通知、封鎖、警報</td>
+<td>只儲存目前的封鎖狀態</td>
+<td>否</td>
+</tr>
+<tr>
+<td>步行畫面開啟期間的步數（動作與健身、計步器）</td>
+<td>計算解除封鎖所需的步數</td>
+<td>把已走步數計入今天的統計，並只儲存目前步行的進度</td>
+<td>否</td>
+</tr>
+<tr>
+<td>設定、緊急解鎖紀錄、每日統計（每個日期的達到上限次數、忍住了的次數、警報次數、已走步數、緊急解鎖次數；沒有觀看時間），以及用於連續天數的 3 個數值（開始使用的日期、最後一次出現警報或緊急解鎖的日期、最長連續天數）</td>
+<td>依設定運作；每天 3 次的上限和嚴格模式；統計畫面和連續天數</td>
+<td>是，儲存在裝置上；緊急解鎖紀錄 30 天，統計 90 天</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>通知（警告、警報、就寢時間）都是在裝置上排定的本機通知，沒有推播通知。</li>
+<li>應用程式使用時間由 Apple 的螢幕使用時間架構依照 Apple 自己的隱私權條款在裝置上處理，ShortsHunter 只會收到上表中的事件。</li>
+<li>與其他應用程式的資料一樣，這些資料可能包含在你自己的加密 iPhone 備份（iCloud 或電腦）中。開發人員無法存取這些資料。</li>
+</ul>
+<h2>4. Android：廣告（Google AdMob）與第三方分享</h2>
+<p>Android 應用程式會在首頁、統計和設定畫面底部顯示固定橫幅廣告。廣告由 Google 透過 Google Mobile Ads SDK 提供，同意
+管理則由 Google 的 User Messaging Platform（UMP）SDK 負責。廣告的最高內容分級限制為 Google 的「PG」。iOS 應用程式
+沒有廣告。</p>
+<p><strong>Google 廣告 SDK 收集並傳送給 Google 的資訊。</strong> 根據 Google 針對 Google Mobile Ads SDK 的資料揭露［G1］，此 SDK
+會自動收集下列資訊並與 Google 分享：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>資訊</th>
+<th>說明（依據 Google 的揭露［G1］）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IP 位址</td>
+<td>裝置的 IP 位址，可能用來估計裝置的大概位置</td>
+</tr>
+<tr>
+<td>產品互動</td>
+<td>應用程式啟動、輕觸和影片觀看等產品互動及互動資訊</td>
+</tr>
+<tr>
+<td>診斷資訊</td>
+<td>應用程式和 SDK 的效能資訊，例如應用程式啟動時間、停止回應比率、耗電量</td>
+</tr>
+<tr>
+<td>裝置和帳戶 ID</td>
+<td>Android 廣告 ID、應用程式組 ID，以及（如適用）與裝置上已登入帳戶相關的其他 ID</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>目的</strong>（依據 Google 的揭露［G1］）：廣告（顯示廣告；在你同意或法律允許時顯示個人化廣告）、分析（廣告成效評估）
+  和防範詐騙。</li>
+<li><strong>安全性：</strong> Google 表示這些資訊在傳輸過程中會經過加密（TLS）［G1］。</li>
+<li><strong>Google 如何使用：</strong> 請參閱 Google 的「Google 如何使用採用 Google 服務的網站或應用程式所提供的資訊」［G2］和
+  《Google 隱私權政策》［G3］。這些資訊由 Google 依照其自身政策處理；除了 AdMob 提供的匯總報表外，開發人員無法
+  存取這些資訊。</li>
+<li><strong>絕不會提供給廣告 SDK 或 Google 的資訊：</strong> 無障礙服務讀取的畫面資訊、畫面上應用程式的名稱、統計、設定和緊急解鎖
+  紀錄。ShortsHunter 不會在廣告請求中加入關鍵字、內容網址或自訂指定目標資訊。無障礙服務中不會執行任何廣告程式碼。</li>
+<li><strong>你的選擇：</strong></li>
+<li><strong>同意（歐洲經濟區、英國、瑞士）：</strong> 在請求任何廣告之前，Google 的同意聲明表單會詢問你的選擇。</li>
+<li><strong>有隱私法的美國各州：</strong> 你可以在 Google 的美國州級法規訊息中，拒絕將你的資訊用於個人化廣告。</li>
+<li>你可以隨時在 ShortsHunter 的<strong>設定 &gt; 隱私權選項</strong>中變更這些選擇（僅在你所在地區需要時顯示）。</li>
+<li><strong>廣告 ID：</strong> 你可以在 Android 設定中重設或刪除廣告 ID（例如「設定 &gt; 隱私權 &gt; 廣告」或「設定 &gt; Google &gt; 廣告」，
+    路徑因裝置而異）。</li>
+<li>除本章所述 Google 廣告 SDK 傳送給 Google 的資訊外，我們不會向任何人提供或出售任何資訊。美國部分州的法律可能將為
+  個人化廣告而傳送資訊給 Google 視為「出售」或「分享」，你可以透過上述選擇拒絕。</li>
+</ul>
+<h2>5. 保留與刪除</h2>
+<ul>
+<li>每日統計保留 90 天後自動刪除，緊急解鎖紀錄保留 30 天。設定和用於連續天數的 3 個數值會一直保留，直到你刪除應用程式資料。</li>
+<li>解除安裝應用程式（在 Android 上也可以透過「設定 &gt; 應用程式 &gt; ShortsHunter &gt; 儲存空間 &gt; 清除資料」）會立即刪除所有資料。</li>
+<li>裝置上的這些資料在其他任何地方都沒有副本，開發人員也無法存取，因此不需要提出刪除要求。</li>
+<li>Android 廣告：Google 廣告 SDK 收集的資訊（第 4 章）由 Google 依照其隱私權政策［G3］保留和刪除，開發人員無法
+  查看或刪除。你可以隨時在 Android 設定中重設或刪除廣告 ID。</li>
+</ul>
+<h2>6. 權限</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>權限</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android</td>
+<td>無障礙服務</td>
+<td>偵測 Shorts/Reels 畫面和畫面上有哪些應用程式，顯示警告浮層</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>體能活動（<code>ACTIVITY_RECOGNITION</code>）</td>
+<td>透過走路停止警報</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>震動（<code>VIBRATE</code>）</td>
+<td>警告震動</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>網際網路、網路狀態（<code>INTERNET</code>、<code>ACCESS_NETWORK_STATE</code>）— 由 Google Mobile Ads SDK 新增</td>
+<td>載入橫幅廣告和同意聲明表單（第 4 章）；ShortsHunter 本身的程式碼不使用</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>廣告 ID（<code>com.google.android.gms.permission.AD_ID</code>、<code>ACCESS_ADSERVICES_AD_ID</code>、<code>ACCESS_ADSERVICES_ATTRIBUTION</code>、<code>ACCESS_ADSERVICES_TOPICS</code>）— 由 Google Mobile Ads SDK 新增</td>
+<td>廣告 ID 和 Android 注重隱私的廣告 API，僅用於廣告（第 4 章）</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>喚醒鎖定、前景服務（<code>WAKE_LOCK</code>、<code>FOREGROUND_SERVICE</code>）— 由廣告 SDK 使用的程式庫（WorkManager、Google Play 服務評估 API）新增</td>
+<td>這些程式庫的背景工作；不含 ShortsHunter 本身的使用者資訊</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>螢幕使用時間（Family Controls，用於你自己的 iPhone）</td>
+<td>對所選應用程式套用每日自由時間和封鎖</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>動作與健身</td>
+<td>透過走路解除封鎖</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>通知</td>
+<td>警告、警報和就寢時間通知</td>
+</tr>
+</tbody>
+</table></div>
+<p>網際網路權限只由 Google 廣告 SDK 使用（第 4 章）。iOS 應用程式不要求網路存取權。你可以隨時在系統設定中撤銷執行
+階段權限（無障礙服務、體能活動權限、動作與健身、螢幕使用時間、通知），撤銷後只有相關功能會停止運作。</p>
+<h2>7. 兒童</h2>
+<p>本應用程式並非以兒童為對象（Google Play 目標對象：13 歲以上），不會在知情的情況下收集兒童的
+資料。應用程式本身的功能不會收集任何人的資料；在 Android 上，Google 廣告 SDK 會收集第 4 章所述的資訊，廣告限制為
+「PG」內容分級。</p>
+<h2>8. 變更</h2>
+<p>如本政策有變更，我們會在此頁面公告，並註明新的生效日期。</p>
+<h2>9. 聯絡方式</h2>
+<p><a href="mailto:pjm-7142@naver.com">pjm-7142@naver.com</a></p>
+<h2>資料來源（2026-10-23 存取）</h2>
+<ul>
+<li>［G1］Google Mobile Ads SDK — Google Play 資料揭露：
+  <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure">https://developers.google.com/admob/android/privacy/play-data-disclosure</a>（頁面顯示「上次更新：2026-10-22」，適用 SDK 25.5.0；本應用程式使用 24.9.0）</li>
+<li>［G2］Google 如何使用採用 Google 服務的網站或應用程式所提供的資訊：<a href="https://policies.google.com/technologies/partner-sites">https://policies.google.com/technologies/partner-sites</a></li>
+<li>［G3］Google 隱私權政策：<a href="https://policies.google.com/privacy">https://policies.google.com/privacy</a></li>
+</ul>
+</main>
+</body>
+</html>

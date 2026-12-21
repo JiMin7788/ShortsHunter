@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShortsHunter プライバシーポリシー</title>
+<style>
+:root { --bg: #ffffff; --fg: #1b1b1f; --muted: #5d5e66; --accent: #3f51b5; --line: #e2e2ea; --code: #f3f3f8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121318; --fg: #e4e1e9; --muted: #a9a9b4; --accent: #b9c3ff; --line: #2e3038; --code: #1e1f26; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Noto Sans JP", "Noto Sans SC",
+  "Noto Sans TC", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--line); }
+nav a { color: var(--muted); text-decoration: none; } nav a[aria-current] { color: var(--accent); font-weight: 600; }
+a { color: var(--accent); overflow-wrap: anywhere; }
+h1 { font-size: 1.75rem; line-height: 1.3; margin: 24px 0 8px; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; overflow-wrap: anywhere; }
+.table { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+th { background: var(--code); }
+.note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
+ul.langs { list-style: none; padding: 0; } ul.langs li { margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../ko/">한국어</a><a href="../en/">English</a><a href="../ja/" aria-current="page">日本語</a><a href="../zh-Hans/">简体中文</a><a href="../zh-Hant/">繁體中文</a></nav>
+<h1>ShortsHunter プライバシーポリシー</h1>
+<p class="note">これは翻訳です。韓国語版が正式な文書です。 <a href="../ko/">한국어</a></p>
+<ul>
+<li>アプリ：ShortsHunter v1 — Android（パッケージ <code>com.shortshunter.app</code>）、iOS（バンドル ID <code>com.shortshunter.app</code>）</li>
+<li>開発者：JiMin7788</li>
+<li>お問い合わせ：<a href="mailto:pjm-7142@naver.com">pjm-7142@naver.com</a></li>
+<li>施行日：2026-10-23</li>
+</ul>
+<h2>1. 概要</h2>
+<ul>
+<li><strong>画面の情報、統計、設定は端末の外に出ません。</strong> ShortsHunter にはアカウント、分析ツール、独自のサーバーはなく、
+  アプリ自身のコードはネットワークに接続しません。2章と3章の処理はすべてお使いの端末の中だけで行われ、端末の外に
+  出ることはありません。</li>
+<li><strong>Android：広告。</strong> Android アプリは、アプリ自身のホーム・統計・設定の画面の下部に Google AdMob のバナー広告を
+  1つ表示します。警告カードやサイレン、セットアップ中には表示せず、他のアプリの上にも表示しません。この広告を表示・
+  測定するために、Android アプリに含まれる Google の広告 SDK（Google Mobile Ads SDK と、同意管理用の User Messaging
+  Platform SDK）が端末の一部の情報を収集し、Google に送信します。内容・目的・選択肢は4章をご覧ください。</li>
+<li><strong>iOS：広告なし。</strong> iOS アプリには広告も通信を行うコードもなく、どのような情報も収集・送信・共有しません。</li>
+</ul>
+<h2>2. Android：端末内で処理する情報</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>情報</th>
+<th>目的</th>
+<th>保存</th>
+<th>端末外への送信</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YouTube アプリと Instagram アプリの画面構造（ユーザー補助サービス：画面上の要素の種類と ID）</td>
+<td>今見ている画面がショートやリールかどうかを判定する</td>
+<td>しない（判定のたびにすぐ破棄）</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>画面に表示されているアプリ（前面のアプリ、分割画面とピクチャー イン ピクチャーのウィンドウ）と現在のキーボードのパッケージ名</td>
+<td>TikTok 系のアプリ（TikTok、TikTok Lite、Douyin など）はパッケージ名だけで判別し、画面の内容は読み取りません。画面に別のアプリ（そのアプリのピクチャー イン ピクチャーのウィンドウを含む）が表示されると「ショート動画から離れた」と判断します。ピクチャー イン ピクチャーで小さくなったショートは、閉じるまで視聴中とみなします。キーボードとシステムの画面は無視します。</td>
+<td>しない</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>歩行検出イベント（歩数センサー、身体活動の権限）</td>
+<td>サイレンを止めるための歩数を数える</td>
+<td>サイレン中に歩いた歩数だけを、今日の統計（下記）に加算</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>アプリの設定（検出するアプリ、1日のフリータイム、バイブレーション、待ち時間、サイレンの音量、解除に必要な歩数、おやすみモードなど）と、2つの技術的な値：サイレン後に戻すアラーム音量、最後の解除後に再監視を始めた時刻（いずれも使用後に削除）</td>
+<td>設定どおりに動作する</td>
+<td>アプリ専用の内部ストレージに保存</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>緊急解除の記録（使用した日時）</td>
+<td>1日3回の上限、30分間の厳格モード、設定に表示する過去30日間の一覧</td>
+<td>アプリ専用の内部ストレージに保存。30日を過ぎた記録は削除</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>1日ごとの統計：日付ごとのショート動画の視聴回数、我慢できた回数、サイレン回数、歩いた歩数、緊急解除回数、視聴時間と、連続記録用の3つの数値（使い始めた日、最後にサイレンか緊急解除があった日、最高の連続記録）</td>
+<td>統計画面、ホームの「今日」、連続記録、1日のフリータイム（今日の視聴時間）</td>
+<td>アプリ専用の内部ストレージに保存。90日を過ぎた日は自動的に削除</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>通話の状態、画面のオン・オフ</td>
+<td>通話中や画面が消えたときに、警告をすぐに止める</td>
+<td>しない</td>
+<td>なし</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>統計に含まれるのは数値と日付だけです。アプリ名、パッケージ名、動画のタイトルなど、画面に表示された内容が含まれる
+  ことはありません。</li>
+<li>1日のフリータイムで新しい情報が増えることはありません。残りのフリータイム = 1日のフリータイム − 今日の視聴時間です。</li>
+<li>ユーザー補助サービスは画面を<strong>読み取るだけ</strong>で、他のアプリを操作すること（タップ、ジェスチャー、「戻る」などの
+  操作）はありません。</li>
+<li>アプリのデータは、Android のクラウドバックアップと端末間の移行の対象から除外されています。</li>
+<li>ストアで配布するアプリには、画面の内容を記録する機能はありません（画面構造のダンプは開発用ビルドにのみあります）。</li>
+<li>この表の情報が広告 SDK や Google に渡されることは一切ありません（4章）。</li>
+</ul>
+<h2>3. iOS：端末内で処理する情報</h2>
+<p>iOS では、アプリが他のアプリの画面を読み取ることはできません。そのため iOS 版は、Apple のスクリーンタイム API
+（Family Controls、Device Activity、Managed Settings）を使ってアプリ単位で動作します。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>情報</th>
+<th>目的</th>
+<th>保存</th>
+<th>端末外への送信</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apple の選択画面で選んだアプリ（またはカテゴリ・Web サイト）</td>
+<td>1日のフリータイムとブロック（サイレンカード）の対象</td>
+<td>Apple から渡される不透明なトークンとして、端末内のアプリ共有領域に保存。その名前も、その中で何を見たり操作したりしているかも、このアプリにはわかりません</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>スクリーンタイムのしきい値イベント（選んだアプリの1日のフリータイムが残りわずかになったとき・使い切ったときに iOS がアプリに通知）</td>
+<td>警告の通知、ブロック、サイレン</td>
+<td>現在のブロック状態のみ保存</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>歩行画面を開いている間の歩数（モーションとフィットネス、歩数計）</td>
+<td>ブロックを解除するための歩数を数える</td>
+<td>歩いた歩数を今日の統計に加算し、進行中の歩行の進み具合のみ保存</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>設定、緊急解除の記録、1日ごとの統計（日付ごとの上限到達回数、我慢できた回数、サイレン回数、歩いた歩数、緊急解除回数。視聴時間はなし）と、連続記録用の3つの数値（使い始めた日、最後にサイレンか緊急解除があった日、最高の連続記録）</td>
+<td>設定どおりの動作、1日3回の上限と厳格モード、統計画面と連続記録</td>
+<td>端末内に保存。緊急解除の記録は30日間、統計は90日間</td>
+<td>なし</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>通知（警告、サイレン、就寝時間）は、端末内で予約されるローカル通知です。プッシュ通知はありません。</li>
+<li>アプリの使用時間は、Apple のスクリーンタイムの仕組みが Apple のプライバシーポリシーに基づいて端末内で処理します。
+  ShortsHunter が受け取るのは上の表のイベントだけです。</li>
+<li>他のアプリのデータと同じく、このデータはご自身の暗号化された iPhone のバックアップ（iCloud またはコンピュータ）に
+  含まれる場合があります。開発者がこれにアクセスすることはできません。</li>
+</ul>
+<h2>4. Android：広告（Google AdMob）と第三者への提供・共有</h2>
+<p>Android アプリは、ホーム・統計・設定の画面の下部に固定バナー広告を表示します。広告は Google が Google Mobile Ads
+SDK を通じて配信し、同意の管理は Google の User Messaging Platform（UMP）SDK が行います。広告は Google の最大広告
+コンテンツレーティング「PG」に制限されています。iOS アプリには広告はありません。</p>
+<p><strong>Google の広告 SDK が収集し Google に送信する情報。</strong> Google Mobile Ads SDK に関する Google の開示情報［G1］によると、
+この SDK は次の情報を自動的に収集し、Google と共有します。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>情報</th>
+<th>内容（Google の開示情報［G1］による）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IP アドレス</td>
+<td>端末の IP アドレス。端末のおおよその位置を推定するために使われることがあります</td>
+</tr>
+<tr>
+<td>製品の操作</td>
+<td>アプリの起動、タップ、動画の視聴など、製品の操作と操作に関する情報</td>
+</tr>
+<tr>
+<td>診断情報</td>
+<td>アプリと SDK のパフォーマンスに関する情報（アプリの起動時間、フリーズの発生率、電力使用量など）</td>
+</tr>
+<tr>
+<td>端末とアカウントの ID</td>
+<td>Android の広告 ID、アプリセット ID、および該当する場合は端末にログインしているアカウントに関連するその他の ID</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>目的</strong>（Google の開示情報［G1］による）：広告（広告の表示、および同意した場合や法律で認められる場合はパーソナライズド
+  広告）、分析（広告の測定）、不正行為の防止。</li>
+<li><strong>セキュリティ：</strong> Google は、この情報が送信中に暗号化（TLS）されると説明しています［G1］。</li>
+<li><strong>Google による利用：</strong> Google の「Google のサービスを使用するサイトやアプリから収集した情報の Google による使用」
+  ［G2］と Google プライバシー ポリシー［G3］をご覧ください。この情報は Google が自社のポリシーに基づいて処理し、
+  開発者は AdMob が提供する集計レポート以外にはアクセスできません。</li>
+<li><strong>広告 SDK や Google に渡さない情報：</strong> ユーザー補助サービスが読み取った画面の情報、画面に表示されているアプリの名前、
+  統計、設定、緊急解除の記録。ShortsHunter は広告リクエストにキーワード、コンテンツ URL、カスタム ターゲティングを
+  含めません。ユーザー補助サービスの中で広告のコードが動くことはありません。</li>
+<li><strong>選択肢：</strong></li>
+<li><strong>同意（EEA、英国、スイス）：</strong> 広告をリクエストする前に、Google の同意フォームで選択をお尋ねします。</li>
+<li><strong>プライバシー法のある米国の州：</strong> Google の米国州規制メッセージで、パーソナライズド広告への情報の利用を拒否できます。</li>
+<li>これらの選択は、ShortsHunter の <strong>設定 &gt; プライバシー オプション</strong>（お住まいの地域で必要な場合に表示）でいつでも
+    変更できます。</li>
+<li><strong>広告 ID：</strong> Android の設定でリセットまたは削除できます（例：設定 &gt; プライバシー &gt; 広告、または設定 &gt; Google &gt;
+    広告。経路は端末によって異なります）。</li>
+<li>ここで説明した Google の広告 SDK から Google への送信を除き、どのような情報も第三者に提供したり販売したりすることは
+  ありません。米国の一部の州の法律では、パーソナライズド広告のために Google に情報を送ることが「販売」または「共有」と
+  みなされる場合があり、上の選択肢で拒否できます。</li>
+</ul>
+<h2>5. 保存期間と削除</h2>
+<ul>
+<li>1日ごとの統計は90日間保存したあと自動的に削除され、緊急解除の記録は30日間保存されます。設定と連続記録用の
+  3つの数値は、アプリのデータを削除するまで保存されます。</li>
+<li>アプリを削除すると（Android では「設定 &gt; アプリ &gt; ShortsHunter &gt; ストレージ &gt; データを削除」でも可）、すべての
+  データがすぐに削除されます。</li>
+<li>端末内のこのデータは、ほかの場所にコピーはなく、開発者がアクセスすることもできないため、削除の申請手続きは必要
+  ありません。</li>
+<li>Android の広告：Google の広告 SDK が収集した情報（4章）は、Google が自社のプライバシー ポリシー［G3］に基づいて
+  保存・削除します。開発者がこれを閲覧したり削除したりすることはできません。広告 ID は Android の設定でいつでも
+  リセットまたは削除できます。</li>
+</ul>
+<h2>6. 権限</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>プラットフォーム</th>
+<th>権限</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android</td>
+<td>ユーザー補助サービス</td>
+<td>ショート・リールの画面と画面に表示されているアプリの検出、警告オーバーレイの表示</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>身体活動（<code>ACTIVITY_RECOGNITION</code>）</td>
+<td>歩いてサイレンを止める</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>バイブレーション（<code>VIBRATE</code>）</td>
+<td>警告のバイブレーション</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>インターネット、ネットワーク状態（<code>INTERNET</code>、<code>ACCESS_NETWORK_STATE</code>）— Google Mobile Ads SDK が追加</td>
+<td>バナー広告と同意フォームの読み込み（4章）。ShortsHunter 自身のコードは使用しません</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>広告 ID（<code>com.google.android.gms.permission.AD_ID</code>、<code>ACCESS_ADSERVICES_AD_ID</code>、<code>ACCESS_ADSERVICES_ATTRIBUTION</code>、<code>ACCESS_ADSERVICES_TOPICS</code>）— Google Mobile Ads SDK が追加</td>
+<td>広告 ID と、Android のプライバシーに配慮した広告 API。広告にのみ使用（4章）</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>スリープの防止、フォアグラウンド サービス（<code>WAKE_LOCK</code>、<code>FOREGROUND_SERVICE</code>）— 広告 SDK が使うライブラリ（WorkManager、Google Play 開発者サービスの測定 API）が追加</td>
+<td>それらのライブラリのバックグラウンド処理。ShortsHunter 自身のユーザー情報は含みません</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>スクリーンタイム（Family Controls、ご自身の iPhone 用）</td>
+<td>選んだアプリに1日のフリータイムとブロックを適用する</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>モーションとフィットネス</td>
+<td>歩いてブロックを解除する</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>通知</td>
+<td>警告・サイレン・就寝時間の通知</td>
+</tr>
+</tbody>
+</table></div>
+<p>インターネットの権限を使うのは Google の広告 SDK だけです（4章）。iOS アプリはネットワークへのアクセスを要求しません。
+実行時の権限（ユーザー補助サービス、身体活動、モーションとフィットネス、スクリーンタイム、通知）はいつでもシステムの
+設定で取り消せます。取り消した場合は、その権限に関係する機能だけが動作しなくなります。</p>
+<h2>7. お子様について</h2>
+<p>このアプリは子ども向けではありません（Google Play のターゲット ユーザー：13歳以上）。
+子どもの情報を意図的に収集することはありません。アプリ自身の機能はどなたの情報も収集しません。Android では Google の
+広告 SDK が4章の情報を収集し、広告は「PG」のコンテンツ レーティングに制限されます。</p>
+<h2>8. 変更</h2>
+<p>このポリシーを変更する場合は、新しい施行日とともにこのページに掲載します。</p>
+<h2>9. お問い合わせ</h2>
+<p><a href="mailto:pjm-7142@naver.com">pjm-7142@naver.com</a></p>
+<h2>出典（2026-10-23 確認）</h2>
+<ul>
+<li>［G1］Google Mobile Ads SDK — Google Play のデータ開示:
+  <a href="https://developers.google.com/admob/android/privacy/play-data-disclosure">https://developers.google.com/admob/android/privacy/play-data-disclosure</a>（ページの「最終更新日 2026-10-22」、
+  SDK 25.5.0 が対象。アプリは 24.9.0 を使用）</li>
+<li>［G2］Google のサービスを使用するサイトやアプリから収集した情報の Google による使用:
+  <a href="https://policies.google.com/technologies/partner-sites">https://policies.google.com/technologies/partner-sites</a></li>
+<li>［G3］Google プライバシー ポリシー: <a href="https://policies.google.com/privacy">https://policies.google.com/privacy</a></li>
+</ul>
+</main>
+</body>
+</html>
