@@ -1,0 +1,100 @@
+package com.shortshunter.app.assistant
+
+/** Where a captured notification came from. */
+enum class Source { SMS, KAKAO }
+
+/**
+ * One captured notification reduced to what the forwarder needs. [title] is the notification title (SMS sender /
+ * KakaoTalk sender); [room] is the KakaoTalk group room name, null for a 1:1 chat and for SMS.
+ */
+data class IncomingNote(val source: Source, val title: String, val room: String?, val text: String)
+
+/** The mail to send: [subject] and plain-text [body]. */
+data class Mail(val subject: String, val body: String)
+
+/** Assistant settings (personal build). [allowedRooms] holds exact KakaoTalk room names; empty = forward none. */
+data class AssistantConfig(
+    val enabled: Boolean = false,
+    val webhookUrl: String = "",
+    val token: String = "",
+    val smsEnabled: Boolean = true,
+    val kakaoEnabled: Boolean = true,
+    val allowedRooms: Set<String> = emptySet(),
+) {
+    /** True when the webhook URL and token are usable. */
+    val canSend: Boolean get() = isValidWebhookUrl(webhookUrl) && token.isNotBlank()
+}
+
+/** Only Google Apps Script web apps are accepted, so a typo can never send messages to another host. */
+const val WEBHOOK_PREFIX = "https://script.google.com/macros/s/"
+
+fun isValidWebhookUrl(url: String): Boolean = url.startsWith(WEBHOOK_PREFIX) && url.length > WEBHOOK_PREFIX.length
+
+const val SUBJECT_SMS = "[문자] "
+const val SUBJECT_KAKAO = "[카톡] "
+
+/** Mail bodies are cut to this many characters. */
+const val MAX_BODY_CHARS = 5000
+
+// Matched after removing all whitespace, so "인증 번호" and "인증번호" are the same.
+private val SECRET_KEYWORDS = listOf("인증번호", "인증코드", "보안코드", "재설정코드", "일회용코드", "승인번호")
+private val WHITESPACE = Regex("\\s+")
+// "OTP" as a word of its own in any letter case (not inside another Latin word).
+private val OTP = Regex("(?<![A-Za-z])OTP(?![A-Za-z])", RegexOption.IGNORE_CASE)
+
+/** True when [text] mentions a one-time / verification code; such notifications never leave the phone. */
+fun containsSecretCode(text: String): Boolean {
+    val compact = text.replace(WHITESPACE, "")
+    return SECRET_KEYWORDS.any { compact.contains(it) } || OTP.containsMatchIn(text)
+}
+
+/** Splits the "one room name per line" settings text into the allowed-room set (trimmed, blanks dropped). */
+fun parseRooms(text: String): Set<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+/** The KakaoTalk room a note belongs to: the group room name, or the sender's name for a 1:1 chat. */
+fun roomOf(note: IncomingNote): String = (note.room?.takeIf { it.isNotBlank() } ?: note.title).trim()
+
+/**
+ * Decides whether [note] is forwarded and builds its mail; null = dropped on the phone. Dropped: assistant off,
+ * source switched off, empty text, a secret code in title or text, a KakaoTalk room not in the allowed list.
+ */
+fun mailFor(config: AssistantConfig, note: IncomingNote): Mail? {
+    if (!config.enabled || note.text.isBlank()) return null
+    if (containsSecretCode(note.title) || containsSecretCode(note.text)) return null
+    val text = note.text.take(MAX_BODY_CHARS)
+    return when (note.source) {
+        Source.SMS -> if (config.smsEnabled) Mail(SUBJECT_SMS + note.title.trim(), text) else null
+        Source.KAKAO -> {
+            val room = roomOf(note)
+            if (!config.kakaoEnabled || room !in config.allowedRooms) return null
+            // In a group room the title is the sender, so keep it in the body.
+            val sender = note.title.trim()
+            Mail(SUBJECT_KAKAO + room, if (sender != room && sender.isNotEmpty()) "$sender: $text" else text)
+        }
+    }
+}
+
+/** JSON string literal for [s] (quotes included). */
+internal fun jsonString(s: String): String = buildString(s.length + 2) {
+    append('"')
+    for (c in s) {
+        when {
+            c == '"' -> append("\\\"")
+            c == '\\' -> append("\\\\")
+            c == '\n' -> append("\\n")
+            c == '\r' -> append("\\r")
+            c == '\t' -> append("\\t")
+            c < ' ' -> append("\\u").append(c.code.toString(16).padStart(4, '0'))
+            else -> append(c)
+        }
+    }
+    append('"')
+}
+
+/** Request body for the Apps Script web app (`tools/assistant/apps_script/Code.gs`). */
+internal fun payload(token: String, mail: Mail): String =
+    "{\"token\":${jsonString(token)},\"subject\":${jsonString(mail.subject)},\"body\":${jsonString(mail.body)}}"
+
+/** The web app answers `{"ok":true}` on success; script errors come back as HTTP 200 HTML, so the body is checked. */
+internal fun isOkResponse(code: Int, body: String): Boolean =
+    code in 200..299 && body.replace(WHITESPACE, "").contains("\"ok\":true")

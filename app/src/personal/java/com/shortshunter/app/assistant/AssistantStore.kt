@@ -1,0 +1,61 @@
+package com.shortshunter.app.assistant
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+
+/**
+ * Assistant settings in app-private SharedPreferences (file `assistant`; the app has backup disabled). Also keeps
+ * the outcome of the last send (time + result code only, never message content).
+ */
+class AssistantStore(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences("assistant", Context.MODE_PRIVATE)
+
+    fun load(): AssistantConfig {
+        val d = AssistantConfig()
+        return AssistantConfig(
+            enabled = prefs.getBoolean(ENABLED, d.enabled),
+            webhookUrl = prefs.getString(URL, d.webhookUrl).orEmpty(),
+            token = prefs.getString(TOKEN, d.token).orEmpty(),
+            smsEnabled = prefs.getBoolean(SMS, d.smsEnabled),
+            kakaoEnabled = prefs.getBoolean(KAKAO, d.kakaoEnabled),
+            allowedRooms = prefs.getStringSet(ROOMS, null)?.toSet() ?: d.allowedRooms,
+        )
+    }
+
+    fun save(c: AssistantConfig) {
+        prefs.edit {
+            putBoolean(ENABLED, c.enabled)
+            putString(URL, c.webhookUrl)
+            putString(TOKEN, c.token)
+            putBoolean(SMS, c.smsEnabled)
+            putBoolean(KAKAO, c.kakaoEnabled)
+            putStringSet(ROOMS, c.allowedRooms)
+        }
+    }
+
+    /** Last send outcome, or null when nothing was sent yet. */
+    fun lastResult(): Pair<Long, SendResult>? {
+        val at = prefs.getLong(LAST_AT, 0L)
+        val name = prefs.getString(LAST_RESULT, null) ?: return null
+        val result = SendResult.entries.firstOrNull { it.name == name } ?: return null
+        return at to result
+    }
+
+    fun saveLastResult(atMillis: Long, result: SendResult) {
+        prefs.edit { putLong(LAST_AT, atMillis).putString(LAST_RESULT, result.name) }
+    }
+
+    private companion object {
+        const val ENABLED = "enabled"
+        const val URL = "webhook_url"
+        const val TOKEN = "token"
+        const val SMS = "sms_enabled"
+        const val KAKAO = "kakao_enabled"
+        const val ROOMS = "allowed_rooms"
+        const val LAST_AT = "last_at"
+        const val LAST_RESULT = "last_result"
+    }
+}

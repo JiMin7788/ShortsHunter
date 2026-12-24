@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_launcher_label">SH アシスタント</string>
+    <string name="assistant_listener_label">ShortsHunter アシスタント</string>
+    <string name="assistant_title">アシスタント</string>
+    <string name="assistant_section_forward">Gmail に転送</string>
+    <string name="assistant_enabled">通知を転送</string>
+    <string name="assistant_enabled_caption">SMS と許可したカカオトークのルームの通知を自分の Gmail に送ります。</string>
+    <string name="assistant_listener_access">通知へのアクセス</string>
+    <string name="assistant_access_on">オン</string>
+    <string name="assistant_access_off">オフ</string>
+    <string name="assistant_section_webhook">Apps Script ウェブアプリ</string>
+    <string name="assistant_url">ウェブアプリの URL</string>
+    <string name="assistant_url_hint">https://script.google.com/macros/s/ で始まります</string>
+    <string name="assistant_token">シークレットトークン</string>
+    <string name="assistant_test">テストメールを送信</string>
+    <string name="assistant_test_body">ShortsHunter アシスタントからのテストメールです。</string>
+    <string name="assistant_last_result">前回の送信（%1$s）：%2$s</string>
+    <string name="assistant_result_ok">送信しました</string>
+    <string name="assistant_result_not_configured">URL またはトークンがありません</string>
+    <string name="assistant_result_network">接続できません</string>
+    <string name="assistant_result_rejected">ウェブアプリに拒否されました（トークンとデプロイ設定を確認してください）</string>
+    <string name="assistant_section_sources">転送する通知</string>
+    <string name="assistant_sms">SMS</string>
+    <string name="assistant_kakao">カカオトーク</string>
+    <string name="assistant_kakao_caption">下に書いたルームだけ送ります。</string>
+    <string name="assistant_rooms">許可するカカオトークのルーム</string>
+    <string name="assistant_rooms_hint">1 行にルーム名を 1 つ、カカオトークの表示どおりに書きます。1 対 1 のチャットは相手の名前です。</string>
+    <string name="assistant_recent_rooms">最近通知があったルーム</string>
+    <string name="assistant_room_add">許可</string>
+    <string name="assistant_secret_note">認証番号・認証コード・セキュリティコード・再設定コード・ワンタイムコード・承認番号・OTP を含む通知は送信しません。</string>
+</resources>

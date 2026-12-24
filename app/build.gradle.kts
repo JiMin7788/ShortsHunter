@@ -57,6 +57,13 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Personal build (sideloaded on the owner's phone, never published): adds src/personal, the assistant that
+        // forwards SMS / KakaoTalk notifications to the owner's Gmail. Debug-signed, not debuggable. The store
+        // builds (debug, release) do not include that source set, so P1 is unchanged for them.
+        create("personal") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+        }
     }
 
     compileOptions {

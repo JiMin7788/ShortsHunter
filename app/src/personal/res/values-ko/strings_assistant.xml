@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_launcher_label">SH 비서</string>
+    <string name="assistant_listener_label">ShortsHunter 비서</string>
+    <string name="assistant_title">비서</string>
+    <string name="assistant_section_forward">Gmail로 보내기</string>
+    <string name="assistant_enabled">알림 보내기</string>
+    <string name="assistant_enabled_caption">문자와 허용한 카카오톡 방의 알림을 내 Gmail로 보내요.</string>
+    <string name="assistant_listener_access">알림 접근 권한</string>
+    <string name="assistant_access_on">켜짐</string>
+    <string name="assistant_access_off">꺼짐</string>
+    <string name="assistant_section_webhook">Apps Script 웹 앱</string>
+    <string name="assistant_url">웹 앱 URL</string>
+    <string name="assistant_url_hint">https://script.google.com/macros/s/ 로 시작해요</string>
+    <string name="assistant_token">비밀 토큰</string>
+    <string name="assistant_test">테스트 메일 보내기</string>
+    <string name="assistant_test_body">ShortsHunter 비서에서 보낸 테스트 메일이에요.</string>
+    <string name="assistant_last_result">마지막 전송 (%1$s): %2$s</string>
+    <string name="assistant_result_ok">보냈어요</string>
+    <string name="assistant_result_not_configured">URL 또는 토큰이 없어요</string>
+    <string name="assistant_result_network">연결할 수 없어요</string>
+    <string name="assistant_result_rejected">웹 앱이 거부했어요 (토큰과 배포 설정을 확인하세요)</string>
+    <string name="assistant_section_sources">보낼 알림</string>
+    <string name="assistant_sms">문자</string>
+    <string name="assistant_kakao">카카오톡</string>
+    <string name="assistant_kakao_caption">아래에 적은 방만 보내요.</string>
+    <string name="assistant_rooms">허용할 카카오톡 방</string>
+    <string name="assistant_rooms_hint">한 줄에 방 이름 하나, 카카오톡에 보이는 그대로 적어요. 1:1 채팅은 상대 이름이에요.</string>
+    <string name="assistant_recent_rooms">최근에 알림이 온 방</string>
+    <string name="assistant_room_add">허용</string>
+    <string name="assistant_secret_note">인증번호·인증코드·보안코드·재설정코드·일회용코드·승인번호·OTP가 들어간 알림은 보내지 않아요.</string>
+</resources>

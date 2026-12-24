@@ -1,0 +1,214 @@
+package com.shortshunter.app.assistant
+
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import com.shortshunter.app.R
+import com.shortshunter.app.ui.Permissions
+import com.shortshunter.app.ui.components.AppTopBar
+import com.shortshunter.app.ui.components.NavRow
+import com.shortshunter.app.ui.components.SectionHeader
+import com.shortshunter.app.ui.components.SwitchRow
+import com.shortshunter.app.ui.theme.ShortsHunterTheme
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Personal build: assistant settings (notification → own Gmail). Its own launcher entry; edits save at once. */
+class AssistantActivity : ComponentActivity() {
+
+    private var resumeTick by mutableIntStateOf(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            ShortsHunterTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        AssistantScreen(resumeTick = resumeTick, onBack = { finish() })
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumeTick++
+    }
+}
+
+@Composable
+private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember(context) { AssistantStore(context) }
+    var config by remember { mutableStateOf(store.load()) }
+    // The rooms field keeps the raw text (blank lines while typing); the stored set is parsed from it.
+    var roomsText by remember { mutableStateOf(config.allowedRooms.sorted().joinToString("\n")) }
+    var lastResult by remember(resumeTick) { mutableStateOf(store.lastResult()) }
+    var testing by remember { mutableStateOf(false) }
+    val edit: (AssistantConfig) -> Unit = { config = it; store.save(it) }
+    val listenerOn = remember(resumeTick) {
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+    }
+
+    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.assistant_title), onBack = onBack) }) { inner ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SectionHeader(stringResource(R.string.assistant_section_forward))
+            SwitchRow(
+                label = stringResource(R.string.assistant_enabled),
+                caption = stringResource(R.string.assistant_enabled_caption),
+                checked = config.enabled,
+                onCheckedChange = { edit(config.copy(enabled = it)) },
+            )
+            NavRow(
+                label = stringResource(R.string.assistant_listener_access),
+                value = stringResource(if (listenerOn) R.string.assistant_access_on else R.string.assistant_access_off),
+                onClick = { Permissions.open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+            )
+
+            SectionHeader(stringResource(R.string.assistant_section_webhook))
+            OutlinedTextField(
+                value = config.webhookUrl,
+                onValueChange = { edit(config.copy(webhookUrl = it.trim())) },
+                label = { Text(stringResource(R.string.assistant_url)) },
+                isError = config.webhookUrl.isNotEmpty() && !isValidWebhookUrl(config.webhookUrl),
+                supportingText = { Text(stringResource(R.string.assistant_url_hint)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = config.token,
+                onValueChange = { edit(config.copy(token = it.trim())) },
+                label = { Text(stringResource(R.string.assistant_token)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                enabled = config.canSend && !testing,
+                onClick = {
+                    testing = true
+                    val mail = Mail(
+                        context.getString(R.string.assistant_test_subject),
+                        context.getString(R.string.assistant_test_body),
+                    )
+                    WebhookSender.send(context, config, mail, retry = false) {
+                        testing = false
+                        lastResult = store.lastResult()
+                    }
+                },
+            ) { Text(stringResource(R.string.assistant_test)) }
+            lastResult?.let { (at, result) ->
+                val time = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+                    .format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
+                Text(
+                    text = stringResource(R.string.assistant_last_result, time, stringResource(result.label())),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (result == SendResult.OK) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                )
+            }
+
+            SectionHeader(stringResource(R.string.assistant_section_sources))
+            SwitchRow(
+                label = stringResource(R.string.assistant_sms),
+                checked = config.smsEnabled,
+                onCheckedChange = { edit(config.copy(smsEnabled = it)) },
+            )
+            SwitchRow(
+                label = stringResource(R.string.assistant_kakao),
+                caption = stringResource(R.string.assistant_kakao_caption),
+                checked = config.kakaoEnabled,
+                onCheckedChange = { edit(config.copy(kakaoEnabled = it)) },
+            )
+            OutlinedTextField(
+                value = roomsText,
+                onValueChange = { roomsText = it; edit(config.copy(allowedRooms = parseRooms(it))) },
+                label = { Text(stringResource(R.string.assistant_rooms)) },
+                supportingText = { Text(stringResource(R.string.assistant_rooms_hint)) },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            // Room names seen in KakaoTalk notifications since the app process started: tap to allow.
+            val candidates = RecentRooms.names.filter { it !in config.allowedRooms }
+            if (candidates.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.assistant_recent_rooms),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                candidates.forEach { room ->
+                    NavRow(
+                        label = room,
+                        value = stringResource(R.string.assistant_room_add),
+                        onClick = {
+                            roomsText = (roomsText.trimEnd() + "\n" + room).trim()
+                            edit(config.copy(allowedRooms = parseRooms(roomsText)))
+                        },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.assistant_secret_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+        }
+    }
+}
+
+private fun SendResult.label(): Int = when (this) {
+    SendResult.OK -> R.string.assistant_result_ok
+    SendResult.NOT_CONFIGURED -> R.string.assistant_result_not_configured
+    SendResult.NETWORK -> R.string.assistant_result_network
+    SendResult.REJECTED -> R.string.assistant_result_rejected
+}

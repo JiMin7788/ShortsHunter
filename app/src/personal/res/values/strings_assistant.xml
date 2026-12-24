@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_launcher_label">SH Assistant</string>
+    <string name="assistant_listener_label">ShortsHunter Assistant</string>
+    <string name="assistant_title">Assistant</string>
+    <string name="assistant_section_forward">Forward to Gmail</string>
+    <string name="assistant_enabled">Forward notifications</string>
+    <string name="assistant_enabled_caption">Sends text messages and allowed KakaoTalk rooms to your own Gmail.</string>
+    <string name="assistant_listener_access">Notification access</string>
+    <string name="assistant_access_on">On</string>
+    <string name="assistant_access_off">Off</string>
+    <string name="assistant_section_webhook">Apps Script web app</string>
+    <string name="assistant_url">Web app URL</string>
+    <string name="assistant_url_hint">Starts with https://script.google.com/macros/s/</string>
+    <string name="assistant_token">Secret token</string>
+    <string name="assistant_test">Send test email</string>
+    <string name="assistant_test_subject" translatable="false">[ShortsHunter] test</string>
+    <string name="assistant_test_body">Test email from the ShortsHunter assistant.</string>
+    <string name="assistant_last_result">Last send (%1$s): %2$s</string>
+    <string name="assistant_result_ok">sent</string>
+    <string name="assistant_result_not_configured">URL or token missing</string>
+    <string name="assistant_result_network">no connection</string>
+    <string name="assistant_result_rejected">rejected by the web app (check the token and the deployment)</string>
+    <string name="assistant_section_sources">What to forward</string>
+    <string name="assistant_sms">Text messages</string>
+    <string name="assistant_kakao">KakaoTalk</string>
+    <string name="assistant_kakao_caption">Only the rooms listed below.</string>
+    <string name="assistant_rooms">Allowed KakaoTalk rooms</string>
+    <string name="assistant_rooms_hint">One room name per line, exactly as KakaoTalk shows it. For a 1:1 chat, the other person\'s name.</string>
+    <string name="assistant_recent_rooms">Recently seen rooms</string>
+    <string name="assistant_room_add">Allow</string>
+    <string name="assistant_secret_note">Messages with a verification, security, reset or one-time code, an approval number or an OTP are never sent.</string>
+</resources>
