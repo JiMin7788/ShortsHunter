@@ -28,10 +28,18 @@
     <string name="assistant_section_sources">What to forward</string>
     <string name="assistant_sms">Text messages</string>
     <string name="assistant_kakao">KakaoTalk</string>
-    <string name="assistant_kakao_caption">Only the rooms listed below.</string>
+    <string name="assistant_kakao_caption">Rooms are filtered by the lists below.</string>
     <string name="assistant_rooms">Allowed KakaoTalk rooms</string>
     <string name="assistant_rooms_hint">One room name per line, exactly as KakaoTalk shows it. For a 1:1 chat, the other person\'s name.</string>
     <string name="assistant_recent_rooms">Recently seen rooms</string>
     <string name="assistant_room_add">Allow</string>
     <string name="assistant_secret_note">Messages with a verification, security, reset or one-time code, an approval number or an OTP are never sent.</string>
+    <string name="assistant_allow_list">Use allow list</string>
+    <string name="assistant_allow_on">Only the rooms in the list are sent.</string>
+    <string name="assistant_allow_off">Off: every room is sent, except blocked ones.</string>
+    <string name="assistant_block_list">Use block list</string>
+    <string name="assistant_block_caption">Rooms in the list are never sent, even if allowed.</string>
+    <string name="assistant_blocked_rooms">Blocked KakaoTalk rooms</string>
+    <string name="assistant_room_block">Block</string>
+    <string name="assistant_last_fields">Name fields of the last KakaoTalk notification (shown only here)</string>
 </resources>

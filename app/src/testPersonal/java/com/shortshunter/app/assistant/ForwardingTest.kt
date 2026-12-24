@@ -17,20 +17,46 @@ class ForwardingTest {
 
     @Test
     fun ownReplyIsNotANote() {
-        assertNull(noteFrom(Source.SMS, "엄마", "밥 먹었어?", null, LastMessage(null, "응 먹었어", fromMe = true)))
+        assertNull(noteFrom(Source.SMS, "엄마", "밥 먹었어?", RoomFields(), LastMessage(null, "응 먹었어", fromMe = true)))
     }
 
     @Test
     fun messageSenderWinsOverCombinedGroupTitle() {
-        val note = noteFrom(Source.KAKAO, "가족방: 누나", "밥", "가족방", LastMessage("누나", "밥 먹었어?", false))!!
+        val note = noteFrom(Source.KAKAO, "가족방: 누나", "밥", RoomFields("가족방"), LastMessage("누나", "밥 먹었어?", false))!!
         assertEquals(Mail("[카톡] 가족방", "누나: 밥 먹었어?"), mailFor(on, note))
     }
 
     @Test
     fun plainNotificationUsesTitleAndText() {
-        assertEquals(IncomingNote(Source.SMS, "엄마", null, "hi"), noteFrom(Source.SMS, "엄마", "hi", "SIM 1", null))
+        assertEquals(IncomingNote(Source.SMS, "엄마", null, "hi"), noteFrom(Source.SMS, "엄마", "hi", RoomFields(subText = "SIM 1"), null))
         val blank = LastMessage("", null, false)
-        assertEquals(IncomingNote(Source.KAKAO, "엄마", null, "hi"), noteFrom(Source.KAKAO, "엄마", "hi", null, blank))
+        assertEquals(IncomingNote(Source.KAKAO, "엄마", null, "hi"), noteFrom(Source.KAKAO, "엄마", "hi", RoomFields(), blank))
+    }
+
+    @Test
+    fun groupRoomIsFoundInAnyField() {
+        assertEquals("가족방", findRoom("누나", "누나", RoomFields(conversationTitle = "가족방")))
+        assertEquals("가족방", findRoom("누나", null, RoomFields(subText = "가족방")))
+        assertEquals("가족방", findRoom("누나", "누나", RoomFields(subText = "누나", shortcutLabel = "가족방")))
+        assertEquals("가족방", findRoom("누나", null, RoomFields(summaryText = "가족방")))
+        assertEquals("가족방", findRoom("가족방", "누나", RoomFields()))
+        assertEquals("가족방", findRoom("가족방: 누나", "누나", RoomFields()))
+    }
+
+    @Test
+    fun directChatHasNoRoom() {
+        assertNull(findRoom("엄마", "엄마", RoomFields(shortcutLabel = "엄마", summaryText = "안 읽은 메시지 3개")))
+        assertNull(findRoom("엄마", null, RoomFields(subText = "카카오톡")))
+    }
+
+    @Test
+    fun allowAndBlockListsSwitchIndependently() {
+        val c = on.copy(allowedRooms = setOf("a", "b"), blockedRooms = setOf("b", "c"))
+        fun passing(x: AssistantConfig) = listOf("a", "b", "c", "d").filter(x::passesRoomLists)
+        assertEquals(listOf("a"), passing(c))
+        assertEquals(listOf("a", "b"), passing(c.copy(blockListEnabled = false)))
+        assertEquals(listOf("a", "d"), passing(c.copy(allowListEnabled = false)))
+        assertEquals(listOf("a", "b", "c", "d"), passing(c.copy(allowListEnabled = false, blockListEnabled = false)))
     }
 
     @Test

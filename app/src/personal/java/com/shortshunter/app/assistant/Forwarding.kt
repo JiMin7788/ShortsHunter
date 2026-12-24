@@ -15,17 +15,40 @@ data class IncomingNote(val source: Source, val title: String, val room: String?
  */
 data class LastMessage(val sender: String?, val text: String?, val fromMe: Boolean)
 
+/** Where KakaoTalk may put the room name; which of these are set differs by app and Android version. */
+data class RoomFields(
+    val conversationTitle: String? = null,
+    val subText: String? = null,
+    val shortcutLabel: String? = null,
+    val summaryText: String? = null,
+)
+
+// Summary lines such as "안 읽은 메시지 3개" or the app name are not room names.
+private val NOT_A_ROOM = Regex("^(카카오톡|KakaoTalk)$|\\d.*(메시지|message)|(메시지|message).*\\d", RegexOption.IGNORE_CASE)
+
+/**
+ * The group room name: the first field that is set and is not just the sender's name. The notification [title]
+ * counts too when it differs from [sender], as "room" or "room: sender". Null = a 1:1 chat (or no room given).
+ */
+fun findRoom(title: String, sender: String?, fields: RoomFields): String? {
+    val from = sender?.trim()?.takeIf { it.isNotEmpty() } ?: title.trim()
+    val titleRoom = title.trim().removeSuffix(": $from")
+    return listOf(fields.conversationTitle, fields.subText, fields.shortcutLabel, titleRoom, fields.summaryText)
+        .mapNotNull { it?.trim() }
+        .firstOrNull { it.isNotEmpty() && it != from && !NOT_A_ROOM.containsMatchIn(it) }
+}
+
 /**
  * Builds the note from the raw notification fields; null when the newest message is the owner's own reply (apps
  * re-post the notification after an inline reply). The message's sender wins over [title], because Android writes
  * the title of a group conversation as "room: sender".
  */
-fun noteFrom(source: Source, title: String, text: String, room: String?, last: LastMessage?): IncomingNote? {
+fun noteFrom(source: Source, title: String, text: String, fields: RoomFields, last: LastMessage?): IncomingNote? {
     if (last?.fromMe == true) return null
     return IncomingNote(
         source = source,
         title = last?.sender?.takeIf { it.isNotBlank() } ?: title,
-        room = if (source == Source.KAKAO) room else null,
+        room = if (source == Source.KAKAO) findRoom(title, last?.sender, fields) else null,
         text = last?.text?.takeIf { it.isNotBlank() } ?: text,
     )
 }
@@ -39,15 +62,25 @@ data class Mail(val subject: String, val body: String)
  */
 data class Outgoing(val mail: Mail, val id: String, val receivedAt: Long)
 
-/** Assistant settings (personal build). [allowedRooms] holds exact KakaoTalk room names; empty = forward none. */
+/**
+ * Assistant settings (personal build). Both lists hold exact KakaoTalk room names. Allow list on: only its rooms are
+ * forwarded (empty = none); off: every room. Block list on: its rooms are never forwarded, even when also allowed.
+ */
 data class AssistantConfig(
     val enabled: Boolean = false,
     val webhookUrl: String = "",
     val token: String = "",
     val smsEnabled: Boolean = true,
     val kakaoEnabled: Boolean = true,
+    val allowListEnabled: Boolean = true,
     val allowedRooms: Set<String> = emptySet(),
+    val blockListEnabled: Boolean = true,
+    val blockedRooms: Set<String> = emptySet(),
 ) {
+    /** Whether the two lists let [room] through. */
+    fun passesRoomLists(room: String): Boolean =
+        (!allowListEnabled || room in allowedRooms) && !(blockListEnabled && room in blockedRooms)
+
     /** True when the webhook URL and token are usable. */
     val canSend: Boolean get() = isValidWebhookUrl(webhookUrl) && token.isNotBlank()
 }
@@ -83,7 +116,7 @@ fun roomOf(note: IncomingNote): String = (note.room?.takeIf { it.isNotBlank() } 
 
 /**
  * Decides whether [note] is forwarded and builds its mail; null = dropped on the phone. Dropped: assistant off,
- * source switched off, empty text, a secret code in title or text, a KakaoTalk room not in the allowed list.
+ * source switched off, empty text, a secret code in title or text, a KakaoTalk room the lists do not let through.
  */
 fun mailFor(config: AssistantConfig, note: IncomingNote): Mail? {
     if (!config.enabled || note.text.isBlank()) return null
@@ -93,7 +126,7 @@ fun mailFor(config: AssistantConfig, note: IncomingNote): Mail? {
         Source.SMS -> if (config.smsEnabled) Mail(SUBJECT_SMS + note.title.trim(), text) else null
         Source.KAKAO -> {
             val room = roomOf(note)
-            if (!config.kakaoEnabled || room !in config.allowedRooms) return null
+            if (!config.kakaoEnabled || !config.passesRoomLists(room)) return null
             // In a group room the title is the sender, so keep it in the body.
             val sender = note.title.trim()
             Mail(SUBJECT_KAKAO + room, if (sender != room && sender.isNotEmpty()) "$sender: $text" else text)

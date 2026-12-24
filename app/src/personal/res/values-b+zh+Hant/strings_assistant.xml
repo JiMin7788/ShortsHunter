@@ -27,10 +27,18 @@
     <string name="assistant_section_sources">要轉寄的通知</string>
     <string name="assistant_sms">簡訊</string>
     <string name="assistant_kakao">KakaoTalk</string>
-    <string name="assistant_kakao_caption">只轉寄下方列出的聊天室。</string>
+    <string name="assistant_kakao_caption">依下方清單篩選聊天室。</string>
     <string name="assistant_rooms">允許的 KakaoTalk 聊天室</string>
     <string name="assistant_rooms_hint">每行一個聊天室名稱，與 KakaoTalk 中顯示的完全相同。一對一聊天請填對方的名字。</string>
     <string name="assistant_recent_rooms">最近收到通知的聊天室</string>
     <string name="assistant_room_add">允許</string>
     <string name="assistant_secret_note">含有驗證碼、安全碼、重設碼、一次性驗證碼、授權號碼或 OTP 的通知不會傳送。</string>
+    <string name="assistant_allow_list">使用允許清單</string>
+    <string name="assistant_allow_on">只傳送清單中的聊天室。</string>
+    <string name="assistant_allow_off">已關閉：傳送已排除以外的所有聊天室。</string>
+    <string name="assistant_block_list">使用排除清單</string>
+    <string name="assistant_block_caption">清單中的聊天室即使已允許也不會傳送。</string>
+    <string name="assistant_blocked_rooms">排除的 KakaoTalk 聊天室</string>
+    <string name="assistant_room_block">排除</string>
+    <string name="assistant_last_fields">最近一則 KakaoTalk 通知的名稱資訊（僅在此顯示）</string>
 </resources>

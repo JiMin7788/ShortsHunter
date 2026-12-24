@@ -21,7 +21,10 @@ class AssistantStore(context: Context) {
             token = prefs.getString(TOKEN, d.token).orEmpty(),
             smsEnabled = prefs.getBoolean(SMS, d.smsEnabled),
             kakaoEnabled = prefs.getBoolean(KAKAO, d.kakaoEnabled),
+            allowListEnabled = prefs.getBoolean(ALLOW_LIST, d.allowListEnabled),
             allowedRooms = prefs.getStringSet(ROOMS, null)?.toSet() ?: d.allowedRooms,
+            blockListEnabled = prefs.getBoolean(BLOCK_LIST, d.blockListEnabled),
+            blockedRooms = prefs.getStringSet(BLOCKED_ROOMS, null)?.toSet() ?: d.blockedRooms,
         )
     }
 
@@ -32,7 +35,10 @@ class AssistantStore(context: Context) {
             putString(TOKEN, c.token)
             putBoolean(SMS, c.smsEnabled)
             putBoolean(KAKAO, c.kakaoEnabled)
+            putBoolean(ALLOW_LIST, c.allowListEnabled)
             putStringSet(ROOMS, c.allowedRooms)
+            putBoolean(BLOCK_LIST, c.blockListEnabled)
+            putStringSet(BLOCKED_ROOMS, c.blockedRooms)
         }
     }
 
@@ -59,7 +65,10 @@ class AssistantStore(context: Context) {
         const val TOKEN = "token"
         const val SMS = "sms_enabled"
         const val KAKAO = "kakao_enabled"
+        const val ALLOW_LIST = "allow_list_enabled"
         const val ROOMS = "allowed_rooms"
+        const val BLOCK_LIST = "block_list_enabled"
+        const val BLOCKED_ROOMS = "blocked_rooms"
         const val LAST_AT = "last_at"
         const val LAST_RECEIVED_AT = "last_received_at"
         const val LAST_RESULT = "last_result"

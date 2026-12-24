@@ -3,6 +3,7 @@ package com.shortshunter.app.assistant
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -18,6 +19,12 @@ import androidx.core.app.Person
 object RecentRooms {
     private const val LIMIT = 10
     val names = mutableStateListOf<String>()
+
+    /**
+     * Name fields of the last KakaoTalk notification ("field: value" lines, never the message text), shown on the
+     * settings screen to check where this phone's KakaoTalk puts the room name. Memory only.
+     */
+    var lastFields by mutableStateOf("")
 
     fun add(room: String) {
         if (room.isEmpty()) return
@@ -82,13 +89,29 @@ class AssistantNotificationListener : NotificationListenerService() {
         val extras = n.extras
         val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val message = style?.messages?.lastOrNull()
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val fields = RoomFields(
+            conversationTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString(),
+            subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
+            shortcutLabel = shortcutLabel(sbn.key),
+            summaryText = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString(),
+        )
+        if (source == Source.KAKAO) {
+            RecentRooms.lastFields = listOf(
+                "title" to title,
+                "sender" to message?.person?.name,
+                "conversationTitle" to fields.conversationTitle,
+                "subText" to fields.subText,
+                "shortcut" to fields.shortcutLabel,
+                "summaryText" to fields.summaryText,
+            ).joinToString("\n") { (name, value) -> "$name: ${value ?: "-"}" }
+        }
         val note = noteFrom(
             source = source,
-            title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
+            title = title,
             text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
                 ?.toString().orEmpty(),
-            room = (extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
-                ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT))?.toString(),
+            fields = fields,
             last = message?.let {
                 LastMessage(it.person?.name?.toString(), it.text?.toString(), isOwner(it.person, style.user))
             },
@@ -100,6 +123,14 @@ class AssistantNotificationListener : NotificationListenerService() {
         val hash = 31 * mail.hashCode() + messageTime.hashCode()
         if (lastForwarded.put(sbn.key, hash) == hash) return
         WebhookSender.send(this, mail, sbn.postTime)
+    }
+
+    /** Label of the conversation shortcut the notification belongs to (API 31+), usually the chat room's name. */
+    private fun shortcutLabel(key: String): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        val ranking = Ranking()
+        if (!currentRanking.getRanking(key, ranking)) return null
+        return ranking.conversationShortcutInfo?.shortLabel?.toString()
     }
 
     /** Android marks the owner's messages with no sender; some apps use the style's own user (same key) instead. */

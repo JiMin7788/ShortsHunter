@@ -27,10 +27,18 @@
     <string name="assistant_section_sources">転送する通知</string>
     <string name="assistant_sms">SMS</string>
     <string name="assistant_kakao">カカオトーク</string>
-    <string name="assistant_kakao_caption">下に書いたルームだけ送ります。</string>
+    <string name="assistant_kakao_caption">下のリストに従ってルームを選んで送ります。</string>
     <string name="assistant_rooms">許可するカカオトークのルーム</string>
     <string name="assistant_rooms_hint">1 行にルーム名を 1 つ、カカオトークの表示どおりに書きます。1 対 1 のチャットは相手の名前です。</string>
     <string name="assistant_recent_rooms">最近通知があったルーム</string>
     <string name="assistant_room_add">許可</string>
     <string name="assistant_secret_note">認証番号・認証コード・セキュリティコード・再設定コード・ワンタイムコード・承認番号・OTP を含む通知は送信しません。</string>
+    <string name="assistant_allow_list">許可リストを使う</string>
+    <string name="assistant_allow_on">リストにあるルームだけ送ります。</string>
+    <string name="assistant_allow_off">オフ：除外したルーム以外をすべて送ります。</string>
+    <string name="assistant_block_list">除外リストを使う</string>
+    <string name="assistant_block_caption">リストにあるルームは、許可していても送りません。</string>
+    <string name="assistant_blocked_rooms">除外するカカオトークのルーム</string>
+    <string name="assistant_room_block">除外</string>
+    <string name="assistant_last_fields">最後のカカオトーク通知の名前情報（この画面にのみ表示）</string>
 </resources>

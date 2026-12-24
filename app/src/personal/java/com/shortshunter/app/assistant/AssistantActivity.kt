@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,12 +23,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -77,8 +80,9 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
     val context = LocalContext.current
     val store = remember(context) { AssistantStore(context) }
     var config by remember { mutableStateOf(store.load()) }
-    // The rooms field keeps the raw text (blank lines while typing); the stored set is parsed from it.
-    var roomsText by remember { mutableStateOf(config.allowedRooms.sorted().joinToString("\n")) }
+    // The room fields keep the raw text (blank lines while typing); the stored sets are parsed from it.
+    var allowText by remember { mutableStateOf(config.allowedRooms.sorted().joinToString("\n")) }
+    var blockText by remember { mutableStateOf(config.blockedRooms.sorted().joinToString("\n")) }
     var lastResult by remember(resumeTick) { mutableStateOf(store.lastResult()) }
     var testing by remember { mutableStateOf(false) }
     val edit: (AssistantConfig) -> Unit = { config = it; store.save(it) }
@@ -187,33 +191,57 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
                 checked = config.kakaoEnabled,
                 onCheckedChange = { edit(config.copy(kakaoEnabled = it)) },
             )
-            OutlinedTextField(
-                value = roomsText,
-                onValueChange = { roomsText = it; edit(config.copy(allowedRooms = parseRooms(it))) },
-                label = { Text(stringResource(R.string.assistant_rooms)) },
-                supportingText = { Text(stringResource(R.string.assistant_rooms_hint)) },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth(),
+            SwitchRow(
+                label = stringResource(R.string.assistant_allow_list),
+                caption = stringResource(
+                    if (config.allowListEnabled) R.string.assistant_allow_on else R.string.assistant_allow_off,
+                ),
+                checked = config.allowListEnabled,
+                onCheckedChange = { edit(config.copy(allowListEnabled = it)) },
             )
-            // Room names seen in KakaoTalk notifications since the app process started: tap to allow.
-            val candidates = RecentRooms.names.filter { it !in config.allowedRooms }
-            if (candidates.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.assistant_recent_rooms),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                candidates.forEach { room ->
-                    NavRow(
-                        label = room,
-                        value = stringResource(R.string.assistant_room_add),
-                        onClick = {
-                            roomsText = (roomsText.trimEnd() + "\n" + room).trim()
-                            edit(config.copy(allowedRooms = parseRooms(roomsText)))
-                        },
-                    )
+            if (config.allowListEnabled) {
+                RoomsField(stringResource(R.string.assistant_rooms), allowText) {
+                    allowText = it
+                    edit(config.copy(allowedRooms = parseRooms(it)))
                 }
+            }
+            SwitchRow(
+                label = stringResource(R.string.assistant_block_list),
+                caption = stringResource(R.string.assistant_block_caption),
+                checked = config.blockListEnabled,
+                onCheckedChange = { edit(config.copy(blockListEnabled = it)) },
+            )
+            if (config.blockListEnabled) {
+                RoomsField(stringResource(R.string.assistant_blocked_rooms), blockText) {
+                    blockText = it
+                    edit(config.copy(blockedRooms = parseRooms(it)))
+                }
+            }
+            // Room names seen in KakaoTalk notifications since the app process started, not in a list yet.
+            val candidates = RecentRooms.names.filter { it !in config.allowedRooms && it !in config.blockedRooms }
+            if (candidates.isNotEmpty()) {
+                Note(stringResource(R.string.assistant_recent_rooms))
+                candidates.forEach { room ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(room, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        if (config.allowListEnabled) {
+                            TextButton(onClick = {
+                                allowText = addRoom(allowText, room)
+                                edit(config.copy(allowedRooms = parseRooms(allowText)))
+                            }) { Text(stringResource(R.string.assistant_room_add)) }
+                        }
+                        if (config.blockListEnabled) {
+                            TextButton(onClick = {
+                                blockText = addRoom(blockText, room)
+                                edit(config.copy(blockedRooms = parseRooms(blockText)))
+                            }) { Text(stringResource(R.string.assistant_room_block)) }
+                        }
+                    }
+                }
+            }
+            if (RecentRooms.lastFields.isNotEmpty()) {
+                Note(stringResource(R.string.assistant_last_fields))
+                Note(RecentRooms.lastFields)
             }
             Text(
                 text = stringResource(R.string.assistant_secret_note),
@@ -224,6 +252,30 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun RoomsField(label: String, text: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = onChange,
+        label = { Text(label) },
+        supportingText = { Text(stringResource(R.string.assistant_rooms_hint)) },
+        minLines = 3,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+private fun addRoom(text: String, room: String): String = (text.trimEnd() + "\n" + room).trim()
 
 private fun formatTime(atMillis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
     .format(Instant.ofEpochMilli(atMillis).atZone(ZoneId.systemDefault()))

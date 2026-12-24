@@ -27,10 +27,18 @@
     <string name="assistant_section_sources">보낼 알림</string>
     <string name="assistant_sms">문자</string>
     <string name="assistant_kakao">카카오톡</string>
-    <string name="assistant_kakao_caption">아래에 적은 방만 보내요.</string>
+    <string name="assistant_kakao_caption">아래 목록에 따라 방을 골라 보내요.</string>
     <string name="assistant_rooms">허용할 카카오톡 방</string>
     <string name="assistant_rooms_hint">한 줄에 방 이름 하나, 카카오톡에 보이는 그대로 적어요. 1:1 채팅은 상대 이름이에요.</string>
     <string name="assistant_recent_rooms">최근에 알림이 온 방</string>
     <string name="assistant_room_add">허용</string>
     <string name="assistant_secret_note">인증번호·인증코드·보안코드·재설정코드·일회용코드·승인번호·OTP가 들어간 알림은 보내지 않아요.</string>
+    <string name="assistant_allow_list">허용 목록 사용</string>
+    <string name="assistant_allow_on">목록에 있는 방만 보내요.</string>
+    <string name="assistant_allow_off">꺼짐: 제외한 방을 빼고 모든 방을 보내요.</string>
+    <string name="assistant_block_list">제외 목록 사용</string>
+    <string name="assistant_block_caption">목록에 있는 방은 허용했더라도 보내지 않아요.</string>
+    <string name="assistant_blocked_rooms">제외할 카카오톡 방</string>
+    <string name="assistant_room_block">제외</string>
+    <string name="assistant_last_fields">마지막 카카오톡 알림의 이름 정보 (이 화면에만 표시)</string>
 </resources>
