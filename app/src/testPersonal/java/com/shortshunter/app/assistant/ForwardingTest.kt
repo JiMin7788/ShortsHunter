@@ -34,6 +34,16 @@ class ForwardingTest {
     }
 
     @Test
+    fun invisibleCharactersAreRemoved() {
+        val sms = noteFrom(Source.SMS, "\u2068아빠\u2069", "인증\u200B번호 1", RoomFields(), null)!!
+        assertEquals(IncomingNote(Source.SMS, "아빠", null, "인증번호 1"), sms)
+        assertNull(mailFor(on, sms))
+        assertNull(findRoom("\u2068엄마\u2069", "엄마", RoomFields(shortcutLabel = "엄마\u200E")))
+        assertEquals("가족방", findRoom("누나", "누나", RoomFields(subText = "\u2068가족방\u2069")))
+        assertEquals("👨\u200D👩", visible("👨\u200D👩"))
+    }
+
+    @Test
     fun groupRoomIsFoundInAnyField() {
         assertEquals("가족방", findRoom("누나", "누나", RoomFields(conversationTitle = "가족방")))
         assertEquals("가족방", findRoom("누나", null, RoomFields(subText = "가족방")))

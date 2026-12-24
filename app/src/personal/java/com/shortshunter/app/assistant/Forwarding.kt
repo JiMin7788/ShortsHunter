@@ -15,6 +15,13 @@ data class IncomingNote(val source: Source, val title: String, val room: String?
  */
 data class LastMessage(val sender: String?, val text: String?, val fromMe: Boolean)
 
+// Invisible direction marks and zero-width characters: SMS apps wrap names in U+2068..U+2069. The zero-width joiner
+// (U+200D) stays, emoji need it.
+private val INVISIBLE = Regex("[\\u200B\\u200E\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF]")
+
+/** [s] without invisible formatting characters, so names compare equal and code keywords cannot hide behind them. */
+internal fun visible(s: String): String = s.replace(INVISIBLE, "")
+
 /** Where KakaoTalk may put the room name; which of these are set differs by app and Android version. */
 data class RoomFields(
     val conversationTitle: String? = null,
@@ -31,10 +38,10 @@ private val NOT_A_ROOM = Regex("^(카카오톡|KakaoTalk)$|\\d.*(메시지|messa
  * counts too when it differs from [sender], as "room" or "room: sender". Null = a 1:1 chat (or no room given).
  */
 fun findRoom(title: String, sender: String?, fields: RoomFields): String? {
-    val from = sender?.trim()?.takeIf { it.isNotEmpty() } ?: title.trim()
-    val titleRoom = title.trim().removeSuffix(": $from")
+    val from = visible(sender.orEmpty()).trim().ifEmpty { visible(title).trim() }
+    val titleRoom = visible(title).trim().removeSuffix(": $from")
     return listOf(fields.conversationTitle, fields.subText, fields.shortcutLabel, titleRoom, fields.summaryText)
-        .mapNotNull { it?.trim() }
+        .map { visible(it.orEmpty()).trim() }
         .firstOrNull { it.isNotEmpty() && it != from && !NOT_A_ROOM.containsMatchIn(it) }
 }
 
@@ -47,9 +54,9 @@ fun noteFrom(source: Source, title: String, text: String, fields: RoomFields, la
     if (last?.fromMe == true) return null
     return IncomingNote(
         source = source,
-        title = last?.sender?.takeIf { it.isNotBlank() } ?: title,
+        title = visible(last?.sender?.takeIf { it.isNotBlank() } ?: title),
         room = if (source == Source.KAKAO) findRoom(title, last?.sender, fields) else null,
-        text = last?.text?.takeIf { it.isNotBlank() } ?: text,
+        text = visible(last?.text?.takeIf { it.isNotBlank() } ?: text),
     )
 }
 
