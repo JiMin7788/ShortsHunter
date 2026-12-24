@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
 import com.shortshunter.app.R
 import com.shortshunter.app.ui.Permissions
 import com.shortshunter.app.ui.components.AppTopBar
@@ -68,6 +67,7 @@ class AssistantActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        ListenerStatus.reconnectIfNeeded(this)
         resumeTick++
     }
 }
@@ -82,9 +82,8 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
     var lastResult by remember(resumeTick) { mutableStateOf(store.lastResult()) }
     var testing by remember { mutableStateOf(false) }
     val edit: (AssistantConfig) -> Unit = { config = it; store.save(it) }
-    val listenerOn = remember(resumeTick) {
-        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
-    }
+    val listenerOn = remember(resumeTick) { ListenerStatus.hasAccess(context) }
+    val lastReceivedAt = remember(resumeTick) { store.lastReceivedAt() }
 
     Scaffold(topBar = { AppTopBar(title = stringResource(R.string.assistant_title), onBack = onBack) }) { inner ->
         Column(
@@ -106,6 +105,28 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
                 label = stringResource(R.string.assistant_listener_access),
                 value = stringResource(if (listenerOn) R.string.assistant_access_on else R.string.assistant_access_off),
                 onClick = { Permissions.open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+            )
+            if (listenerOn) {
+                Text(
+                    text = stringResource(
+                        if (ListenerStatus.connected) R.string.assistant_connected else R.string.assistant_disconnected,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (ListenerStatus.connected) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                )
+            }
+            Text(
+                text = if (lastReceivedAt == 0L) {
+                    stringResource(R.string.assistant_received_never)
+                } else {
+                    stringResource(R.string.assistant_last_received, formatTime(lastReceivedAt))
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             SectionHeader(stringResource(R.string.assistant_section_webhook))
@@ -136,17 +157,15 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
                         context.getString(R.string.assistant_test_subject),
                         context.getString(R.string.assistant_test_body),
                     )
-                    WebhookSender.send(context, config, mail, retry = false) {
+                    WebhookSender.sendTest(context, config, mail) {
                         testing = false
                         lastResult = store.lastResult()
                     }
                 },
             ) { Text(stringResource(R.string.assistant_test)) }
             lastResult?.let { (at, result) ->
-                val time = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-                    .format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
                 Text(
-                    text = stringResource(R.string.assistant_last_result, time, stringResource(result.label())),
+                    text = stringResource(R.string.assistant_last_result, formatTime(at), stringResource(result.label())),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (result == SendResult.OK) {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -205,6 +224,9 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
         }
     }
 }
+
+private fun formatTime(atMillis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+    .format(Instant.ofEpochMilli(atMillis).atZone(ZoneId.systemDefault()))
 
 private fun SendResult.label(): Int = when (this) {
     SendResult.OK -> R.string.assistant_result_ok

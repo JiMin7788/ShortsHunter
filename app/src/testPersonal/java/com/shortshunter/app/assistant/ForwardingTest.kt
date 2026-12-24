@@ -16,6 +16,29 @@ class ForwardingTest {
     )
 
     @Test
+    fun ownReplyIsNotANote() {
+        assertNull(noteFrom(Source.SMS, "엄마", "밥 먹었어?", null, LastMessage(null, "응 먹었어", fromMe = true)))
+    }
+
+    @Test
+    fun messageSenderWinsOverCombinedGroupTitle() {
+        val note = noteFrom(Source.KAKAO, "가족방: 누나", "밥", "가족방", LastMessage("누나", "밥 먹었어?", false))!!
+        assertEquals(Mail("[카톡] 가족방", "누나: 밥 먹었어?"), mailFor(on, note))
+    }
+
+    @Test
+    fun plainNotificationUsesTitleAndText() {
+        assertEquals(IncomingNote(Source.SMS, "엄마", null, "hi"), noteFrom(Source.SMS, "엄마", "hi", "SIM 1", null))
+        val blank = LastMessage("", null, false)
+        assertEquals(IncomingNote(Source.KAKAO, "엄마", null, "hi"), noteFrom(Source.KAKAO, "엄마", "hi", null, blank))
+    }
+
+    @Test
+    fun retryDelayGrowsToFiveMinutes() {
+        assertEquals(listOf(5_000L, 30_000L, 60_000L, 300_000L, 300_000L), (0..4).map { retryDelayMs(it) })
+    }
+
+    @Test
     fun everySecretKeywordIsDetected() {
         for (k in listOf("인증번호", "인증코드", "보안코드", "재설정코드", "일회용코드", "승인번호", "OTP")) {
             assertTrue(k, containsSecretCode("[Web발신] $k 123456 입니다"))
@@ -107,8 +130,8 @@ class ForwardingTest {
     @Test
     fun payloadEscapesJson() {
         assertEquals(
-            "{\"token\":\"t\\\"k\",\"subject\":\"[문자] a\\\\b\",\"body\":\"l1\\nl2\\t\\u0001\"}",
-            payload("t\"k", Mail("[문자] a\\b", "l1\nl2\t\u0001")),
+            "{\"token\":\"t\\\"k\",\"id\":\"i1\",\"receivedAt\":1700000000000,\"subject\":\"[문자] a\\\\b\",\"body\":\"l1\\nl2\\t\\u0001\"}",
+            payload("t\"k", Outgoing(Mail("[문자] a\\b", "l1\nl2\t\u0001"), "i1", 1_700_000_000_000L)),
         )
     }
 

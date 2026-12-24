@@ -6,7 +6,7 @@ import androidx.core.content.edit
 
 /**
  * Assistant settings in app-private SharedPreferences (file `assistant`; the app has backup disabled). Also keeps
- * the outcome of the last send (time + result code only, never message content).
+ * the outcome of the last send and the time of the last notification (never message content).
  */
 class AssistantStore(context: Context) {
 
@@ -48,6 +48,11 @@ class AssistantStore(context: Context) {
         prefs.edit { putLong(LAST_AT, atMillis).putString(LAST_RESULT, result.name) }
     }
 
+    /** When the last SMS / KakaoTalk notification reached the listener (0 = never), forwarded or not. */
+    fun lastReceivedAt(): Long = prefs.getLong(LAST_RECEIVED_AT, 0L)
+
+    fun saveLastReceivedAt(atMillis: Long) = prefs.edit { putLong(LAST_RECEIVED_AT, atMillis) }
+
     private companion object {
         const val ENABLED = "enabled"
         const val URL = "webhook_url"
@@ -56,6 +61,7 @@ class AssistantStore(context: Context) {
         const val KAKAO = "kakao_enabled"
         const val ROOMS = "allowed_rooms"
         const val LAST_AT = "last_at"
+        const val LAST_RECEIVED_AT = "last_received_at"
         const val LAST_RESULT = "last_result"
     }
 }

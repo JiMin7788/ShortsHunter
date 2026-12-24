@@ -9,8 +9,35 @@ enum class Source { SMS, KAKAO }
  */
 data class IncomingNote(val source: Source, val title: String, val room: String?, val text: String)
 
+/**
+ * The newest message of a messaging-style notification. [fromMe] = written by the phone's owner (an inline reply).
+ * [sender] and [text] are null when the app left them out.
+ */
+data class LastMessage(val sender: String?, val text: String?, val fromMe: Boolean)
+
+/**
+ * Builds the note from the raw notification fields; null when the newest message is the owner's own reply (apps
+ * re-post the notification after an inline reply). The message's sender wins over [title], because Android writes
+ * the title of a group conversation as "room: sender".
+ */
+fun noteFrom(source: Source, title: String, text: String, room: String?, last: LastMessage?): IncomingNote? {
+    if (last?.fromMe == true) return null
+    return IncomingNote(
+        source = source,
+        title = last?.sender?.takeIf { it.isNotBlank() } ?: title,
+        room = if (source == Source.KAKAO) room else null,
+        text = last?.text?.takeIf { it.isNotBlank() } ?: text,
+    )
+}
+
 /** The mail to send: [subject] and plain-text [body]. */
 data class Mail(val subject: String, val body: String)
+
+/**
+ * A [mail] on its way out. [id] stays the same across retries so the web app can ignore a repeat; [receivedAt]
+ * (epoch ms) is when the notification arrived on the phone and becomes the mail's date.
+ */
+data class Outgoing(val mail: Mail, val id: String, val receivedAt: Long)
 
 /** Assistant settings (personal build). [allowedRooms] holds exact KakaoTalk room names; empty = forward none. */
 data class AssistantConfig(
@@ -92,8 +119,17 @@ internal fun jsonString(s: String): String = buildString(s.length + 2) {
 }
 
 /** Request body for the Apps Script web app (`tools/assistant/apps_script/Code.gs`). */
-internal fun payload(token: String, mail: Mail): String =
-    "{\"token\":${jsonString(token)},\"subject\":${jsonString(mail.subject)},\"body\":${jsonString(mail.body)}}"
+internal fun payload(token: String, item: Outgoing): String =
+    "{\"token\":${jsonString(token)},\"id\":${jsonString(item.id)},\"receivedAt\":${item.receivedAt}," +
+        "\"subject\":${jsonString(item.mail.subject)},\"body\":${jsonString(item.mail.body)}}"
+
+/** Pause before retry number [attempt] (0-based) after a network failure. */
+internal fun retryDelayMs(attempt: Int): Long = when (attempt) {
+    0 -> 5_000L
+    1 -> 30_000L
+    2 -> 60_000L
+    else -> 300_000L
+}
 
 /** The web app answers `{"ok":true}` on success; script errors come back as HTTP 200 HTML, so the body is checked. */
 internal fun isOkResponse(code: Int, body: String): Boolean =

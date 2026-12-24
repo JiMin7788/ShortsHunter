@@ -9,6 +9,10 @@
     <string name="assistant_listener_access">通知使用权</string>
     <string name="assistant_access_on">已开启</string>
     <string name="assistant_access_off">已关闭</string>
+    <string name="assistant_connected">通知接收已连接</string>
+    <string name="assistant_disconnected">通知接收已断开，正在重新连接…</string>
+    <string name="assistant_last_received">最近收到的通知：%1$s</string>
+    <string name="assistant_received_never">尚未收到短信或 KakaoTalk 通知</string>
     <string name="assistant_section_webhook">Apps Script 网络应用</string>
     <string name="assistant_url">网络应用网址</string>
     <string name="assistant_url_hint">以 https://script.google.com/macros/s/ 开头</string>

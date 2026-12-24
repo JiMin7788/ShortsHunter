@@ -1,71 +1,114 @@
 package com.shortshunter.app.assistant
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /** Outcome of one send. */
 enum class SendResult {
     OK,
     /** URL or token missing / not an Apps Script web app URL. */
     NOT_CONFIGURED,
-    /** No connection after every retry. */
+    /** No connection (or a temporary server error); a forwarded mail keeps waiting. */
     NETWORK,
     /** The web app answered, but not with `{"ok":true}` (wrong token, script error, not deployed for "Anyone"). */
     REJECTED,
 }
 
 /**
- * Posts mails to the Apps Script web app on one background thread, in order. A network failure is retried after
- * [RETRY_DELAYS_MS]; then the mail is dropped (nothing is ever written to disk). At most [QUEUE_LIMIT] mails wait;
- * beyond that the oldest waiting one is dropped.
+ * Posts mails to the Apps Script web app on one background thread, in order. While there is no connection a mail
+ * waits in memory and is retried when the network returns, for up to [MAX_AGE_MS]; nothing is written to disk, so
+ * waiting mails are lost if the process dies. At most [QUEUE_LIMIT] mails wait; beyond that the oldest is dropped.
  */
 object WebhookSender {
 
-    private val RETRY_DELAYS_MS = longArrayOf(5_000L, 30_000L)
-    private const val QUEUE_LIMIT = 50
+    private const val QUEUE_LIMIT = 500
+    private const val MAX_AGE_MS = 24 * 60 * 60 * 1000L
 
     private val executor = ThreadPoolExecutor(
         1, 1, 30L, TimeUnit.SECONDS, LinkedBlockingQueue(QUEUE_LIMIT), ThreadPoolExecutor.DiscardOldestPolicy(),
     ).apply { allowCoreThreadTimeOut(true) }
     private val main = Handler(Looper.getMainLooper())
 
-    /** Queues [mail]; [onResult] (optional) runs on the main thread. [retry] = false tries once (test button). */
-    fun send(
-        context: Context,
-        config: AssistantConfig,
-        mail: Mail,
-        retry: Boolean = true,
-        onResult: ((SendResult) -> Unit)? = null,
-    ) {
+    /** Queues [mail] for a notification that arrived at [receivedAt]. */
+    fun send(context: Context, mail: Mail, receivedAt: Long) {
+        val app = context.applicationContext
+        val item = Outgoing(mail, UUID.randomUUID().toString(), receivedAt)
+        executor.execute { deliver(app, item) }
+    }
+
+    /** Sends [mail] once, now, past the queue (test button); [onResult] runs on the main thread. */
+    fun sendTest(context: Context, config: AssistantConfig, mail: Mail, onResult: (SendResult) -> Unit) {
         val store = AssistantStore(context)
-        executor.execute {
-            val result = if (config.canSend) post(config, mail, retry) else SendResult.NOT_CONFIGURED
+        thread(name = "assistant-test") {
+            val now = System.currentTimeMillis()
+            val result = post(config, Outgoing(mail, UUID.randomUUID().toString(), now))
             store.saveLastResult(System.currentTimeMillis(), result)
-            if (onResult != null) main.post { onResult(result) }
+            main.post { onResult(result) }
         }
     }
 
-    private fun post(config: AssistantConfig, mail: Mail, retry: Boolean): SendResult {
-        val body = payload(config.token, mail).toByteArray(Charsets.UTF_8)
+    /** Settings are re-read on every attempt: a corrected URL applies, and switching the assistant off stops it. */
+    private fun deliver(context: Context, item: Outgoing) {
+        val store = AssistantStore(context)
         var attempt = 0
-        while (true) {
-            try {
-                return if (postOnce(config.webhookUrl, body)) SendResult.OK else SendResult.REJECTED
-            } catch (e: IOException) {
-                if (!retry || attempt >= RETRY_DELAYS_MS.size) return SendResult.NETWORK
-                try {
-                    Thread.sleep(RETRY_DELAYS_MS[attempt++])
-                } catch (ie: InterruptedException) {
-                    return SendResult.NETWORK
-                }
+        while (System.currentTimeMillis() - item.receivedAt < MAX_AGE_MS) {
+            val config = store.load()
+            if (!config.enabled) return
+            val result = post(config, item)
+            store.saveLastResult(System.currentTimeMillis(), result)
+            if (result != SendResult.NETWORK) return
+            awaitRetry(context, retryDelayMs(attempt++))
+        }
+    }
+
+    /** Waits [delayMs]; when offline, wakes early as soon as a usable network is back (never before 5 s). */
+    private fun awaitRetry(context: Context, delayMs: Long) {
+        val minimum = retryDelayMs(0)
+        Thread.sleep(minimum)
+        val rest = delayMs - minimum
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        if (cm.activeNetwork != null) {
+            if (rest > 0) Thread.sleep(rest)
+            return
+        }
+        val back = CountDownLatch(1)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                // API 29+ reports right after this whether the app may use it (Doze, data saver).
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) back.countDown()
             }
+
+            override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+                if (!blocked) back.countDown()
+            }
+        }
+        cm.registerDefaultNetworkCallback(callback)
+        try {
+            back.await(retryDelayMs(Int.MAX_VALUE), TimeUnit.MILLISECONDS)
+        } finally {
+            cm.unregisterNetworkCallback(callback)
+        }
+    }
+
+    private fun post(config: AssistantConfig, item: Outgoing): SendResult {
+        if (!config.canSend) return SendResult.NOT_CONFIGURED
+        return try {
+            postOnce(config.webhookUrl, payload(config.token, item).toByteArray(Charsets.UTF_8))
+        } catch (e: IOException) {
+            SendResult.NETWORK
         }
     }
 
@@ -74,7 +117,7 @@ object WebhookSender {
      * read it.
      */
     @Throws(IOException::class)
-    private fun postOnce(url: String, body: ByteArray): Boolean {
+    private fun postOnce(url: String, body: ByteArray): SendResult {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
@@ -85,13 +128,14 @@ object WebhookSender {
             conn.setFixedLengthStreamingMode(body.size)
             conn.outputStream.use { it.write(body) }
             val code = conn.responseCode
+            if (code == 429 || code >= 500) return SendResult.NETWORK
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { r ->
                 val buf = CharArray(2000)
                 val n = r.read(buf)
                 if (n > 0) String(buf, 0, n) else ""
             }.orEmpty()
-            return isOkResponse(code, text)
+            return if (isOkResponse(code, text)) SendResult.OK else SendResult.REJECTED
         } finally {
             conn.disconnect()
         }

@@ -9,6 +9,10 @@
     <string name="assistant_listener_access">通知へのアクセス</string>
     <string name="assistant_access_on">オン</string>
     <string name="assistant_access_off">オフ</string>
+    <string name="assistant_connected">通知の受信に接続済み</string>
+    <string name="assistant_disconnected">通知の受信が切断されました。再接続しています…</string>
+    <string name="assistant_last_received">最後に受け取った通知：%1$s</string>
+    <string name="assistant_received_never">SMS・カカオトークの通知はまだありません</string>
     <string name="assistant_section_webhook">Apps Script ウェブアプリ</string>
     <string name="assistant_url">ウェブアプリの URL</string>
     <string name="assistant_url_hint">https://script.google.com/macros/s/ で始まります</string>

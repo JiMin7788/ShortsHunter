@@ -1,6 +1,6 @@
 /**
  * ShortsHunter personal assistant — mail relay (Google Apps Script web app).
- * The phone POSTs {"token": "...", "subject": "...", "body": "..."}; this puts a message with that subject and
+ * The phone POSTs {"token", "id", "receivedAt" (epoch ms), "subject", "body"}; this puts a message with that subject and
  * body straight into the mailbox of the account that owns the script (Gmail API messages.insert: nothing is
  * "sent", so the daily send limit does not apply). Labels: INBOX, UNREAD and LABEL_NAME.
  * Deployment steps: docs/personal/ASSISTANT_SETUP.md
@@ -13,7 +13,8 @@ const LABEL_NAME = '폰알림';
 
 /**
  * Run from the editor: asks for the Gmail permission, creates the label, and creates the token if there is none
- * yet (an existing token is kept). Prints the token in the execution log.
+ * yet (an existing token is kept). Prints the token in the execution log and puts one test message in the inbox,
+ * so a missing Gmail service or permission shows up here as an error.
  */
 function setup() {
   const props = PropertiesService.getScriptProperties();
@@ -25,7 +26,8 @@ function setup() {
   props.deleteProperty('LABEL_ID');
   Logger.log('Label "' + LABEL_NAME + '" id: ' + labelId());
   Logger.log('TOKEN (paste into the phone app): ' + token);
-  Logger.log('Messages go to: ' + Session.getEffectiveUser().getEmail());
+  insertMessage('[ShortsHunter] setup', 'Apps Script setup works.', new Date(), Utilities.getUuid());
+  Logger.log('Test message inserted for: ' + Session.getEffectiveUser().getEmail());
 }
 
 /** Run from the editor to replace the token (then paste the new one into the phone app). */
@@ -44,7 +46,8 @@ function doPost(e) {
     const subject = String(data.subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200);
     const body = String(data.body || '').slice(0, 10000);
     if (!subject) return reply({ ok: false, error: 'empty subject' });
-    insertMessage(subject, body);
+    const id = String(data.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) || Utilities.getUuid();
+    insertOnce(subject, body, mailDate(data.receivedAt), id);
     return reply({ ok: true });
   } catch (err) {
     return reply({ ok: false, error: 'bad request' });
@@ -55,14 +58,40 @@ function reply(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Inserts one message into the owner's mailbox. If the cached label was deleted, looks it up again once. */
-function insertMessage(subject, body) {
-  const raw = Utilities.base64EncodeWebSafe(rfc2822(subject, body), Utilities.Charset.UTF_8);
+/** The phone's notification time; the current time when missing or implausible (older than 2 days, in the future). */
+function mailDate(receivedAt) {
+  const now = Date.now();
+  const ok = typeof receivedAt === 'number' && receivedAt > now - 48 * 3600 * 1000 && receivedAt <= now;
+  return new Date(ok ? receivedAt : now);
+}
+
+/** Skips an id already inserted in the last 6 hours: the phone retries when an answer got lost on the way. */
+function insertOnce(subject, body, date, id) {
+  const cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock();
+  lock.tryLock(20000); // on timeout go on without it: a rare duplicate is better than a lost message
   try {
-    Gmail.Users.Messages.insert({ raw: raw, labelIds: ['INBOX', 'UNREAD', labelId()] }, 'me');
+    if (cache.get(id)) return;
+    insertMessage(subject, body, date, id);
+    cache.put(id, '1', 21600);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Inserts one message into the owner's mailbox. If the cached label was deleted, looks it up again once. */
+function insertMessage(subject, body, date, id) {
+  const raw = Utilities.base64EncodeWebSafe(rfc2822(subject, body, date, id), Utilities.Charset.UTF_8);
+  const insert = function () {
+    // dateHeader: Gmail sorts and searches by the Date header instead of the insertion time.
+    Gmail.Users.Messages.insert(
+      { raw: raw, labelIds: ['INBOX', 'UNREAD', labelId()] }, 'me', null, { internalDateSource: 'dateHeader' });
+  };
+  try {
+    insert();
   } catch (err) {
     PropertiesService.getScriptProperties().deleteProperty('LABEL_ID');
-    Gmail.Users.Messages.insert({ raw: raw, labelIds: ['INBOX', 'UNREAD', labelId()] }, 'me');
+    insert();
   }
 }
 
@@ -79,15 +108,15 @@ function labelId() {
 }
 
 /** Raw RFC 2822 message from and to the owner: UTF-8 subject (RFC 2047), base64 UTF-8 plain-text body. */
-function rfc2822(subject, body) {
+function rfc2822(subject, body, date, id) {
   const me = Session.getEffectiveUser().getEmail();
   const encodedBody = Utilities.base64Encode(body, Utilities.Charset.UTF_8).replace(/(.{76})/g, '$1\r\n');
   return [
     'From: ' + me,
     'To: ' + me,
     'Subject: ' + encodeHeader(subject),
-    'Date: ' + Utilities.formatDate(new Date(), 'GMT', "EEE, dd MMM yyyy HH:mm:ss '+0000'"),
-    'Message-ID: <' + Utilities.getUuid() + '@shortshunter.assistant>',
+    'Date: ' + Utilities.formatDate(date, 'GMT', "EEE, dd MMM yyyy HH:mm:ss '+0000'"),
+    'Message-ID: <' + id + '@shortshunter.assistant>',
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: base64',

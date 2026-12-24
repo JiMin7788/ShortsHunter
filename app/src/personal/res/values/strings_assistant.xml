@@ -9,6 +9,10 @@
     <string name="assistant_listener_access">Notification access</string>
     <string name="assistant_access_on">On</string>
     <string name="assistant_access_off">Off</string>
+    <string name="assistant_connected">Listener connected</string>
+    <string name="assistant_disconnected">Listener disconnected. Reconnecting…</string>
+    <string name="assistant_last_received">Last notification received: %1$s</string>
+    <string name="assistant_received_never">No text message or KakaoTalk notification received yet</string>
     <string name="assistant_section_webhook">Apps Script web app</string>
     <string name="assistant_url">Web app URL</string>
     <string name="assistant_url_hint">Starts with https://script.google.com/macros/s/</string>

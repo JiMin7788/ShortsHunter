@@ -1,10 +1,18 @@
 package com.shortshunter.app.assistant
 
 import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
 
 /** KakaoTalk room names seen since the process started (names only), newest first; shown in the settings screen. */
 object RecentRooms {
@@ -19,10 +27,24 @@ object RecentRooms {
     }
 }
 
+/** Whether the system currently has the listener connected; shown in the settings screen. */
+object ListenerStatus {
+    var connected by mutableStateOf(false)
+
+    fun hasAccess(context: Context): Boolean =
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    /** Asks the system to connect the listener again when access is granted but the connection is gone. */
+    fun reconnectIfNeeded(context: Context) {
+        if (connected || !hasAccess(context)) return
+        NotificationListenerService.requestRebind(ComponentName(context, AssistantNotificationListener::class.java))
+    }
+}
+
 /**
  * Personal build: forwards notifications of the default SMS app and KakaoTalk to the user's own Gmail through
- * [WebhookSender]. Everything else is ignored; [mailFor] drops secret codes and rooms that are not allowed.
- * Notification text is only held in memory until it is sent.
+ * [WebhookSender]. Everything else is ignored; [noteFrom] drops the owner's own replies, [mailFor] drops secret
+ * codes and rooms that are not allowed. Notification text is only held in memory until it is sent.
  */
 class AssistantNotificationListener : NotificationListenerService() {
 
@@ -30,6 +52,20 @@ class AssistantNotificationListener : NotificationListenerService() {
     // (re-post, reminder) is not sent twice.
     private val lastForwarded = object : LinkedHashMap<String, Int>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Int>?): Boolean = size > 200
+    }
+
+    override fun onListenerConnected() {
+        ListenerStatus.connected = true
+    }
+
+    override fun onListenerDisconnected() {
+        ListenerStatus.connected = false
+        ListenerStatus.reconnectIfNeeded(this)
+    }
+
+    override fun onDestroy() {
+        ListenerStatus.connected = false
+        super.onDestroy()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -40,25 +76,35 @@ class AssistantNotificationListener : NotificationListenerService() {
         }
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
-        val extras = n.extras
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
-            ?.toString().orEmpty()
-        val room = if (source == Source.KAKAO) {
-            (extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
-                ?.toString()
-        } else {
-            null
-        }
-        val note = IncomingNote(source, title, room, text)
-        if (source == Source.KAKAO && text.isNotBlank()) RecentRooms.add(roomOf(note))
+        val store = AssistantStore(this)
+        store.saveLastReceivedAt(sbn.postTime)
 
-        val config = AssistantStore(this).load()
-        val mail = mailFor(config, note) ?: return
-        val hash = 31 * mail.hashCode() + n.`when`.hashCode()
+        val extras = n.extras
+        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val message = style?.messages?.lastOrNull()
+        val note = noteFrom(
+            source = source,
+            title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
+            text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
+                ?.toString().orEmpty(),
+            room = (extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+                ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT))?.toString(),
+            last = message?.let {
+                LastMessage(it.person?.name?.toString(), it.text?.toString(), isOwner(it.person, style.user))
+            },
+        ) ?: return
+        if (source == Source.KAKAO && note.text.isNotBlank()) RecentRooms.add(roomOf(note))
+
+        val mail = mailFor(store.load(), note) ?: return
+        val messageTime = message?.timestamp ?: n.`when`
+        val hash = 31 * mail.hashCode() + messageTime.hashCode()
         if (lastForwarded.put(sbn.key, hash) == hash) return
-        WebhookSender.send(this, config, mail)
+        WebhookSender.send(this, mail, sbn.postTime)
     }
+
+    /** Android marks the owner's messages with no sender; some apps use the style's own user (same key) instead. */
+    private fun isOwner(sender: Person?, user: Person): Boolean =
+        sender == null || (sender.key != null && sender.key == user.key)
 
     private companion object {
         const val KAKAO_PACKAGE = "com.kakao.talk"
