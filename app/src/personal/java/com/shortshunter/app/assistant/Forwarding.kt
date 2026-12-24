@@ -161,6 +161,7 @@ fun mailFor(config: AssistantConfig, note: IncomingNote): Mail? {
             Mail(SUBJECT_KAKAO + room, if (sender != room && sender.isNotEmpty()) "$sender: $text" else text)
         }
         Source.APP -> {
+            if (isOwnMail(note)) return null
             val title = note.title.trim()
             val head = note.room ?: title
             val body = if (note.room != null && title.isNotEmpty()) "$title: $text" else text
@@ -168,6 +169,14 @@ fun mailFor(config: AssistantConfig, note: IncomingNote): Mail? {
         }
     }
 }
+
+/**
+ * True when an added mail app announces a mail this forwarder sent: forwarding that would create another mail, and so
+ * on without end. The subject of such a mail starts with one of our prefixes; "[app]" stops every other case after one.
+ */
+private fun isOwnMail(note: IncomingNote): Boolean =
+    listOf(SUBJECT_SMS.trim(), SUBJECT_KAKAO.trim(), "[${note.app.orEmpty()}]")
+        .any { it in note.title || it in note.text || it in note.room.orEmpty() }
 
 /** JSON string literal for [s] (quotes included). */
 internal fun jsonString(s: String): String = buildString(s.length + 2) {

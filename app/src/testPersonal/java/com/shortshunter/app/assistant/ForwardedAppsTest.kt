@@ -44,6 +44,14 @@ class ForwardedAppsTest {
     }
 
     @Test
+    fun ownMailsAnnouncedByAMailAppAreNotForwardedAgain() {
+        assertNull(mail("me", "[카톡] 가족방\n누나: 안녕"))
+        assertNull(mail("me", "[문자] 아빠"))
+        assertNull(mail("me", "[HelloLMS] 새 과제"))
+        assertEquals(Mail("[HelloLMS] 교수님", "[공지] 휴강"), mail("교수님", "[공지] 휴강"))
+    }
+
+    @Test
     fun storedFormatRoundTrips() {
         val apps = listOf(ForwardedApp("a.b", "Hello LMS"), ForwardedApp("c.d", "은행", enabled = false))
         assertEquals(apps, decodeApps(encodeApps(apps)))

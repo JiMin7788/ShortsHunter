@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** Never forwarded: it announces every mail the forwarder itself delivers. Other accounts use Gmail's own forwarding. */
+internal const val GMAIL_PACKAGE = "com.google.android.gm"
+
 /** An app whose notifications are forwarded besides SMS and KakaoTalk; [label] names it in the mail subject. */
 data class ForwardedApp(val pkg: String, val label: String, val enabled: Boolean = true)
 
@@ -32,7 +35,7 @@ internal fun decodeApps(s: String): List<ForwardedApp> = s.lines().mapNotNull { 
 class ForwardedAppsStore private constructor(context: Context) {
 
     private val prefs = context.getSharedPreferences("forwarded_apps", Context.MODE_PRIVATE)
-    private val flow = MutableStateFlow(decodeApps(prefs.getString(APPS, null).orEmpty()))
+    private val flow = MutableStateFlow(decodeApps(prefs.getString(APPS, null).orEmpty()).filter { it.pkg != GMAIL_PACKAGE })
     val apps: StateFlow<List<ForwardedApp>> = flow.asStateFlow()
 
     /** HelloLMS was found and added once; it is not added again after the user removes it. */
@@ -64,11 +67,11 @@ class ForwardedAppsStore private constructor(context: Context) {
 }
 
 /**
- * Apps with a launcher icon, by name; without this app, KakaoTalk and the SMS app, which have their own switches.
+ * Apps with a launcher icon, by name; without this app, Gmail, KakaoTalk and the SMS app, which have their own switches.
  * Slow (reads every label): call it off the main thread.
  */
 internal fun installedApps(context: Context): List<ForwardedApp> {
-    val own = setOf(context.packageName, KAKAO_PACKAGE, Telephony.Sms.getDefaultSmsPackage(context))
+    val own = setOf(context.packageName, GMAIL_PACKAGE, KAKAO_PACKAGE, Telephony.Sms.getDefaultSmsPackage(context))
     val pm = context.packageManager
     return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
         .filter { it.activityInfo.packageName !in own }
