@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +51,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Personal build: assistant settings (notification → own Gmail). Its own launcher entry; edits save at once. */
+/** Personal build: checklist and notification forwarding (→ own Gmail). Its own launcher entry; edits save at once. */
 class AssistantActivity : ComponentActivity() {
 
     private var resumeTick by mutableIntStateOf(0)
@@ -61,7 +63,17 @@ class AssistantActivity : ComponentActivity() {
             ShortsHunterTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                        AssistantScreen(resumeTick = resumeTick, onBack = { finish() })
+                        var forwarding by rememberSaveable { mutableStateOf(false) }
+                        BackHandler(enabled = forwarding) { forwarding = false }
+                        if (forwarding) {
+                            AssistantScreen(resumeTick = resumeTick, onBack = { forwarding = false })
+                        } else {
+                            ChecklistScreen(
+                                resumeTick = resumeTick,
+                                onOpenForwarding = { forwarding = true },
+                                onBack = { finish() },
+                            )
+                        }
                     }
                 }
             }
@@ -71,6 +83,7 @@ class AssistantActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ListenerStatus.reconnectIfNeeded(this)
+        ChecklistAlarms.arm(this, catchUp = true)
         resumeTick++
     }
 }
@@ -89,7 +102,7 @@ private fun AssistantScreen(resumeTick: Int, onBack: () -> Unit) {
     val listenerOn = remember(resumeTick) { ListenerStatus.hasAccess(context) }
     val lastReceivedAt = remember(resumeTick) { store.lastReceivedAt() }
 
-    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.assistant_title), onBack = onBack) }) { inner ->
+    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.checklist_open_forwarding), onBack = onBack) }) { inner ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

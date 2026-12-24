@@ -1,0 +1,183 @@
+package com.shortshunter.app.assistant
+
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.shortshunter.app.R
+import com.shortshunter.app.effects.SirenPlayer
+import com.shortshunter.app.effects.VibrationController
+import com.shortshunter.app.env.CallStateMonitor
+import com.shortshunter.app.settings.SettingsRepository
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+
+/**
+ * Rings (the app's siren + vibration, at the siren volume from Settings) until every item whose time has passed is
+ * checked, or the day ends. Calls win (P4): silent during a call, on again afterwards. Unlike the Shorts siren it keeps
+ * ringing with the screen off, because it is an alarm clock (the owner's request, personal build only).
+ */
+class ChecklistAlarmService : Service() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val scope = MainScope()
+    private lateinit var store: ChecklistStore
+    private lateinit var siren: SirenPlayer
+    private lateinit var vibration: VibrationController
+    private lateinit var calls: CallStateMonitor
+    private lateinit var wakeLock: PowerManager.WakeLock
+    private var volume: Float? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        running = true
+        store = ChecklistStore.get(this)
+        siren = SirenPlayer(this)
+        vibration = VibrationController(this)
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ShortsHunter:checklist")
+            .apply { setReferenceCounted(false) }
+        calls = CallStateMonitor(this) { inCall -> if (inCall) silence() else beat() }
+        calls.start()
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.checklist_channel), NotificationManager.IMPORTANCE_HIGH)
+                .apply { setSound(null, null) }, // the siren is the sound
+        )
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        foreground()
+        if (store.state.value.ringing(LocalDateTime.now()).isEmpty()) {
+            finish()
+            return START_NOT_STICKY
+        }
+        running = true // also when a new alarm arrives between finish() and onDestroy()
+        store.ringing = true
+        wakeLock.acquire(WAKE_MS)
+        openScreen()
+        scope.launch {
+            volume = SettingsRepository.get(this@ChecklistAlarmService).settings.first().sirenVolume
+            beat()
+        }
+        scope.launch { store.state.collect { stopWhenChecked() } }
+        return START_STICKY
+    }
+
+    /** Every few seconds: keeps the CPU awake, the sound and its volume up, and the notification present. */
+    private fun beat() {
+        handler.removeCallbacksAndMessages(null)
+        if (!running || stopWhenChecked()) return
+        val level = volume ?: return
+        wakeLock.acquire(WAKE_MS)
+        foreground()
+        if (!calls.isInCall()) {
+            siren.start(level)
+            vibration.pulse(PULSES)
+        }
+        handler.postDelayed(::beat, BEAT_MS)
+    }
+
+    private fun silence() {
+        siren.stop()
+        vibration.cancel()
+    }
+
+    private fun stopWhenChecked(): Boolean {
+        if (store.state.value.ringing(LocalDateTime.now()).isNotEmpty()) return false
+        finish()
+        return true
+    }
+
+    private fun finish() {
+        running = false
+        store.ringing = false
+        silence()
+        handler.removeCallbacksAndMessages(null)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        running = false
+        silence()
+        calls.stop()
+        handler.removeCallbacksAndMessages(null)
+        scope.cancel()
+        if (wakeLock.isHeld) wakeLock.release()
+        super.onDestroy()
+    }
+
+    /**
+     * Screen on and unlocked: Android shows a full-screen notification only as a banner, so open the screen directly.
+     * Allowed while our accessibility service is on; otherwise the system ignores it and the banner remains.
+     */
+    private fun openScreen() {
+        val unlocked = getSystemService(PowerManager::class.java).isInteractive &&
+            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (!unlocked) return
+        try {
+            startActivity(ChecklistPopupActivity.intent(this, alarm = true))
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "alarm screen not opened", e)
+        }
+    }
+
+    private fun foreground() {
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
+    }
+
+    private fun notification(): Notification {
+        val open = PendingIntent.getActivity(
+            this, 1, ChecklistPopupActivity.intent(this, alarm = true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val names = store.state.value.ringing(LocalDateTime.now()).joinToString(", ") { it.name }
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(getString(R.string.checklist_alarm_title))
+            .setContentText(names)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open)
+            .setFullScreenIntent(open, true)
+            .build()
+    }
+
+    companion object {
+        private const val TAG = "ChecklistAlarm"
+        private const val CHANNEL = "checklist_alarm"
+        private const val NOTIFICATION_ID = 71
+        private const val BEAT_MS = 5_000L
+        private const val WAKE_MS = 15_000L
+        private const val PULSES = 3
+
+        /** True while the service exists in this process and has not finished. Main thread. */
+        var running = false
+            private set
+    }
+}

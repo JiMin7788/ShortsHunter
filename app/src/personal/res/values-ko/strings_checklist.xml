@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_item_workout">운동</string>
+    <string name="checklist_item_recovery">운동 후 보충</string>
+    <string name="checklist_item_supplements">영양제</string>
+    <string name="checklist_channel">체크리스트 알람</string>
+    <string name="checklist_alarm_title">체크할 시간이에요</string>
+    <string name="checklist_alarm_body">항목을 모두 체크하면 알람이 꺼져요.</string>
+    <string name="checklist_all_done">다 했어요!</string>
+    <string name="checklist_before_shorts">쇼츠 보기 전에 이것부터 해요</string>
+    <string name="checklist_close">닫기</string>
+    <string name="checklist_open_forwarding">알림 전달 설정 (Gmail)</string>
+    <string name="checklist_section_today">오늘 체크리스트</string>
+    <string name="checklist_section_todos">할 일</string>
+    <string name="checklist_clear_done">완료한 할 일 지우기</string>
+    <string name="checklist_add_label">할 일 추가</string>
+    <string name="checklist_add_hint">한 줄에 하나씩 적어요. 마감이 있으면 2026-12-31처럼 날짜로 시작해요.</string>
+    <string name="checklist_add">추가</string>
+    <string name="checklist_section_alarms">알람</string>
+    <string name="checklist_alarms_caption">매일 울리고, 체크할 때까지 꺼지지 않아요. 미리 체크하면 울리지 않아요.</string>
+    <string name="checklist_alarm_time">알람 시각</string>
+    <string name="checklist_section_shorts">쇼츠 보기 전</string>
+    <string name="checklist_shorts">체크리스트 먼저 보기</string>
+    <string name="checklist_shorts_caption">쇼츠·릴스·TikTok을 열면 보여요. 닫은 뒤 10분 동안은 다시 나오지 않아요.</string>
+    <string name="checklist_permission_needed">권한 필요</string>
+    <string name="checklist_permission_notifications">알림</string>
+    <string name="checklist_permission_full_screen">전체 화면 알람</string>
+    <string name="checklist_permission_exact">정확한 알람</string>
+</resources>

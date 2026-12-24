@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_item_workout">運動</string>
+    <string name="checklist_item_recovery">運動後補充</string>
+    <string name="checklist_item_supplements">營養品</string>
+    <string name="checklist_channel">清單鬧鐘</string>
+    <string name="checklist_alarm_title">該打勾了</string>
+    <string name="checklist_alarm_body">全部勾選後鬧鐘才會停止。</string>
+    <string name="checklist_all_done">全部完成！</string>
+    <string name="checklist_before_shorts">看 Shorts 之前先完成這些</string>
+    <string name="checklist_close">關閉</string>
+    <string name="checklist_open_forwarding">通知轉寄設定（Gmail）</string>
+    <string name="checklist_section_today">今日清單</string>
+    <string name="checklist_section_todos">待辦</string>
+    <string name="checklist_clear_done">清除已完成</string>
+    <string name="checklist_add_label">新增待辦</string>
+    <string name="checklist_add_hint">每行一項。有截止日期時以 2026-12-31 這樣的日期開頭。</string>
+    <string name="checklist_add">新增</string>
+    <string name="checklist_section_alarms">鬧鐘</string>
+    <string name="checklist_alarms_caption">每天響鈴，勾選之前不會停止。提前勾選則不響。</string>
+    <string name="checklist_alarm_time">鬧鐘時間</string>
+    <string name="checklist_section_shorts">看 Shorts 之前</string>
+    <string name="checklist_shorts">先顯示清單</string>
+    <string name="checklist_shorts_caption">開啟 Shorts、Reels 或 TikTok 時顯示。關閉後 10 分鐘內不再出現。</string>
+    <string name="checklist_permission_needed">需要權限</string>
+    <string name="checklist_permission_notifications">通知</string>
+    <string name="checklist_permission_full_screen">全螢幕鬧鐘</string>
+    <string name="checklist_permission_exact">精確鬧鐘</string>
+</resources>

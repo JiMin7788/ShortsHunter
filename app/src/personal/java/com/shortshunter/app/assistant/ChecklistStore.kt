@@ -1,0 +1,62 @@
+package com.shortshunter.app.assistant
+
+import android.content.Context
+import androidx.core.content.edit
+import com.shortshunter.app.R
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** The checklist in app-private SharedPreferences (file `checklist`), shared process-wide. Main thread only. */
+class ChecklistStore private constructor(private val context: Context) {
+
+    private val prefs = context.getSharedPreferences("checklist", Context.MODE_PRIVATE)
+    private val flow = MutableStateFlow(load())
+    val state: StateFlow<Checklist> = flow.asStateFlow()
+
+    /** Time (epoch ms) of the armed alarm, 0 = none. In the past and not fired = missed (phone was off). */
+    var armedAt: Long
+        get() = prefs.getLong(ARMED_AT, 0L)
+        set(value) = prefs.edit { putLong(ARMED_AT, value) }
+
+    /** True while the alarm rings; still true after a reboot or process death = it was cut off. */
+    var ringing: Boolean
+        get() = prefs.getBoolean(RINGING, false)
+        set(value) = prefs.edit { putBoolean(RINGING, value) }
+
+    /** Stores the change and re-arms the next alarm. */
+    fun update(transform: (Checklist) -> Checklist) {
+        val next = transform(flow.value)
+        prefs.edit {
+            putString(ITEMS, encodeItems(next.items))
+            putString(TODOS, encodeTodos(next.todos))
+            putBoolean(BEFORE_SHORTS, next.showBeforeShorts)
+        }
+        flow.value = next
+        ChecklistAlarms.arm(context)
+    }
+
+    private fun load() = Checklist(
+        items = prefs.getString(ITEMS, null)?.let(::decodeItems) ?: defaults(),
+        todos = prefs.getString(TODOS, null)?.let(::decodeTodos).orEmpty(),
+        showBeforeShorts = prefs.getBoolean(BEFORE_SHORTS, true),
+    )
+
+    private fun defaults() = listOf(
+        DailyItem("workout", context.getString(R.string.checklist_item_workout), 17 * 60 + 30),
+        DailyItem("recovery", context.getString(R.string.checklist_item_recovery), 18 * 60 + 30),
+        DailyItem("supplements", context.getString(R.string.checklist_item_supplements), 19 * 60),
+    )
+
+    companion object {
+        private const val ITEMS = "items"
+        private const val TODOS = "todos"
+        private const val BEFORE_SHORTS = "show_before_shorts"
+        private const val ARMED_AT = "armed_at"
+        private const val RINGING = "ringing"
+        private var instance: ChecklistStore? = null
+
+        fun get(context: Context): ChecklistStore =
+            instance ?: ChecklistStore(context.applicationContext).also { instance = it }
+    }
+}

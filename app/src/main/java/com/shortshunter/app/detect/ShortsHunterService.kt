@@ -146,6 +146,7 @@ class ShortsHunterService : AccessibilityService() {
             onError = { Log.w(TAG, "alert effect or observer failed", it) },
             onTransition = { prev, event, next, now ->
                 ServiceStatus.publish(next.state)
+                if (next.shortsVisible && !prev.shortsVisible) ShortFormHook.onEntered?.invoke(this)
                 rearm?.onTransition(prev, next, now) // FZ5: persist / clear the re-arm (synchronous)
                 statsRepo.add(statsTracker.onTransition(prev, event, next, now)) // memory now, writes coalesced
             },
@@ -212,7 +213,10 @@ class ShortsHunterService : AccessibilityService() {
         }
         val pkg = event.packageName?.toString() ?: return
         val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-        val className = event.className?.toString()
+        val eventClass = event.className?.toString()
+        // Personal build: its full-screen activities count as leaving Shorts, like MainActivity.
+        val ownScreen = pkg == packageName && eventClass in ShortFormHook.ownScreens
+        val className = if (ownScreen) MAIN_ACTIVITY else eventClass
         // §6 pipeline in VisibilityTracker (settings gate, screen-off guard, GoneFilter, throttle, dedup).
         if (vis.onEvent(pkg, isWindowChange, className) && isWindowChange) lastWindowClass[pkg] = className.orEmpty()
     }

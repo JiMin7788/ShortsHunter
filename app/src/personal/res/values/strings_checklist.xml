@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_item_workout">Workout</string>
+    <string name="checklist_item_recovery">Post-workout supplement</string>
+    <string name="checklist_item_supplements">Supplements</string>
+    <string name="checklist_channel">Checklist alarm</string>
+    <string name="checklist_alarm_title">Time to check this off</string>
+    <string name="checklist_alarm_body">The alarm stops when every item is checked.</string>
+    <string name="checklist_all_done">All done!</string>
+    <string name="checklist_before_shorts">Finish these before Shorts</string>
+    <string name="checklist_close">Close</string>
+    <string name="checklist_open_forwarding">Notification forwarding (Gmail)</string>
+    <string name="checklist_section_today">Today</string>
+    <string name="checklist_section_todos">To-dos</string>
+    <string name="checklist_clear_done">Remove done</string>
+    <string name="checklist_add_label">Add to-dos</string>
+    <string name="checklist_add_hint">One per line. Start with a date like 2026-12-31 for a deadline.</string>
+    <string name="checklist_add">Add</string>
+    <string name="checklist_section_alarms">Alarms</string>
+    <string name="checklist_alarms_caption">Rings every day until checked. Items checked beforehand don\'t ring.</string>
+    <string name="checklist_alarm_time">Alarm time</string>
+    <string name="checklist_section_shorts">Before Shorts</string>
+    <string name="checklist_shorts">Show the checklist first</string>
+    <string name="checklist_shorts_caption">When you open Shorts, Reels or TikTok. Not again for 10 minutes after closing it.</string>
+    <string name="checklist_permission_needed">Needs permission</string>
+    <string name="checklist_permission_notifications">Notifications</string>
+    <string name="checklist_permission_full_screen">Full-screen alarm</string>
+    <string name="checklist_permission_exact">Exact alarms</string>
+    <string name="checklist_time" translatable="false">%1$02d:%2$02d</string>
+    <string name="checklist_dday" translatable="false">D-DAY</string>
+    <string name="checklist_days_left" translatable="false">D-%1$d</string>
+    <string name="checklist_days_over" translatable="false">D+%1$d</string>
+</resources>

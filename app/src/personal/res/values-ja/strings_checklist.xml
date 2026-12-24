@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_item_workout">運動</string>
+    <string name="checklist_item_recovery">運動後の補給</string>
+    <string name="checklist_item_supplements">サプリメント</string>
+    <string name="checklist_channel">チェックリストのアラーム</string>
+    <string name="checklist_alarm_title">チェックする時間です</string>
+    <string name="checklist_alarm_body">すべてチェックするとアラームが止まります。</string>
+    <string name="checklist_all_done">全部できました！</string>
+    <string name="checklist_before_shorts">ショートの前に、まずこれを終わらせましょう</string>
+    <string name="checklist_close">閉じる</string>
+    <string name="checklist_open_forwarding">通知の転送設定（Gmail）</string>
+    <string name="checklist_section_today">今日のチェックリスト</string>
+    <string name="checklist_section_todos">やること</string>
+    <string name="checklist_clear_done">完了したものを削除</string>
+    <string name="checklist_add_label">やることを追加</string>
+    <string name="checklist_add_hint">1 行に 1 つ書きます。期限があれば 2026-12-31 のように日付で始めます。</string>
+    <string name="checklist_add">追加</string>
+    <string name="checklist_section_alarms">アラーム</string>
+    <string name="checklist_alarms_caption">毎日鳴り、チェックするまで止まりません。先にチェックすると鳴りません。</string>
+    <string name="checklist_alarm_time">アラームの時刻</string>
+    <string name="checklist_section_shorts">ショートの前</string>
+    <string name="checklist_shorts">先にチェックリストを表示</string>
+    <string name="checklist_shorts_caption">ショート・リール・TikTok を開くと表示します。閉じてから 10 分間は再表示しません。</string>
+    <string name="checklist_permission_needed">権限が必要</string>
+    <string name="checklist_permission_notifications">通知</string>
+    <string name="checklist_permission_full_screen">全画面アラーム</string>
+    <string name="checklist_permission_exact">正確なアラーム</string>
+</resources>
