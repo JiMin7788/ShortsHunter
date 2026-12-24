@@ -83,8 +83,9 @@ class MainActivity : ComponentActivity() {
 
 private enum class Screen { Home, Stats, Settings }
 
+/** Internal: the personal build shows it as one tab of its own activity. */
 @Composable
-private fun AppNav(settings: AppSettings, resumeTick: Int) {
+internal fun AppNav(settings: AppSettings, resumeTick: Int) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     if (!settings.onboardingDone) {
         // Setup always ends on Home, also when it was re-run from Settings.

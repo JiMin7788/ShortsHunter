@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">Today</string>
+    <string name="tab_shorts">Shorts</string>
+    <string name="tab_alerts">Alerts</string>
+    <string name="hero_rest">A day off</string>
+    <string name="hero_start">Time to switch it on</string>
+    <string name="hero_going">Halfway to a model life</string>
+    <string name="hero_done">A model day. Well done!</string>
+    <string name="hero_progress">%1$d of %2$d done today</string>
+    <string name="apps_section">Other apps</string>
+    <string name="apps_add">Add an app</string>
+    <string name="apps_remove">Remove</string>
+    <string name="apps_caption">Turned-on apps are forwarded with their name in the subject, like [HelloLMS]. Secret codes are left out here too.</string>
+    <string name="apps_lms_missing">HelloLMS wasn\'t found on this phone. If your school\'s app has another name, add it below.</string>
+    <string name="apps_pick_title">Choose apps</string>
+    <string name="apps_search">Search apps</string>
+</resources>

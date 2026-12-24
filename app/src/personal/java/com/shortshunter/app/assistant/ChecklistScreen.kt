@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -32,7 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -46,23 +51,24 @@ import com.shortshunter.app.ui.components.TimeRow
 import java.time.LocalDate
 import java.util.UUID
 
-/** Home of the assistant: today's items, one-off to-dos, alarm times and the way to the forwarding settings. */
+/** Today tab: progress, today's items, one-off to-dos and alarm times. */
 @Composable
-internal fun ChecklistScreen(resumeTick: Int, onOpenForwarding: () -> Unit, onBack: () -> Unit) {
+internal fun ChecklistScreen(resumeTick: Int) {
     val context = LocalContext.current
     val store = remember(context) { ChecklistStore.get(context) }
     val list by store.state.collectAsState()
     val today = remember(resumeTick) { LocalDate.now() }
     var newTodos by rememberSaveable { mutableStateOf("") }
 
-    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.assistant_title), onBack = onBack) }) { inner ->
+    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.app_name)) }) { inner ->
         Column(
             Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            val active = list.items.filter { it.enabled }
+            TodayCard(done = active.count { it.isDone(today) }, total = active.size)
             AlarmPermissions(resumeTick)
-            NavRow(label = stringResource(R.string.checklist_open_forwarding), onClick = onOpenForwarding)
 
             SectionHeader(stringResource(R.string.checklist_section_today))
             list.items.filter { it.enabled }.sortedBy { it.minute }.forEach { item ->
@@ -125,6 +131,34 @@ internal fun ChecklistScreen(resumeTick: Int, onOpenForwarding: () -> Unit, onBa
                 caption = stringResource(R.string.checklist_shorts_caption),
                 checked = list.showBeforeShorts,
                 onCheckedChange = { on -> store.update { it.copy(showBeforeShorts = on) } },
+            )
+        }
+    }
+}
+
+/** Today's progress on the icon's sunrise gradient. */
+@Composable
+private fun TodayCard(done: Int, total: Int) {
+    val ink = colorResource(R.color.hero_ink)
+    val sky = Brush.linearGradient(listOf(colorResource(R.color.hero_start), colorResource(R.color.hero_end)))
+    val title = when {
+        total == 0 -> R.string.hero_rest
+        done == 0 -> R.string.hero_start
+        done < total -> R.string.hero_going
+        else -> R.string.hero_done
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(sky).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(title), color = ink, style = MaterialTheme.typography.headlineSmall)
+        if (total > 0) {
+            Text(stringResource(R.string.hero_progress, done, total), color = ink)
+            LinearProgressIndicator(
+                progress = { done.toFloat() / total },
+                color = colorResource(R.color.hero_halo),
+                trackColor = ink.copy(alpha = 0.3f),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

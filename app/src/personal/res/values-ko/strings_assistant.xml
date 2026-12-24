@@ -1,24 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_launcher_label">SH 비서</string>
-    <string name="assistant_listener_label">ShortsHunter 비서</string>
-    <string name="assistant_title">비서</string>
+    <string name="assistant_listener_label">갓생ON 비서</string>
     <string name="assistant_section_forward">Gmail로 보내기</string>
     <string name="assistant_enabled">알림 보내기</string>
-    <string name="assistant_enabled_caption">문자와 허용한 카카오톡 방의 알림을 내 Gmail로 보내요.</string>
+    <string name="assistant_enabled_caption">문자, 허용한 카카오톡 방, 추가한 앱의 알림을 내 Gmail로 보내요.</string>
     <string name="assistant_listener_access">알림 접근 권한</string>
     <string name="assistant_access_on">켜짐</string>
     <string name="assistant_access_off">꺼짐</string>
     <string name="assistant_connected">알림 수신 연결됨</string>
     <string name="assistant_disconnected">알림 수신 연결이 끊겼어요. 다시 연결하는 중…</string>
     <string name="assistant_last_received">마지막으로 받은 알림: %1$s</string>
-    <string name="assistant_received_never">아직 받은 문자·카카오톡 알림이 없어요</string>
+    <string name="assistant_received_never">아직 받은 알림이 없어요</string>
     <string name="assistant_section_webhook">Apps Script 웹 앱</string>
     <string name="assistant_url">웹 앱 URL</string>
     <string name="assistant_url_hint">https://script.google.com/macros/s/ 로 시작해요</string>
     <string name="assistant_token">비밀 토큰</string>
     <string name="assistant_test">테스트 메일 보내기</string>
-    <string name="assistant_test_body">ShortsHunter 비서에서 보낸 테스트 메일이에요.</string>
+    <string name="assistant_test_body">갓생ON 비서에서 보낸 테스트 메일이에요.</string>
     <string name="assistant_last_result">마지막 전송 (%1$s): %2$s</string>
     <string name="assistant_result_ok">보냈어요</string>
     <string name="assistant_result_not_configured">URL 또는 토큰이 없어요</string>

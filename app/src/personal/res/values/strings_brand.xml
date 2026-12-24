@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Personal build name: the store strings that name the app, with "갓생ON" instead. -->
+<resources>
+    <string name="app_name" translatable="false">갓생ON</string>
+    <string name="a11y_service_label">갓생ON Detection</string>
+    <string name="onb_intro_title">Welcome to 갓생ON</string>
+    <string name="onb_a11y_intro">갓생ON uses an Android accessibility service.</string>
+    <string name="onb_a11y_consent_hint">Tapping the button below means you agree to the above and takes you to Accessibility settings. There, turn on \"갓생ON Detection\".\nIf you don\'t agree, you can\'t use detection. You can come back to this screen and agree at any time.</string>
+    <string name="onb_activity_body">To stop the siren, you have to walk a set number of steps. 갓생ON counts them with your phone\'s step sensor, which needs the \"Physical activity\" permission.\n\nSteps are counted only on your device. The app keeps just a daily count of the steps you walk to stop sirens (shown in Stats) and never sends it anywhere.</string>
+    <string name="onb_battery_body">Some phones, like Samsung, force-close background services to save battery. If that happens, 갓생ON may miss short-form videos while you watch.\n\nIn battery optimization settings, set 갓생ON to \"Don\'t optimize\" (or \"Unrestricted\").</string>
+    <string name="onb_done_body">From now on, 갓생ON will let you know when you watch Shorts, Reels or TikTok. In Settings, you can choose the apps, set daily free time, and change the vibration, wait time, siren volume, steps to unlock and bedtime. Your progress shows up in Stats.</string>
+    <string name="stats_empty">No stats yet. Once 갓생ON detects short-form videos, your watch time and wins show up here.</string>
+</resources>

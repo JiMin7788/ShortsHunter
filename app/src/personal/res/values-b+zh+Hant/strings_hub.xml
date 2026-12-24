@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">今日</string>
+    <string name="tab_shorts">短影音</string>
+    <string name="tab_alerts">通知</string>
+    <string name="hero_rest">今天休息</string>
+    <string name="hero_start">今天也自律起來吧</string>
+    <string name="hero_going">正在變自律！</string>
+    <string name="hero_done">今天圓滿完成！</string>
+    <string name="hero_progress">今天完成 %1$d/%2$d 項</string>
+    <string name="apps_section">其他應用程式</string>
+    <string name="apps_add">新增應用程式</string>
+    <string name="apps_remove">刪除</string>
+    <string name="apps_caption">已開啟應用程式的通知會附上名稱寄出，例如 [HelloLMS]。含驗證碼的通知同樣不會寄出。</string>
+    <string name="apps_lms_missing">在這支手機上找不到 HelloLMS。如果學校應用程式的名稱不同，請在下方手動新增。</string>
+    <string name="apps_pick_title">選擇應用程式</string>
+    <string name="apps_search">搜尋應用程式</string>
+</resources>

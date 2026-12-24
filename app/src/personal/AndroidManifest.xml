@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Personal build type only (sideloaded, never published). Store builds (debug / release) do not merge this file,
      so P1 ("our code makes no network calls") still holds for them. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -16,12 +17,20 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- App picker for notification forwarding: apps with a launcher icon. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application android:name=".assistant.AssistantApp">
-        <!-- Second launcher entry: assistant settings. -->
+        <!-- One app, one icon: AssistantActivity shows the store app's screens as a tab. -->
+        <activity android:name=".MainActivity" tools:node="remove" />
         <activity
             android:name=".assistant.AssistantActivity"
-            android:exported="true"
-            android:label="@string/assistant_launcher_label">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

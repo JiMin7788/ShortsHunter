@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Personal build name: the store strings that name the app, with "갓생ON" instead. -->
+<resources>
+    <string name="a11y_service_label">갓생ON 検出</string>
+    <string name="onb_intro_title">갓생ON へようこそ</string>
+    <string name="onb_a11y_intro">갓생ON は Android のユーザー補助サービスを使用します。</string>
+    <string name="onb_a11y_consent_hint">下のボタンをタップすると、上記の内容に同意したことになり、ユーザー補助の設定画面に移動します。そこで「갓생ON 検出」をオンにしてください。\n同意しない場合は、検出機能を使えません。いつでもこの画面に戻って同意できます。</string>
+    <string name="onb_activity_body">サイレンを止めるには、決められた歩数を歩く必要があります。갓생ON はスマートフォンの歩数センサーで歩数を数えるため、「身体活動」の権限が必要です。\n\n歩数は端末内でのみ数えます。残るのは、サイレンを止めるために歩いた歩数の1日ごとの合計（統計に表示）だけで、どこにも送信されることはありません。</string>
+    <string name="onb_battery_body">Samsung など一部のスマートフォンは、電池を節約するためにバックグラウンドのサービスを強制終了します。そうなると、ショート動画を見ていても 갓생ON が検出できないことがあります。\n\n電池の最適化の設定で、갓생ON を「最適化しない」（または「制限なし」）に設定してください。</string>
+    <string name="onb_done_body">これからは、ショート、リール、TikTok を見ると 갓생ON がお知らせします。設定では、対象のアプリ、1日のフリータイム、バイブレーション、待ち時間、サイレンの音量、解除に必要な歩数、就寝時間を変更できます。記録は統計で確認できます。</string>
+    <string name="stats_empty">まだ統計はありません。갓생ON がショート動画を検出すると、視聴時間や我慢できた回数がここに表示されます。</string>
+</resources>

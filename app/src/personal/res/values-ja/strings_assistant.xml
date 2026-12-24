@@ -1,24 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_launcher_label">SH アシスタント</string>
-    <string name="assistant_listener_label">ShortsHunter アシスタント</string>
-    <string name="assistant_title">アシスタント</string>
+    <string name="assistant_listener_label">갓생ON アシスタント</string>
     <string name="assistant_section_forward">Gmail に転送</string>
     <string name="assistant_enabled">通知を転送</string>
-    <string name="assistant_enabled_caption">SMS と許可したカカオトークのルームの通知を自分の Gmail に送ります。</string>
+    <string name="assistant_enabled_caption">SMS、許可したカカオトークのルーム、追加したアプリの通知を自分の Gmail に送ります。</string>
     <string name="assistant_listener_access">通知へのアクセス</string>
     <string name="assistant_access_on">オン</string>
     <string name="assistant_access_off">オフ</string>
     <string name="assistant_connected">通知の受信に接続済み</string>
     <string name="assistant_disconnected">通知の受信が切断されました。再接続しています…</string>
     <string name="assistant_last_received">最後に受け取った通知：%1$s</string>
-    <string name="assistant_received_never">SMS・カカオトークの通知はまだありません</string>
+    <string name="assistant_received_never">通知はまだありません</string>
     <string name="assistant_section_webhook">Apps Script ウェブアプリ</string>
     <string name="assistant_url">ウェブアプリの URL</string>
     <string name="assistant_url_hint">https://script.google.com/macros/s/ で始まります</string>
     <string name="assistant_token">シークレットトークン</string>
     <string name="assistant_test">テストメールを送信</string>
-    <string name="assistant_test_body">ShortsHunter アシスタントからのテストメールです。</string>
+    <string name="assistant_test_body">갓생ON アシスタントからのテストメールです。</string>
     <string name="assistant_last_result">前回の送信（%1$s）：%2$s</string>
     <string name="assistant_result_ok">送信しました</string>
     <string name="assistant_result_not_configured">URL またはトークンがありません</string>

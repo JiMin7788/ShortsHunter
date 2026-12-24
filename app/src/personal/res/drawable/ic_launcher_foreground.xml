@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Personal build icon: a check mark wearing a golden halo ("god-saeng", the model life). Inside the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M36,59L49,72L74,45"
+        android:strokeWidth="9.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <group
+        android:pivotX="54"
+        android:pivotY="33.5"
+        android:rotation="-10">
+        <path
+            android:pathData="M36,33.5A18,5.6 0,1 1,72 33.5A18,5.6 0,1 1,36 33.5Z"
+            android:strokeWidth="4.2"
+            android:strokeColor="#FFD54F"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">今日</string>
+    <string name="tab_shorts">ショート</string>
+    <string name="tab_alerts">通知</string>
+    <string name="hero_rest">今日はお休み</string>
+    <string name="hero_start">今日も自分磨きを始めましょう</string>
+    <string name="hero_going">いい調子です！</string>
+    <string name="hero_done">今日も完璧でした！</string>
+    <string name="hero_progress">今日は %2$d 件中 %1$d 件完了</string>
+    <string name="apps_section">その他のアプリ</string>
+    <string name="apps_add">アプリを追加</string>
+    <string name="apps_remove">削除</string>
+    <string name="apps_caption">オンにしたアプリの通知を、[HelloLMS] のようにアプリ名を付けて送ります。認証コードを含む通知はここでも送りません。</string>
+    <string name="apps_lms_missing">このスマートフォンに HelloLMS が見つかりません。学校のアプリ名が違う場合は、下から追加してください。</string>
+    <string name="apps_pick_title">アプリを選択</string>
+    <string name="apps_search">アプリを検索</string>
+</resources>

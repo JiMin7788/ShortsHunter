@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Personal build name: the store strings that name the app, with "갓생ON" instead. -->
+<resources>
+    <string name="a11y_service_label">갓생ON 偵測</string>
+    <string name="onb_intro_title">歡迎使用 갓생ON</string>
+    <string name="onb_a11y_intro">갓생ON 會使用 Android 無障礙服務。</string>
+    <string name="onb_a11y_consent_hint">輕觸下方按鈕即表示你同意上述內容，並會前往無障礙設定。請在該處開啟「갓생ON 偵測」。\n如果你不同意，就無法使用偵測功能。你可以隨時回到這個畫面並表示同意。</string>
+    <string name="onb_activity_body">要停止警報，你必須走完設定的步數。갓생ON 會使用手機的計步感應器計算步數，因此需要「體能活動」權限。\n\n步數只會在你的裝置上計算。只會保留為了停止警報而走的每日步數（顯示在統計中），絕不會傳送到任何地方。</string>
+    <string name="onb_battery_body">三星等部分手機會為了省電而強制關閉背景服務。這樣一來，你看短影音時 갓생ON 可能偵測不到。\n\n請在電池最佳化設定中，將 갓생ON 設為「不要最佳化」（或「無限制」）。</string>
+    <string name="onb_done_body">從現在起，當你觀看 Shorts、Reels 或 TikTok 時，갓생ON 都會提醒你。在設定中，你可以選擇應用程式、設定每日自由時間，以及變更震動、等待時間、警報音量、解鎖所需步數和就寢時間。你的紀錄會顯示在統計中。</string>
+    <string name="stats_empty">還沒有統計資料。갓생ON 偵測到短影音後，你的觀看時間和忍住了幾次都會顯示在這裡。</string>
+</resources>

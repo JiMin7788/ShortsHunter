@@ -15,6 +15,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 
+internal const val KAKAO_PACKAGE = "com.kakao.talk"
+
 /** KakaoTalk room names seen since the process started (names only), newest first; shown in the settings screen. */
 object RecentRooms {
     private const val LIMIT = 10
@@ -49,7 +51,8 @@ object ListenerStatus {
 }
 
 /**
- * Personal build: forwards notifications of the default SMS app and KakaoTalk to the user's own Gmail through
+ * Personal build: forwards notifications of the default SMS app, KakaoTalk and the added apps
+ * ([ForwardedAppsStore]: HelloLMS and whatever the owner picks) to the user's own Gmail through
  * [WebhookSender]. Everything else is ignored; [noteFrom] drops the owner's own replies, [mailFor] drops secret
  * codes and rooms that are not allowed. Notification text is only held in memory until it is sent.
  */
@@ -76,13 +79,16 @@ class AssistantNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val app = ForwardedAppsStore.get(this).apps.value.firstOrNull { it.pkg == sbn.packageName && it.enabled }
         val source = when (sbn.packageName) {
             KAKAO_PACKAGE -> Source.KAKAO
             Telephony.Sms.getDefaultSmsPackage(this) -> Source.SMS
-            else -> return
+            else -> if (app != null) Source.APP else return
         }
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        // Downloads, playback and other running notifications of an added app are not messages.
+        if (source == Source.APP && n.flags and Notification.FLAG_ONGOING_EVENT != 0) return
         val store = AssistantStore(this)
         store.saveLastReceivedAt(sbn.postTime)
 
@@ -115,6 +121,7 @@ class AssistantNotificationListener : NotificationListenerService() {
             last = message?.let {
                 LastMessage(it.person?.name?.toString(), it.text?.toString(), isOwner(it.person, style.user))
             },
+            app = app?.label,
         ) ?: return
         if (source == Source.KAKAO && note.text.isNotBlank()) RecentRooms.add(roomOf(note))
 
@@ -136,8 +143,4 @@ class AssistantNotificationListener : NotificationListenerService() {
     /** Android marks the owner's messages with no sender; some apps use the style's own user (same key) instead. */
     private fun isOwner(sender: Person?, user: Person): Boolean =
         sender == null || (sender.key != null && sender.key == user.key)
-
-    private companion object {
-        const val KAKAO_PACKAGE = "com.kakao.talk"
-    }
 }

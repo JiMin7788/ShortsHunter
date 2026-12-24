@@ -1,24 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_launcher_label">SH 助理</string>
-    <string name="assistant_listener_label">ShortsHunter 助理</string>
-    <string name="assistant_title">助理</string>
+    <string name="assistant_listener_label">갓생ON 助理</string>
     <string name="assistant_section_forward">轉寄到 Gmail</string>
     <string name="assistant_enabled">轉寄通知</string>
-    <string name="assistant_enabled_caption">把簡訊和已允許的 KakaoTalk 聊天室通知傳送到你自己的 Gmail。</string>
+    <string name="assistant_enabled_caption">把簡訊、已允許的 KakaoTalk 聊天室和所新增應用程式的通知傳送到你自己的 Gmail。</string>
     <string name="assistant_listener_access">通知存取權</string>
     <string name="assistant_access_on">已開啟</string>
     <string name="assistant_access_off">已關閉</string>
     <string name="assistant_connected">通知接收已連線</string>
     <string name="assistant_disconnected">通知接收已中斷，正在重新連線…</string>
     <string name="assistant_last_received">最近收到的通知：%1$s</string>
-    <string name="assistant_received_never">尚未收到簡訊或 KakaoTalk 通知</string>
+    <string name="assistant_received_never">尚未收到通知</string>
     <string name="assistant_section_webhook">Apps Script 網頁應用程式</string>
     <string name="assistant_url">網頁應用程式網址</string>
     <string name="assistant_url_hint">以 https://script.google.com/macros/s/ 開頭</string>
     <string name="assistant_token">密鑰權杖</string>
     <string name="assistant_test">傳送測試郵件</string>
-    <string name="assistant_test_body">這是 ShortsHunter 助理傳送的測試郵件。</string>
+    <string name="assistant_test_body">這是 갓생ON 助理傳送的測試郵件。</string>
     <string name="assistant_last_result">上次傳送（%1$s）：%2$s</string>
     <string name="assistant_result_ok">已傳送</string>
     <string name="assistant_result_not_configured">缺少網址或權杖</string>

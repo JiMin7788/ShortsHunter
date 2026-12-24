@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Today card: the launcher icon's colors, ended early so white text keeps 4.5:1. -->
+<resources>
+    <color name="hero_start">#2B1A78</color>
+    <color name="hero_end">#B8336A</color>
+    <color name="hero_halo">#FFD54F</color>
+    <color name="hero_ink">#FFFFFF</color>
+</resources>

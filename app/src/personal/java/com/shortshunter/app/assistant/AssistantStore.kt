@@ -54,7 +54,7 @@ class AssistantStore(context: Context) {
         prefs.edit { putLong(LAST_AT, atMillis).putString(LAST_RESULT, result.name) }
     }
 
-    /** When the last SMS / KakaoTalk notification reached the listener (0 = never), forwarded or not. */
+    /** When the last watched notification reached the listener (0 = never), forwarded or not. */
     fun lastReceivedAt(): Long = prefs.getLong(LAST_RECEIVED_AT, 0L)
 
     fun saveLastReceivedAt(atMillis: Long) = prefs.edit { putLong(LAST_RECEIVED_AT, atMillis) }

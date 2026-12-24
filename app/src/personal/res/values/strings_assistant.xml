@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_launcher_label">SH Assistant</string>
-    <string name="assistant_listener_label">ShortsHunter Assistant</string>
-    <string name="assistant_title">Assistant</string>
+    <string name="assistant_listener_label">갓생ON Assistant</string>
     <string name="assistant_section_forward">Forward to Gmail</string>
     <string name="assistant_enabled">Forward notifications</string>
-    <string name="assistant_enabled_caption">Sends text messages and allowed KakaoTalk rooms to your own Gmail.</string>
+    <string name="assistant_enabled_caption">Sends text messages, allowed KakaoTalk rooms and the apps you add to your own Gmail.</string>
     <string name="assistant_listener_access">Notification access</string>
     <string name="assistant_access_on">On</string>
     <string name="assistant_access_off">Off</string>
     <string name="assistant_connected">Listener connected</string>
     <string name="assistant_disconnected">Listener disconnected. Reconnecting…</string>
     <string name="assistant_last_received">Last notification received: %1$s</string>
-    <string name="assistant_received_never">No text message or KakaoTalk notification received yet</string>
+    <string name="assistant_received_never">No notification received yet</string>
     <string name="assistant_section_webhook">Apps Script web app</string>
     <string name="assistant_url">Web app URL</string>
     <string name="assistant_url_hint">Starts with https://script.google.com/macros/s/</string>
     <string name="assistant_token">Secret token</string>
     <string name="assistant_test">Send test email</string>
-    <string name="assistant_test_subject" translatable="false">[ShortsHunter] test</string>
-    <string name="assistant_test_body">Test email from the ShortsHunter assistant.</string>
+    <string name="assistant_test_subject" translatable="false">[갓생ON] test</string>
+    <string name="assistant_test_body">Test email from the 갓생ON assistant.</string>
     <string name="assistant_last_result">Last send (%1$s): %2$s</string>
     <string name="assistant_result_ok">sent</string>
     <string name="assistant_result_not_configured">URL or token missing</string>

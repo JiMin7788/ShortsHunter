@@ -1,13 +1,20 @@
 package com.shortshunter.app.assistant
 
 /** Where a captured notification came from. */
-enum class Source { SMS, KAKAO }
+enum class Source { SMS, KAKAO, APP }
 
 /**
  * One captured notification reduced to what the forwarder needs. [title] is the notification title (SMS sender /
- * KakaoTalk sender); [room] is the KakaoTalk group room name, null for a 1:1 chat and for SMS.
+ * KakaoTalk sender); [room] is the group room name, null for a 1:1 chat and for SMS. [app] is the name of the added
+ * app for [Source.APP].
  */
-data class IncomingNote(val source: Source, val title: String, val room: String?, val text: String)
+data class IncomingNote(
+    val source: Source,
+    val title: String,
+    val room: String?,
+    val text: String,
+    val app: String? = null,
+)
 
 /**
  * The newest message of a messaging-style notification. [fromMe] = written by the phone's owner (an inline reply).
@@ -50,13 +57,26 @@ fun findRoom(title: String, sender: String?, fields: RoomFields): String? {
  * re-post the notification after an inline reply). The message's sender wins over [title], because Android writes
  * the title of a group conversation as "room: sender".
  */
-fun noteFrom(source: Source, title: String, text: String, fields: RoomFields, last: LastMessage?): IncomingNote? {
+fun noteFrom(
+    source: Source,
+    title: String,
+    text: String,
+    fields: RoomFields,
+    last: LastMessage?,
+    app: String? = null,
+): IncomingNote? {
     if (last?.fromMe == true) return null
     return IncomingNote(
         source = source,
         title = visible(last?.sender?.takeIf { it.isNotBlank() } ?: title),
-        room = if (source == Source.KAKAO) findRoom(title, last?.sender, fields) else null,
+        room = when (source) {
+            Source.SMS -> null
+            Source.KAKAO -> findRoom(title, last?.sender, fields)
+            // Only chat apps have rooms; elsewhere these fields hold other things (an account, a course).
+            Source.APP -> if (last != null) findRoom(title, last.sender, fields) else null
+        },
         text = visible(last?.text?.takeIf { it.isNotBlank() } ?: text),
+        app = app,
     )
 }
 
@@ -126,7 +146,9 @@ fun roomOf(note: IncomingNote): String = (note.room?.takeIf { it.isNotBlank() } 
  * source switched off, empty text, a secret code in title or text, a KakaoTalk room the lists do not let through.
  */
 fun mailFor(config: AssistantConfig, note: IncomingNote): Mail? {
-    if (!config.enabled || note.text.isBlank()) return null
+    if (!config.enabled) return null
+    // Some apps put everything in the title.
+    if (note.text.isBlank() && (note.source != Source.APP || note.title.isBlank())) return null
     if (containsSecretCode(note.title) || containsSecretCode(note.text)) return null
     val text = note.text.take(MAX_BODY_CHARS)
     return when (note.source) {
@@ -137,6 +159,12 @@ fun mailFor(config: AssistantConfig, note: IncomingNote): Mail? {
             // In a group room the title is the sender, so keep it in the body.
             val sender = note.title.trim()
             Mail(SUBJECT_KAKAO + room, if (sender != room && sender.isNotEmpty()) "$sender: $text" else text)
+        }
+        Source.APP -> {
+            val title = note.title.trim()
+            val head = note.room ?: title
+            val body = if (note.room != null && title.isNotEmpty()) "$title: $text" else text
+            Mail("[${note.app.orEmpty()}] $head".trim(), body.ifBlank { title })
         }
     }
 }
