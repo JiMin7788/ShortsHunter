@@ -134,7 +134,7 @@ private fun VoiceAddScreen(request: Int, onListenAgain: () -> Unit, onDone: () -
                     enabled = lines.isNotBlank(),
                     onClick = {
                         ChecklistStore.get(context).update { list ->
-                            addLines(list, lines, keywordsOnly = false) { UUID.randomUUID().toString() }.list
+                            addLines(list, lines, LocalDateTime.now(), keywordsOnly = false) { UUID.randomUUID().toString() }.list
                         }
                         onDone()
                     },

@@ -16,15 +16,14 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.shortshunter.app.R
-import com.shortshunter.app.effects.SirenPlayer
 import com.shortshunter.app.effects.VibrationController
 import com.shortshunter.app.env.CallStateMonitor
 import com.shortshunter.app.settings.SettingsRepository
+import java.time.LocalDateTime
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
 
 /**
  * Rings (siren and vibration as chosen on the Today tab, [AlarmMode]) until every item whose time has passed is
@@ -36,9 +35,9 @@ class ChecklistAlarmService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = MainScope()
     private lateinit var store: ChecklistStore
-    private lateinit var siren: SirenPlayer
+    private lateinit var player: TonePlayer
     private lateinit var vibration: VibrationController
-    private lateinit var calls: CallStateMonitor
+    private lateinit var callMonitor: CallStateMonitor
     private lateinit var wakeLock: PowerManager.WakeLock
     /** The Shorts siren's volume, used until an own alarm volume is chosen; null until loaded. */
     private var sirenVolume: Float? = null
@@ -47,13 +46,13 @@ class ChecklistAlarmService : Service() {
         super.onCreate()
         running = true
         store = ChecklistStore.get(this)
-        siren = SirenPlayer(this)
+        player = TonePlayer(this)
         vibration = VibrationController(this)
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ShortsHunter:checklist")
             .apply { setReferenceCounted(false) }
-        calls = CallStateMonitor(this) { inCall -> if (inCall) silence() else beat() }
-        calls.start()
+        callMonitor = CallStateMonitor(this) { inCall -> if (inCall) silence() else beat() }
+        callMonitor.start()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.checklist_channel), NotificationManager.IMPORTANCE_HIGH)
                 .apply { setSound(null, null) }, // the siren is the sound
@@ -87,22 +86,27 @@ class ChecklistAlarmService : Service() {
         val fallback = sirenVolume ?: return
         val silenceMs = store.autoSilenceMin * 60_000L
         val silenced = silenceMs > 0 && System.currentTimeMillis() - store.lastRangAt >= silenceMs
-        val mode = if (silenced) AlarmMode.SCREEN else store.alarmMode
+        // Several at once: whatever any of them asks for, with the sound of the latest one that has sound.
+        val calls = if (silenced) emptyList() else store.state.value.ringing(LocalDateTime.now()).map { it.call }
+        val loud = calls.lastOrNull { (it.mode ?: store.alarmMode).sound }
+        val pulses = calls.filter { (it.mode ?: store.alarmMode).vibrate }
+            .maxOfOrNull { it.pulses.takeIf { n -> n > 0 } ?: store.alarmPulses } ?: 0
         val shown = store.lastShownAt >= store.lastRangAt
         foreground()
-        if (!calls.isInCall()) {
-            if (mode.sound) siren.start(store.alarmVolume.takeIf { it > 0 }?.div(100f) ?: fallback) else siren.stop()
-            if (mode.vibrate) vibration.pulse(PULSES)
+        if (!callMonitor.isInCall()) {
+            val level = store.alarmVolume.takeIf { it > 0 }?.div(100f) ?: fallback
+            if (loud != null) player.start(loud.tone ?: store.alarmTone, level) else player.stop()
+            vibration.pulse(pulses)
             if (!shown) openScreen() // retried until it has come up once
         }
         // Screen only: nothing to keep going, so the phone may sleep.
-        val quiet = shown && !mode.sound && !mode.vibrate
+        val quiet = shown && loud == null && pulses == 0
         if (!quiet) wakeLock.acquire(WAKE_MS)
         handler.postDelayed(::beat, if (quiet) QUIET_BEAT_MS else BEAT_MS)
     }
 
     private fun silence() {
-        siren.stop()
+        player.stop()
         vibration.cancel()
     }
 
@@ -124,7 +128,7 @@ class ChecklistAlarmService : Service() {
     override fun onDestroy() {
         running = false
         silence()
-        calls.stop()
+        callMonitor.stop()
         handler.removeCallbacksAndMessages(null)
         scope.cancel()
         if (wakeLock.isHeld) wakeLock.release()
@@ -182,7 +186,6 @@ class ChecklistAlarmService : Service() {
         private const val BEAT_MS = 5_000L
         private const val QUIET_BEAT_MS = 60_000L
         private const val WAKE_MS = 15_000L
-        private const val PULSES = 3
 
         /** True while the service exists in this process and has not finished. Main thread. */
         var running = false

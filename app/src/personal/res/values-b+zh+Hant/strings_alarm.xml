@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mode_section">鬧鐘聲音</string>
+    <string name="mode_section">鬧鐘共用設定</string>
     <string name="mode_sound_vibrate">聲音 + 震動</string>
     <string name="mode_sound">僅聲音</string>
     <string name="mode_vibrate">僅震動</string>
-    <string name="mode_screen">僅畫面</string>
+    <string name="mode_screen">靜音（僅畫面）</string>
     <string name="mode_screen_caption">沒有聲音和震動，只顯示紅色畫面並等待。</string>
     <string name="mode_volume">鬧鐘音量</string>
     <string name="mode_auto">自動靜音</string>
@@ -35,4 +35,14 @@
     <string name="guide_after">完成其他項目後</string>
     <string name="guide_several">一次新增多個</string>
     <string name="guide_tips">火車、巴士和飛機未特別說明時提前 30 分鐘響鈴。「完成後」請使用應用程式中的項目名稱。請說韓語；新增前可以修改文字。</string>
+    <string name="mode_common">共用設定</string>
+    <string name="mode_pulses">震動次數</string>
+    <string name="mode_times">%1$d 次</string>
+    <string name="mode_tone">鬧鐘鈴聲</string>
+    <string name="mode_siren">應用程式警報聲</string>
+    <string name="mode_use_siren">恢復為應用程式警報聲</string>
+    <string name="edit_title">編輯</string>
+    <string name="edit_save">儲存</string>
+    <string name="edit_has_date">設定日期</string>
+    <string name="edit_hint">長按項目可以編輯或刪除。</string>
 </resources>

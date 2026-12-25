@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mode_section">アラーム音</string>
+    <string name="mode_section">アラームの共通設定</string>
     <string name="mode_sound_vibrate">音＋バイブ</string>
     <string name="mode_sound">音のみ</string>
     <string name="mode_vibrate">バイブのみ</string>
-    <string name="mode_screen">画面のみ</string>
+    <string name="mode_screen">無音（画面のみ）</string>
     <string name="mode_screen_caption">音もバイブも鳴らさず、赤い画面だけを表示して待ちます。</string>
     <string name="mode_volume">アラームの音量</string>
     <string name="mode_auto">自動で静かにする</string>
@@ -35,4 +35,14 @@
     <string name="guide_after">他の項目の後</string>
     <string name="guide_several">まとめて追加</string>
     <string name="guide_tips">電車・バス・飛行機は、指定がなければ 30 分前に鳴ります。「後」のアラームにはアプリにある項目名を使ってください。韓国語で話してください。追加する前に文字を直せます。</string>
+    <string name="mode_common">共通設定</string>
+    <string name="mode_pulses">バイブの回数</string>
+    <string name="mode_times">%1$d 回</string>
+    <string name="mode_tone">アラーム音</string>
+    <string name="mode_siren">アプリのサイレン</string>
+    <string name="mode_use_siren">アプリのサイレンに戻す</string>
+    <string name="edit_title">編集</string>
+    <string name="edit_save">保存</string>
+    <string name="edit_has_date">日付を決める</string>
+    <string name="edit_hint">項目を長押しすると編集や削除ができます。</string>
 </resources>

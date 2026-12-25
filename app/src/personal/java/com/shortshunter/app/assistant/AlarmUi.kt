@@ -1,5 +1,13 @@
 package com.shortshunter.app.assistant
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,15 +40,15 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import com.shortshunter.app.R
-import com.shortshunter.app.effects.SirenPlayer
 import com.shortshunter.app.effects.VibrationController
 import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.components.IntSliderRow
 import com.shortshunter.app.ui.components.NavRow
 import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.TimeRow
-import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -50,6 +58,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** How the checklist alarm calls: the full screen always comes up. */
 enum class AlarmMode(val sound: Boolean, val vibrate: Boolean, @StringRes val label: Int) {
@@ -84,6 +94,8 @@ internal fun AlarmModeSection() {
     var mode by remember { mutableStateOf(store.alarmMode) }
     var ownVolume by remember { mutableIntStateOf(store.alarmVolume) }
     var autoStop by remember { mutableIntStateOf(store.autoSilenceMin) }
+    var tone by remember { mutableStateOf(store.alarmTone) }
+    var pulses by remember { mutableIntStateOf(store.alarmPulses) }
     var preview by remember { mutableIntStateOf(0) }
     val volume = if (ownVolume > 0) ownVolume else ((settings?.sirenVolume ?: 1f) * 100).toInt().coerceIn(10, 100)
 
@@ -95,6 +107,10 @@ internal fun AlarmModeSection() {
     }
     if (mode == AlarmMode.SCREEN) Hint(stringResource(R.string.mode_screen_caption))
     if (mode.sound) {
+        ToneRow(tone) {
+            tone = it
+            store.alarmTone = it
+        }
         IntSliderRow(
             label = stringResource(R.string.mode_volume),
             value = volume,
@@ -106,6 +122,12 @@ internal fun AlarmModeSection() {
                 store.alarmVolume = it
             },
         )
+    }
+    if (mode.vibrate) {
+        PulsesRow(pulses) {
+            pulses = it
+            store.alarmPulses = it
+        }
     }
     if (mode.sound || mode.vibrate) {
         IntSliderRow(
@@ -120,31 +142,78 @@ internal fun AlarmModeSection() {
             },
         )
         Hint(stringResource(R.string.mode_auto_caption))
-        TextButton(enabled = !ChecklistAlarmService.running, onClick = { preview++ }) {
-            Text(stringResource(R.string.mode_preview))
-        }
+        PreviewButton { preview++ }
     }
-    if (preview > 0) AlarmPreview(preview, mode, volume / 100f) { preview = 0 }
+    if (preview > 0) AlarmPreview(preview, mode, tone, pulses) { preview = 0 }
 }
 
 /** Plays the alarm for a few seconds; leaving the screen stops it. */
 @Composable
-private fun AlarmPreview(run: Int, mode: AlarmMode, volume: Float, onEnd: () -> Unit) {
+internal fun AlarmPreview(run: Int, mode: AlarmMode, tone: String?, pulses: Int, onEnd: () -> Unit) {
     val context = LocalContext.current
-    val siren = remember { SirenPlayer(context, withIntro = false) }
+    val player = remember { TonePlayer(context, withIntro = false) }
     val vibration = remember { VibrationController(context) }
     DisposableEffect(Unit) {
         onDispose {
-            siren.stop()
+            player.stop()
             vibration.cancel()
         }
     }
-    LaunchedEffect(run) {
-        if (mode.sound) siren.start(volume)
-        if (mode.vibrate) vibration.pulse(3)
+    LaunchedEffect(run, mode, tone, pulses) {
+        player.stop()
+        val own = ChecklistStore.get(context).alarmVolume
+        val volume = if (own > 0) own / 100f else SettingsRepository.get(context).settings.first().sirenVolume
+        if (mode.sound) player.start(tone, volume)
+        if (mode.vibrate) vibration.pulse(pulses)
         delay(4_000)
         onEnd()
     }
+}
+
+@Composable
+internal fun PreviewButton(onClick: () -> Unit) {
+    TextButton(enabled = !ChecklistAlarmService.running, onClick = onClick) { Text(stringResource(R.string.mode_preview)) }
+}
+
+@Composable
+internal fun PulsesRow(pulses: Int, onChange: (Int) -> Unit) {
+    IntSliderRow(
+        label = stringResource(R.string.mode_pulses),
+        value = pulses,
+        range = 1..10,
+        step = 1,
+        valueText = { stringResource(R.string.mode_times, it) },
+        onCommit = onChange,
+    )
+}
+
+/** The alarm sound; opens the phone's sound picker. The app's siren is offered back while another one is set. */
+@Composable
+internal fun ToneRow(tone: String?, onChange: (String?) -> Unit) {
+    val context = LocalContext.current
+    val siren = stringResource(R.string.mode_siren)
+    val title = remember(tone) {
+        tone?.let { runCatching { RingtoneManager.getRingtone(context, it.toUri())?.getTitle(context) }.getOrNull() ?: it }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val picked = result.data?.let {
+            IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        }
+        if (result.resultCode == Activity.RESULT_OK && picked != null) onChange(picked.toString())
+    }
+    NavRow(stringResource(R.string.mode_tone), title ?: siren, onClick = {
+        try {
+            picker.launch(
+                Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, tone?.toUri()),
+            )
+        } catch (e: ActivityNotFoundException) {
+            Log.w("ToneRow", "no sound picker", e)
+        }
+    })
+    if (tone != null) TextButton(onClick = { onChange(null) }) { Text(stringResource(R.string.mode_use_siren)) }
 }
 
 private enum class Kind(@StringRes val label: Int) {
@@ -152,11 +221,9 @@ private enum class Kind(@StringRes val label: Int) {
 }
 
 /** Form for the three kinds of alarm: once with a lead time, repeating on weekdays, after another item. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
     var kind by remember { mutableStateOf(Kind.ONCE) }
     var name by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now()) }
@@ -181,27 +248,17 @@ internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
                 Kind.ONCE -> {
                     DateRow(date) { date = it }
                     TimeRow(stringResource(R.string.alarm_event_time), minute, { minute = it })
-                    Hint(stringResource(R.string.alarm_lead))
-                    Chips(listOf(0, 10, 30, 60, 120), lead, { leadText(it) }) { lead = it }
+                    LeadChips(lead) { lead = it }
                 }
                 Kind.REPEAT -> {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DayOfWeek.entries.forEach { day ->
-                            val bit = 1 shl (day.value - 1)
-                            FilterChip(
-                                selected = days and bit != 0,
-                                onClick = { days = days xor bit },
-                                label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
-                            )
-                        }
-                    }
+                    WeekdayChips(days) { days = it }
                     TimeRow(stringResource(R.string.checklist_alarm_time), minute, { minute = it })
                 }
                 Kind.AFTER -> {
                     Hint(stringResource(R.string.alarm_first))
                     Chips(list.items, first, { it.name }) { first = it }
                     Hint(stringResource(R.string.alarm_wait))
-                    Chips(listOf(5, 10, 30, 60, 120), wait, { stringResource(R.string.minutes, it) }) { wait = it }
+                    MinuteChips(listOf(5, 10, 30, 60, 120), wait) { wait = it }
                 }
             }
             Button(
@@ -226,13 +283,40 @@ internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun WeekdayChips(days: Int, onChange: (Int) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        DayOfWeek.entries.forEach { day ->
+            val bit = 1 shl (day.value - 1)
+            FilterChip(
+                selected = days and bit != 0,
+                onClick = { onChange(days xor bit) },
+                label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
+            )
+        }
+    }
+}
+
+/** Minutes to choose from; a [selected] value set elsewhere (voice, Duet) is offered too. */
+@Composable
+internal fun MinuteChips(options: List<Int>, selected: Int, onSelect: (Int) -> Unit) =
+    Chips((options + selected).distinct().sorted(), selected, { stringResource(R.string.minutes, it) }, onSelect)
+
+@Composable
+internal fun LeadChips(selected: Int, onSelect: (Int) -> Unit) {
+    Hint(stringResource(R.string.alarm_lead))
+    Chips((listOf(0, 10, 30, 60, 120) + selected).distinct().sorted(), selected, { leadText(it) }, onSelect)
+}
+
 @Composable
 internal fun leadText(minutes: Int): String =
     if (minutes == 0) stringResource(R.string.alarm_on_time) else stringResource(R.string.alarm_before, minutes)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateRow(date: LocalDate, onPicked: (LocalDate) -> Unit) {
+internal fun DateRow(date: LocalDate, onPicked: (LocalDate) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val shown = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     NavRow(stringResource(R.string.alarm_date), shown, onClick = { picking = true })
@@ -256,7 +340,7 @@ private fun DateRow(date: LocalDate, onPicked: (LocalDate) -> Unit) {
 /** One choice out of [options]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Chips(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
+internal fun <T> Chips(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })

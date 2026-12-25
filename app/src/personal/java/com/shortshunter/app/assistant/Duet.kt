@@ -2,6 +2,7 @@ package com.shortshunter.app.assistant
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -28,11 +29,13 @@ private fun entries(text: String) = text.lines().map { it.trim().replace(BULLET,
  * - `조건 운동 완료 30분뒤 name`: item whose alarm starts after another one is checked;
  * - `알람 2026-12-28 14:30 30분전 name`: one alarm; `할일 [2026-12-31] text`: a to-do. Both words mean the same.
  *
+ * A to-do without a date is for today; with a time that has passed, for tomorrow. `언젠가 text` has no date.
+ *
  * A repeating item with the same name is changed instead of added. A line that cannot be read becomes a to-do, so
  * nothing is lost, except when [keywordsOnly] (text written by Duet, which may carry greetings or a signature): then
  * lines without a keyword are skipped.
  */
-fun addLines(list: Checklist, text: String, keywordsOnly: Boolean, newId: () -> String): Added {
+fun addLines(list: Checklist, text: String, now: LocalDateTime, keywordsOnly: Boolean, newId: () -> String): Added {
     var result = list
     val names = mutableListOf<String>()
     for (raw in entries(text).take(MAX_LINES)) {
@@ -46,13 +49,26 @@ fun addLines(list: Checklist, text: String, keywordsOnly: Boolean, newId: () -> 
             continue
         }
         if (keywordsOnly && !KEYWORD.containsMatchIn(raw)) continue
-        val todos = parseTodos(ONCE.find(raw)?.groupValues?.get(1) ?: raw, newId)
+        val todos = parseTodos(dated(ONCE.find(raw)?.groupValues?.get(1) ?: raw, now), newId)
             .map { it.copy(text = it.text.take(MAX_NAME)) }
         val next = result.addTodos(todos)
         if (next.todos.size > result.todos.size) names += todos.map { it.text }
         result = next
     }
     return Added(result, names)
+}
+
+private val STARTS_WITH_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}\\s")
+private val STARTS_WITH_TIME = Regex("^(\\d{1,2}):(\\d{2})\\s")
+internal const val SOMEDAY = "언젠가 "
+
+/** [entry] with the date it is meant for in front. */
+private fun dated(entry: String, now: LocalDateTime): String {
+    if (entry.startsWith(SOMEDAY)) return entry.removePrefix(SOMEDAY)
+    if (STARTS_WITH_DATE.containsMatchIn(entry)) return entry
+    val time = STARTS_WITH_TIME.find(entry)?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+    val passed = time != null && time <= now.hour * 60 + now.minute
+    return "${now.toLocalDate().plusDays(if (passed) 1 else 0)} $entry"
 }
 
 private fun repeating(line: String, newId: () -> String): DailyItem? {

@@ -42,7 +42,7 @@ class SpokenTest {
         check("아침 8시 약 먹기", "알람 2026-12-26 08:00 약 먹기")
         check("내일 아침 7시에 깨워 줘", "알람 2026-12-26 07:00 알람")
         check("30분 뒤에 전화하기 알려 줘", "알람 2026-12-25 10:30 0분전 전화하기")
-        check("일주일 전에 산 책 읽기", "일주일 전에 산 책 읽기")
+        check("일주일 전에 산 책 읽기", "2026-12-25 일주일 전에 산 책 읽기")
     }
 
     @Test
@@ -57,16 +57,17 @@ class SpokenTest {
 
     @Test
     fun plainAndSeveral() {
-        check("우유 사기 할 일에 넣어 줘", "우유 사기")
-        check("내일 치과 그리고 우유 사기", "2026-12-26 치과", "우유 사기")
-        check("내일", "내일")
-        check("2월 30일 회의", "2월 30일 회의")
+        check("우유 사기 할 일에 넣어 줘", "2026-12-25 우유 사기")
+        check("언젠가 여행 계획 세우기", "언젠가 여행 계획 세우기")
+        check("내일 치과 그리고 우유 사기", "2026-12-26 치과", "2026-12-25 우유 사기")
+        check("내일", "2026-12-25 내일")
+        check("2월 30일 회의", "2026-12-25 2월 30일 회의")
         check("  ")
     }
 
     @Test
     fun resultIsWhatTheChecklistReads() {
-        val added = addLines(Checklist(emptyList()), spokenLines("매일 아침 7시 약 그리고 내일 과제", friday.atTime(10, 0)), false) { "x" }
+        val added = addLines(Checklist(emptyList()), spokenLines("매일 아침 7시 약 그리고 내일 과제", friday.atTime(10, 0)), friday.atTime(10, 0), false) { "x" }
         assertEquals(listOf("약", "과제"), added.names)
         assertEquals(420, added.list.items.single().minute)
         assertEquals(friday.plusDays(1), added.list.todos.single().due)

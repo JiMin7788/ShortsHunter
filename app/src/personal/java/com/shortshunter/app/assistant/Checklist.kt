@@ -15,6 +15,12 @@ const val WEEKEND = 0b1100000
 data class After(val itemId: String, val delay: Int)
 
 /**
+ * How one item calls; the defaults mean "as set for all alarms". [mode]: sound / vibration / screen; [pulses]: vibrations
+ * per round (0 = default); [tone]: content URI of a phone sound.
+ */
+data class Call(val mode: AlarmMode? = null, val pulses: Int = 0, val tone: String? = null)
+
+/**
  * A repeating item with an alarm at [minute] of the day on the weekdays in [days], or, with [after], once another
  * item is done. Done today when [doneDay] is today's epoch day; [doneMinute] is when it was checked.
  */
@@ -27,6 +33,7 @@ data class DailyItem(
     val doneMinute: Int = 0,
     val days: Int = EVERY_DAY,
     val after: After? = null,
+    val call: Call = Call(),
 ) {
     fun isDone(day: LocalDate): Boolean = doneDay == day.toEpochDay()
 
@@ -50,7 +57,13 @@ data class Todo(
 }
 
 /** One entry the alarm is ringing for; [minute] is the time to show (for a to-do, the event's own time). */
-data class Ringing(val id: String, val name: String, val minute: Int, val isTodo: Boolean)
+data class Ringing(
+    val id: String,
+    val name: String,
+    val minute: Int,
+    val isTodo: Boolean,
+    val call: Call = Call(),
+)
 
 /** The whole checklist. [showBeforeShorts]: open it when a short-form session starts. */
 data class Checklist(
@@ -77,7 +90,7 @@ data class Checklist(
         val day = now.toLocalDate()
         val minute = now.hour * 60 + now.minute
         val daily = remaining(day).mapNotNull { item ->
-            alarmMinute(item, day)?.takeIf { it <= minute }?.let { Ringing(item.id, item.name, it, isTodo = false) }
+            alarmMinute(item, day)?.takeIf { it <= minute }?.let { Ringing(item.id, item.name, it, isTodo = false, item.call) }
         }
         val once = openTodos().filter { t -> t.alarmAt?.let { it <= now } == true && day <= t.due }
         return daily + once.map { Ringing(it.id, it.text, it.minute ?: 0, isTodo = true) }
@@ -126,6 +139,15 @@ data class Checklist(
 
     fun check(ringing: Ringing, now: LocalDateTime): Checklist =
         if (ringing.isTodo) setTodoDone(ringing.id, true) else setItemDone(ringing.id, now, true)
+
+    /** Stores an edited item. Moved to a later time today, it rings again even if it was checked already. */
+    fun editItem(edited: DailyItem, now: LocalDateTime): Checklist = copy(
+        items = items.map { old ->
+            if (old.id != edited.id) return@map old
+            val later = edited.minute != old.minute && edited.minute > now.hour * 60 + now.minute
+            edited.copy(name = edited.name.trim(), doneDay = if (later) -1L else old.doneDay, doneMinute = old.doneMinute)
+        },
+    )
 
     /** Removes the item; items that waited for it get their fixed time back. */
     fun removeItem(id: String): Checklist =
@@ -179,14 +201,15 @@ private fun clean(s: String) = s.replace(SPACES, " ").trim()
 internal fun encodeItems(items: List<DailyItem>): String = items.joinToString("\n") {
     listOf(
         it.id, it.minute, it.enabled, it.doneDay, it.doneMinute, it.days,
-        it.after?.itemId.orEmpty(), it.after?.delay ?: 0, clean(it.name),
+        it.after?.itemId.orEmpty(), it.after?.delay ?: 0,
+        it.call.mode?.name.orEmpty(), it.call.pulses, it.call.tone.orEmpty(), clean(it.name),
     ).joinToString("\t")
 }
 
-/** Reads the current nine fields and the five of version 1.4.0 and older. */
+/** Reads the current twelve fields, the nine of version 1.5.0 and the five before. */
 internal fun decodeItems(s: String): List<DailyItem> = s.lines().mapNotNull { line ->
     val f = line.split('\t')
-    if (f.size != 5 && f.size != 9) return@mapNotNull null
+    if (f.size !in setOf(5, 9, 12)) return@mapNotNull null
     val minute = f[1].toIntOrNull()?.takeIf { it in 0..LAST_MINUTE } ?: return@mapNotNull null
     val item = DailyItem(f[0], f.last(), minute, f[2].toBoolean(), f[3].toLongOrNull() ?: -1L)
     if (f.size == 5) return@mapNotNull item
@@ -194,6 +217,9 @@ internal fun decodeItems(s: String): List<DailyItem> = s.lines().mapNotNull { li
         doneMinute = f[4].toIntOrNull() ?: 0,
         days = f[5].toIntOrNull() ?: EVERY_DAY,
         after = if (f[6].isEmpty()) null else After(f[6], f[7].toIntOrNull() ?: 0),
+        call = if (f.size < 12) Call() else Call(
+            AlarmMode.entries.firstOrNull { it.name == f[8] }, f[9].toIntOrNull() ?: 0, f[10].ifEmpty { null },
+        ),
     )
 }
 

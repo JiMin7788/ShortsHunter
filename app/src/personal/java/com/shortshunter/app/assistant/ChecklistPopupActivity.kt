@@ -12,6 +12,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +43,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.shortshunter.app.R
 import com.shortshunter.app.effects.isCallAudioMode
@@ -193,7 +198,8 @@ private fun ReminderScreen(onClose: () -> Unit) {
     }
 }
 
-/** A checkbox row; the whole row is the target. */
+/** A checkbox row; the whole row is the target. [onLongPress] opens its editor where there is one. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CheckRow(
     text: String,
@@ -201,12 +207,23 @@ internal fun CheckRow(
     checked: Boolean,
     big: Boolean = false,
     ink: Color? = null,
+    onLongPress: (() -> Unit)? = null,
     onChange: (Boolean) -> Unit,
 ) {
     val style = if (big) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (big) 64.dp else 48.dp)
-            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+            .then(
+                if (onLongPress == null) Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
+                else Modifier
+                    .combinedClickable(
+                        role = Role.Checkbox,
+                        onLongClickLabel = stringResource(R.string.edit_title),
+                        onLongClick = onLongPress,
+                        onClick = { onChange(!checked) },
+                    )
+                    .semantics { toggleableState = ToggleableState(checked) },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
@@ -228,7 +245,7 @@ internal fun minuteText(minute: Int): String = stringResource(R.string.checklist
 @Composable
 internal fun dueText(todo: Todo, today: LocalDate): String? {
     val left = daysLeft(todo.due ?: return null, today)
-    val time = todo.minute?.let { " " + minuteText(it) }.orEmpty()
+    val time = todo.minute?.let { " " + minuteText(it) + if (todo.before > 0) " · " + leadText(todo.before) else "" }.orEmpty()
     return when {
         left == 0L -> stringResource(R.string.checklist_dday) + time
         left > 0 -> stringResource(R.string.checklist_days_left, left) + time

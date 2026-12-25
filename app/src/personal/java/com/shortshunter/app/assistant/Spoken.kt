@@ -38,7 +38,7 @@ private val AND = Regex("\\s+그리고\\s+|\\n")
 /**
  * Turns spoken Korean into [addLines] lines, one per part joined with "그리고": "평일 아침 7시 반에 물 마시기" →
  * `평일 07:30 물 마시기`, "내일 오후 3시 기차 30분 전에 알려 줘" → `알람 2026-12-26 15:00 30분전 기차`, "운동 끝나면
- * 30분 뒤 보충" → `조건 운동 완료 30분뒤 보충`. What it does not recognise stays as text; the owner sees and can
+ * 30분 뒤 보충" → `조건 운동 완료 30분뒤 보충`. Without a date it is for today; "언젠가 …" stays undated. What it does not recognise stays as text; the owner sees and can
  * correct the lines before they are added.
  */
 fun spokenLines(spoken: String, now: LocalDateTime): String =
@@ -76,7 +76,11 @@ private fun spokenLine(part: String, now: LocalDateTime): String {
     val minute = time?.let { minuteOf(it, guessAfternoon = true) }
     if (time == null || minute == null) {
         val name = tidy(date?.let { text.removeRange(it.first) } ?: text)
-        return if (date == null || name.isEmpty()) tidy(text) else "${date.second} $name"
+        return when {
+            text.startsWith(SOMEDAY) || text.isBlank() -> tidy(text)
+            name.isEmpty() -> "$today ${tidy(text)}"
+            else -> "${date?.second ?: today} $name"
+        }
     }
     val name = nameOf(rest.removeRange(time.range))
     val passed = minute <= now.hour * 60 + now.minute

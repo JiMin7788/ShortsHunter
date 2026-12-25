@@ -14,7 +14,7 @@
     <string name="checklist_section_todos">待辦</string>
     <string name="checklist_clear_done">清除已完成</string>
     <string name="checklist_add_label">新增待辦</string>
-    <string name="checklist_add_hint">每行一項。截止日期以 2026-12-31 開頭，一次鬧鐘以 2026-12-28 14:30 開頭，重複以 매일 07:00、평일 07:00 或 매주 월수 07:00 開頭。</string>
+    <string name="checklist_add_hint">每行一項，沒有日期即為今天。截止日期：2026-12-31，鬧鐘：2026-12-28 14:30，重複：매일／평일／매주 월수 07:00，無期限：언젠가。</string>
     <string name="checklist_add">新增</string>
     <string name="checklist_section_alarms">鬧鐘</string>
     <string name="checklist_alarms_caption">鬧鐘會一直持續到勾選為止。提前勾選則不響。</string>

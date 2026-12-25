@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mode_section">Alarm sound</string>
+    <string name="mode_section">Alarm settings for all</string>
     <string name="mode_sound_vibrate">Sound + vibration</string>
     <string name="mode_sound">Sound only</string>
     <string name="mode_vibrate">Vibration only</string>
-    <string name="mode_screen">Screen only</string>
+    <string name="mode_screen">Silent (screen only)</string>
     <string name="mode_screen_caption">No sound or vibration: the red screen comes up and waits.</string>
     <string name="mode_volume">Alarm volume</string>
     <string name="mode_auto">Silence by itself after</string>
@@ -43,4 +43,15 @@
     <string name="guide_repeat_say" translatable="false">평일 아침 7시 반에 기상</string>
     <string name="guide_after_say" translatable="false">운동 끝나면 30분 뒤에 보충 먹기</string>
     <string name="guide_several_say" translatable="false">매주 월수금 저녁 8시 영어 그리고 내일까지 과제 제출</string>
+    <string name="mode_common">As set for all</string>
+    <string name="mode_pulses">Vibrations per round</string>
+    <string name="mode_times">%1$d×</string>
+    <string name="mode_tone">Alarm sound</string>
+    <string name="mode_siren">App siren</string>
+    <string name="mode_use_siren">Use the app siren</string>
+    <string name="edit_title">Edit</string>
+    <string name="edit_save">Save</string>
+    <string name="edit_has_date">Has a date</string>
+    <string name="edit_hint">Press and hold an item to edit or delete it.</string>
+    <string name="alarm_row" translatable="false">\u0020(%1$s)</string>
 </resources>

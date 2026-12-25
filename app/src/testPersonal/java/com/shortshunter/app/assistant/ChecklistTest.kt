@@ -101,6 +101,17 @@ class ChecklistTest {
     }
 
     @Test
+    fun editingToALaterTimeRingsAgainToday() {
+        val done = list.setItemDone("w", day.atTime(9, 0), true)
+        val item = done.items.first { it.id == "w" }
+        fun edited(change: DailyItem) = done.editItem(change, day.atTime(10, 0)).items.first { it.id == "w" }
+        assertEquals(false, edited(item.copy(minute = 1200)).isDone(day))
+        assertEquals(true, edited(item.copy(minute = 300)).isDone(day))
+        assertEquals("달리기", edited(item.copy(name = " 달리기 ")).name)
+        assertEquals(true, edited(item.copy(name = "달리기")).isDone(day))
+    }
+
+    @Test
     fun trainsSavedByTheOldVersionBecomeAlarms() {
         val old = "a\t2026-12-25\tfalse\t15:26 조치원행 기차 탑승\nb\t\tfalse\t23시 수면\nc\t2026-12-28\ttrue\t강의평가"
         assertEquals(
@@ -112,12 +123,14 @@ class ChecklistTest {
             decodeTodos(old),
         )
         assertEquals(DailyItem("w", "운동", 1050, false, 5L), decodeItems("w\t1050\tfalse\t5\t운동").single())
+        assertEquals(DailyItem("w", "운동", 1050, true, 5L, 7, 3, After("a", 9)), decodeItems("w\t1050\ttrue\t5\t7\t3\ta\t9\t운동").single())
     }
 
     @Test
     fun storedFormatRoundTrips() {
         val items = list.setItemDone("w", day.atTime(9, 5), true).items +
-            DailyItem("c", "x", 5, days = WEEKEND, after = After("w", 30))
+            DailyItem("c", "x", 5, days = WEEKEND, after = After("w", 30), call = Call(AlarmMode.VIBRATE, 5, "content://x/1")) +
+            DailyItem("d", "y", 6, call = Call(pulses = 2))
         assertEquals(items, decodeItems(encodeItems(items)))
         val todos = listOf(Todo("1", "a: b, \"c\"", day, true), Todo("2", "d", null), Todo("3", "e", day, minute = 0, before = 30))
         assertEquals(todos, decodeTodos(encodeTodos(todos)))

@@ -54,7 +54,6 @@ import com.shortshunter.app.ui.components.AppTopBar
 import com.shortshunter.app.ui.components.NavRow
 import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.SwitchRow
-import com.shortshunter.app.ui.components.TimeRow
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -66,6 +65,9 @@ internal fun ChecklistScreen(resumeTick: Int) {
     val store = remember(context) { ChecklistStore.get(context) }
     val list by store.state.collectAsState()
     val today = remember(resumeTick) { LocalDate.now() }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    list.items.firstOrNull { it.id == editing }?.let { ItemEditDialog(it) { editing = null } }
+    list.todos.firstOrNull { it.id == editing }?.let { TodoEditDialog(it) { editing = null } }
     var newTodos by rememberSaveable { mutableStateOf("") }
 
     Scaffold(topBar = { AppTopBar(title = stringResource(R.string.app_name)) }) { inner ->
@@ -95,7 +97,7 @@ internal fun ChecklistScreen(resumeTick: Int) {
 
             SectionHeader(stringResource(R.string.checklist_section_today))
             active.sortedBy { it.minute }.forEach { item ->
-                CheckRow(item.name, itemNote(item, list, today), checked = item.isDone(today)) { done ->
+                CheckRow(item.name, itemNote(item, list, today), checked = item.isDone(today), onLongPress = { editing = item.id }) { done ->
                     store.update { it.setItemDone(item.id, LocalDateTime.now(), done) }
                 }
             }
@@ -103,10 +105,9 @@ internal fun ChecklistScreen(resumeTick: Int) {
             SectionHeader(stringResource(R.string.checklist_section_todos))
             val doneTodos = list.todos.filter { it.done }
             (list.openTodos() + doneTodos).forEach { todo ->
-                CheckRow(todo.text, if (todo.done) null else dueText(todo, today), checked = todo.done) { done ->
+                CheckRow(todo.text, if (todo.done) null else dueText(todo, today), checked = todo.done, onLongPress = { editing = todo.id }) { done ->
                     store.update { it.setTodoDone(todo.id, done) }
                 }
-                if (!todo.done && todo.alarmAt != null) TodoAlarmRow(todo, store)
             }
             if (doneTodos.isNotEmpty()) {
                 TextButton(onClick = { store.update { l -> l.copy(todos = l.todos.filter { !it.done }) } }) {
@@ -125,7 +126,7 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 enabled = newTodos.isNotBlank(),
                 onClick = {
                     store.update { l ->
-                        addLines(l, newTodos, keywordsOnly = false) { UUID.randomUUID().toString() }.list
+                        addLines(l, newTodos, LocalDateTime.now(), keywordsOnly = false) { UUID.randomUUID().toString() }.list
                     }
                     newTodos = ""
                 },
@@ -137,6 +138,7 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Hint(stringResource(R.string.edit_hint))
             // Read again after every change: update() re-arms the alarm before this recomposes.
             val armedAt = remember(list, resumeTick) { store.armedAt }
             AlarmNote(
@@ -149,28 +151,15 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 AlarmNote(stringResource(R.string.checklist_last_alarm, formatTime(rangAt)))
                 if (!shown) AlarmNote(stringResource(R.string.checklist_last_not_shown))
             }
-            list.items.forEach { item ->
-                fun edit(change: (DailyItem) -> DailyItem) =
-                    store.update { l -> l.copy(items = l.items.map { if (it.id == item.id) change(it) else it }) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SwitchRow(
-                        label = item.name,
-                        caption = conditionText(item, list),
-                        checked = item.enabled,
-                        onCheckedChange = { on -> edit { it.copy(enabled = on) } },
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { store.update { l -> l.removeItem(item.id) } }) {
-                        Text(stringResource(R.string.apps_remove))
-                    }
-                }
-                if (item.enabled && item.after == null) {
-                    TimeRow(
-                        label = stringResource(R.string.checklist_alarm_time),
-                        minuteOfDay = item.minute,
-                        onPicked = { m -> edit { it.copy(minute = m) } },
-                    )
-                }
+            list.items.sortedBy { it.minute }.forEach { item ->
+                AlarmRow(
+                    item = item,
+                    list = list,
+                    onSwitch = { on ->
+                        store.update { l -> l.copy(items = l.items.map { if (it.id == item.id) it.copy(enabled = on) else it }) }
+                    },
+                    onEdit = { editing = item.id },
+                )
             }
 
             AlarmModeSection()
@@ -190,16 +179,6 @@ internal fun ChecklistScreen(resumeTick: Int) {
             )
         }
     }
-}
-
-/** Lead time of a to-do's alarm; tapping goes through the usual ones. */
-@Composable
-private fun TodoAlarmRow(todo: Todo, store: ChecklistStore) {
-    val leads = listOf(0, 10, 30, 60, 120)
-    NavRow(stringResource(R.string.alarm_rings), leadText(todo.before), onClick = {
-        val next = leads.firstOrNull { it > todo.before } ?: 0
-        store.update { l -> l.copy(todos = l.todos.map { if (it.id == todo.id) it.copy(before = next) else it }) }
-    })
 }
 
 @Composable

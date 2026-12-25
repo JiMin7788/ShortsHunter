@@ -36,6 +36,7 @@ import com.shortshunter.app.ui.components.SwitchRow
 import org.json.JSONException
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.concurrent.thread
 
@@ -117,7 +118,7 @@ object DuetSync {
         if (new.isNotEmpty()) {
             ChecklistStore.get(context).update { list ->
                 new.fold(list) { l, draft ->
-                    val added = addLines(l, draft.text, keywordsOnly = true) { UUID.randomUUID().toString() }
+                    val added = addLines(l, draft.text, LocalDateTime.now(), keywordsOnly = true) { UUID.randomUUID().toString() }
                     names += added.names
                     added.list
                 }

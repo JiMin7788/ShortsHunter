@@ -11,6 +11,7 @@ Items that need the human, a real device, a Mac or an account (originally: what 
 - [ ] Account + device (Duet sync, 1.4.0): redeploy `Code.gs`, sync says OK; a `[갓생ON]` draft made by Duet is added once, the draft disappears, a notification names it; the 갓생현황 mail follows a check within ~15 min and there is only one — needs the owner's Google account, Duet and a phone — `docs/personal/ASSISTANT_SETUP.md` (Claude Duet 연동)
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
+- [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 <!-- append -->
 
 ## Build + test (local Gradle)
@@ -25,6 +26,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Account + device (Duet sync, 1.4.0): redeploy `Code.gs`, sync says OK; a `[갓생ON]` draft made by Duet is added once, the draft disappears, a notification names it; the 갓생현황 mail follows a check within ~15 min and there is only one — needs the owner's Google account, Duet and a phone — `docs/personal/ASSISTANT_SETUP.md` (Claude Duet 연동)
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
+- [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 <!-- append -->
 
 ## Data / assets
@@ -37,6 +39,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Account + device (Duet sync, 1.4.0): redeploy `Code.gs`, sync says OK; a `[갓생ON]` draft made by Duet is added once, the draft disappears, a notification names it; the 갓생현황 mail follows a check within ~15 min and there is only one — needs the owner's Google account, Duet and a phone — `docs/personal/ASSISTANT_SETUP.md` (Claude Duet 연동)
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
+- [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 <!-- append -->
 
 ## Runtime checks (device, human-gated)
@@ -123,6 +126,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Account + device (Duet sync, 1.4.0): redeploy `Code.gs`, sync says OK; a `[갓생ON]` draft made by Duet is added once, the draft disappears, a notification names it; the 갓생현황 mail follows a check within ~15 min and there is only one — needs the owner's Google account, Duet and a phone — `docs/personal/ASSISTANT_SETUP.md` (Claude Duet 연동)
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
+- [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 <!-- append -->
 
 ## Release (human, accounts)
@@ -140,6 +144,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Account + device (Duet sync, 1.4.0): redeploy `Code.gs`, sync says OK; a `[갓생ON]` draft made by Duet is added once, the draft disappears, a notification names it; the 갓생현황 mail follows a check within ~15 min and there is only one — needs the owner's Google account, Duet and a phone — `docs/personal/ASSISTANT_SETUP.md` (Claude Duet 연동)
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
+- [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 <!-- append -->
 
 ## iOS (Mac required)
@@ -185,4 +190,5 @@ M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift te
 - [ ] Account + device (Duet sync, 1.4.0): redeploy `Code.gs`, sync says OK; a `[갓생ON]` draft made by Duet is added once, the draft disappears, a notification names it; the 갓생현황 mail follows a check within ~15 min and there is only one — needs the owner's Google account, Duet and a phone — `docs/personal/ASSISTANT_SETUP.md` (Claude Duet 연동)
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
+- [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 <!-- append -->

@@ -45,6 +45,16 @@ class ChecklistStore private constructor(private val context: Context) {
         get() = prefs.getInt(VOLUME, 0)
         set(value) = prefs.edit { putInt(VOLUME, value) }
 
+    /** Vibrations per round. */
+    var alarmPulses: Int
+        get() = prefs.getInt(PULSES, 3)
+        set(value) = prefs.edit { putInt(PULSES, value) }
+
+    /** Content URI of the alarm sound; null = the app's siren. */
+    var alarmTone: String?
+        get() = prefs.getString(TONE, null)
+        set(value) = prefs.edit { putString(TONE, value) }
+
     /** After this many minutes an unanswered alarm goes on as screen only; 0 = never. */
     var autoSilenceMin: Int
         get() = prefs.getInt(AUTO_SILENCE, 0)
@@ -83,6 +93,8 @@ class ChecklistStore private constructor(private val context: Context) {
         private const val RINGING = "ringing"
         private const val MODE = "alarm_mode"
         private const val VOLUME = "alarm_volume"
+        private const val PULSES = "alarm_pulses"
+        private const val TONE = "alarm_tone"
         private const val AUTO_SILENCE = "auto_silence_min"
         private const val LAST_RANG_AT = "last_rang_at"
         private const val LAST_SHOWN_AT = "last_shown_at"

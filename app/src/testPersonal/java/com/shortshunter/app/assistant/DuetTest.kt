@@ -11,13 +11,13 @@ class DuetTest {
     private val base = Checklist(listOf(DailyItem("w", "운동", 1050)))
     private var n = 0
     private fun add(text: String, list: Checklist = base, keywordsOnly: Boolean = true) =
-        addLines(list, text, keywordsOnly) { "n${n++}" }
+        addLines(list, text, day.atTime(10, 0), keywordsOnly) { "n${n++}" }
 
     @Test
     fun keywordLinesBecomeItemsAndTodos() {
         val r = add("안녕하세요\n- 할일 2026-12-28 강의평가\n할 일: 문의하기\n매일 7:05 물 마시기\n감사합니다")
         assertEquals(listOf("강의평가", "문의하기", "물 마시기"), r.names)
-        assertEquals(listOf("강의평가" to LocalDate.of(2026, 12, 28), "문의하기" to null), r.list.todos.map { it.text to it.due })
+        assertEquals(listOf("강의평가" to LocalDate.of(2026, 12, 28), "문의하기" to day), r.list.todos.map { it.text to it.due })
         assertEquals("물 마시기" to 425, r.list.items.last().let { it.name to it.minute })
     }
 
@@ -45,6 +45,14 @@ class DuetTest {
     fun draftsWithoutKeywordsAreNotOurs() {
         assertTrue(isForApp(DuetDraft("1", "hi\n* 할일 a")))
         assertFalse(isForApp(DuetDraft("1", "오늘 할일이 많다\n안녕")))
+    }
+
+    @Test
+    fun withoutADateItIsForToday() {
+        val r = add("할일 우유\n알람 23:00 수면\n알람 08:00 약\n할일 언젠가 여행 계획").list.todos
+        assertEquals(listOf(day, day, day.plusDays(1), null), r.map { it.due })
+        assertEquals(listOf(null, 1380, 480, null), r.map { it.minute })
+        assertEquals("여행 계획", r.last().text)
     }
 
     @Test

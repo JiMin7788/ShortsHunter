@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mode_section">알람 소리</string>
+    <string name="mode_section">알람 공통 설정</string>
     <string name="mode_sound_vibrate">소리 + 진동</string>
     <string name="mode_sound">소리만</string>
     <string name="mode_vibrate">진동만</string>
-    <string name="mode_screen">화면만</string>
+    <string name="mode_screen">무음 (화면만)</string>
     <string name="mode_screen_caption">소리와 진동 없이 빨간 화면만 떠서 기다려요.</string>
     <string name="mode_volume">알람 크기</string>
     <string name="mode_auto">자동으로 조용해지기</string>
@@ -35,4 +35,14 @@
     <string name="guide_after">다른 항목을 끝낸 뒤</string>
     <string name="guide_several">여러 개 한 번에</string>
     <string name="guide_tips">기차·버스·비행기는 따로 말하지 않으면 30분 전에 울려요. “끝나면”에는 앱에 있는 항목 이름을 말해 주세요. 추가하기 전에 글자를 고칠 수 있어요.</string>
+    <string name="mode_common">공통 설정</string>
+    <string name="mode_pulses">진동 횟수</string>
+    <string name="mode_times">%1$d번</string>
+    <string name="mode_tone">알람음</string>
+    <string name="mode_siren">앱 사이렌</string>
+    <string name="mode_use_siren">앱 사이렌으로 되돌리기</string>
+    <string name="edit_title">수정</string>
+    <string name="edit_save">저장</string>
+    <string name="edit_has_date">날짜 정하기</string>
+    <string name="edit_hint">항목을 꾹 누르면 수정하거나 삭제할 수 있어요.</string>
 </resources>
