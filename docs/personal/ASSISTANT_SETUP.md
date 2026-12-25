@@ -61,7 +61,9 @@ adb install -r app/build/outputs/apk/personal/app-personal.apk
 ```
 
 - 디버그 키로 서명됩니다. 다른 키로 서명된 ShortsHunter가 이미 깔려 있으면 먼저 삭제해야 설치됩니다.
-- 광고는 Google 테스트 광고 ID를 씁니다.
+- 광고는 나오지 않습니다.
+- 버전은 `app/build.gradle.kts`의 `personalVersion`입니다. APK를 새로 만들 때마다 올립니다(고침 = 끝자리, 기능 = 가운데).
+  설치된 버전은 **오늘** 탭 맨 아래에 나옵니다.
 
 ## 3. 폰 설정
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import com.shortshunter.app.BuildConfig
 import com.shortshunter.app.R
 import com.shortshunter.app.ui.Permissions
 import com.shortshunter.app.ui.components.AppTopBar
@@ -131,6 +132,12 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 caption = stringResource(R.string.checklist_shorts_caption),
                 checked = list.showBeforeShorts,
                 onCheckedChange = { on -> store.update { it.copy(showBeforeShorts = on) } },
+            )
+            Text(
+                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 16.dp),
             )
         }
     }
