@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="duet_section">Claude Duet</string>
+    <string name="duet_enabled">Duet と連携</string>
+    <string name="duet_caption">Duet が Gmail の下書き [갓생ON] に書いた内容を追加し、進み具合を Duet が見られるようにします。アプリを開いたときと約 15 分ごとに確認します。</string>
+    <string name="duet_now">今すぐ取得</string>
+    <string name="duet_copy">Duet 用の指示をコピー</string>
+    <string name="duet_last">前回の連携 (%1$s): %2$s</string>
+    <string name="duet_result_ok">完了しました</string>
+    <string name="duet_result_rejected">拒否されました。Apps Script を新しいバージョンでデプロイしたか、トークンが正しいか確認してください。</string>
+    <string name="duet_channel">Duet が追加した項目</string>
+    <string name="duet_added">Duet が追加しました</string>
+</resources>

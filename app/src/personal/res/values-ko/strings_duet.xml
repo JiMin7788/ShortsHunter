@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="duet_section">Claude Duet</string>
+    <string name="duet_enabled">Duet과 연동</string>
+    <string name="duet_caption">Duet이 [갓생ON] 임시보관 메일에 적은 내용을 추가하고, 내 진행 상황을 Duet이 볼 수 있게 해요. 앱을 열 때와 약 15분마다 확인해요.</string>
+    <string name="duet_now">지금 가져오기</string>
+    <string name="duet_copy">Duet용 지시문 복사</string>
+    <string name="duet_last">마지막 연동 (%1$s): %2$s</string>
+    <string name="duet_result_ok">됐어요</string>
+    <string name="duet_result_rejected">거부됐어요. Apps Script를 새 버전으로 배포했는지, 토큰이 맞는지 확인하세요.</string>
+    <string name="duet_channel">Duet이 추가한 항목</string>
+    <string name="duet_added">Duet이 추가했어요</string>
+</resources>

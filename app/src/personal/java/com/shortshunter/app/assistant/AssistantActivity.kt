@@ -97,6 +97,7 @@ class AssistantActivity : ComponentActivity() {
         super.onResume()
         ListenerStatus.reconnectIfNeeded(this)
         ChecklistAlarms.arm(this, catchUp = true)
+        DuetSync.sync(this)
         resumeTick++
     }
 }
@@ -249,6 +250,8 @@ private fun AssistantScreen(resumeTick: Int, onPickApps: () -> Unit) {
                     },
                 )
             }
+
+            DuetSection(canSync = config.canSend)
 
             SectionHeader(stringResource(R.string.assistant_section_sources))
             SwitchRow(

@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -101,8 +103,9 @@ internal fun ChecklistScreen(resumeTick: Int) {
             Button(
                 enabled = newTodos.isNotBlank(),
                 onClick = {
-                    val added = parseTodos(newTodos) { UUID.randomUUID().toString() }
-                    store.update { it.addTodos(added) }
+                    store.update { l ->
+                        addLines(l, newTodos, keywordsOnly = false) { UUID.randomUUID().toString() }.list
+                    }
                     newTodos = ""
                 },
             ) { Text(stringResource(R.string.checklist_add)) }
@@ -128,7 +131,17 @@ internal fun ChecklistScreen(resumeTick: Int) {
             list.items.forEach { item ->
                 fun edit(change: (DailyItem) -> DailyItem) =
                     store.update { l -> l.copy(items = l.items.map { if (it.id == item.id) change(it) else it }) }
-                SwitchRow(label = item.name, checked = item.enabled, onCheckedChange = { on -> edit { it.copy(enabled = on) } })
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SwitchRow(
+                        label = item.name,
+                        checked = item.enabled,
+                        onCheckedChange = { on -> edit { it.copy(enabled = on) } },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { store.update { l -> l.copy(items = l.items.filter { it.id != item.id }) } }) {
+                        Text(stringResource(R.string.apps_remove))
+                    }
+                }
                 if (item.enabled) {
                     TimeRow(
                         label = stringResource(R.string.checklist_alarm_time),

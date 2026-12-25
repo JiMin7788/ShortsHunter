@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="duet_section">Claude Duet</string>
+    <string name="duet_enabled">与 Duet 同步</string>
+    <string name="duet_caption">添加 Duet 写在 Gmail 草稿 [갓생ON] 中的内容，并让 Duet 看到你的进度。打开应用时以及约每 15 分钟检查一次。</string>
+    <string name="duet_now">立即获取</string>
+    <string name="duet_copy">复制给 Duet 的说明</string>
+    <string name="duet_last">上次同步（%1$s）：%2$s</string>
+    <string name="duet_result_ok">已完成</string>
+    <string name="duet_result_rejected">被拒绝。请确认已部署新版 Apps Script，且令牌正确。</string>
+    <string name="duet_channel">Duet 添加的项目</string>
+    <string name="duet_added">Duet 已添加</string>
+</resources>

@@ -14,7 +14,7 @@
     <string name="checklist_section_todos">やること</string>
     <string name="checklist_clear_done">完了したものを削除</string>
     <string name="checklist_add_label">やることを追加</string>
-    <string name="checklist_add_hint">1 行に 1 つ書きます。期限があれば 2026-12-31 のように日付で始めます。</string>
+    <string name="checklist_add_hint">1 行に 1 つ書きます。期限があれば 2026-12-31、毎日のアラームは 매일 07:00 で始めます。</string>
     <string name="checklist_add">追加</string>
     <string name="checklist_section_alarms">アラーム</string>
     <string name="checklist_alarms_caption">毎日鳴り、チェックするまで止まりません。先にチェックすると鳴りません。</string>

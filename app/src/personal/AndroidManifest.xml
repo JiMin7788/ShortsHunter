@@ -64,6 +64,10 @@
         </service>
 
         <receiver
+            android:name=".assistant.DuetSyncReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".assistant.ChecklistAlarmReceiver"
             android:exported="false">
             <intent-filter>

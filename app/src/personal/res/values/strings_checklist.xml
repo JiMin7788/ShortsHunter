@@ -14,7 +14,7 @@
     <string name="checklist_section_todos">To-dos</string>
     <string name="checklist_clear_done">Remove done</string>
     <string name="checklist_add_label">Add to-dos</string>
-    <string name="checklist_add_hint">One per line. Start with a date like 2026-12-31 for a deadline.</string>
+    <string name="checklist_add_hint">One per line. Start with a date like 2026-12-31 for a deadline, or with 매일 07:00 for a daily alarm.</string>
     <string name="checklist_add">Add</string>
     <string name="checklist_section_alarms">Alarms</string>
     <string name="checklist_alarms_caption">Rings every day until checked. Items checked beforehand don\'t ring.</string>

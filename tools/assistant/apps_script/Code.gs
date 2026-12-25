@@ -3,6 +3,7 @@
  * The phone POSTs {"token", "id", "receivedAt" (epoch ms), "subject", "body"}; this puts a message with that subject and
  * body straight into the mailbox of the account that owns the script (Gmail API messages.insert: nothing is
  * "sent", so the daily send limit does not apply). Labels: INBOX, UNREAD and LABEL_NAME.
+ * With {"action": "sync"} it links the phone app with Claude Duet instead, see sync().
  * Deployment steps: docs/personal/ASSISTANT_SETUP.md
  *
  * Needs the advanced Gmail service: editor → Services (+) → Gmail API → Add (identifier "Gmail").
@@ -10,6 +11,8 @@
  */
 
 const LABEL_NAME = '폰알림';
+const STATUS_LABEL = '갓생현황';
+const DRAFT_SUBJECT = '[갓생ON]';
 
 /**
  * Run from the editor: asks for the Gmail permission, creates the label, and creates the token if there is none
@@ -24,9 +27,11 @@ function setup() {
     props.setProperty('TOKEN', token);
   }
   props.deleteProperty('LABEL_ID');
+  props.deleteProperty('STATUS_LABEL_ID');
+  Logger.log('Drafts for the app: ' + appDrafts().length); // also asks for the permission to read drafts
   Logger.log('Label "' + LABEL_NAME + '" id: ' + labelId());
   Logger.log('TOKEN (paste into the phone app): ' + token);
-  insertMessage('[ShortsHunter] setup', 'Apps Script setup works.', new Date(), Utilities.getUuid());
+  insertMessage('[갓생ON] setup', 'Apps Script setup works.', new Date(), Utilities.getUuid());
   Logger.log('Test message inserted for: ' + Session.getEffectiveUser().getEmail());
 }
 
@@ -43,6 +48,7 @@ function doPost(e) {
     if (!expected || typeof data.token !== 'string' || data.token !== expected) {
       return reply({ ok: false, error: 'unauthorized' });
     }
+    if (data.action === 'sync') return reply(sync(data));
     const subject = String(data.subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200);
     const body = String(data.body || '').slice(0, 10000);
     if (!subject) return reply({ ok: false, error: 'empty subject' });
@@ -56,6 +62,58 @@ function doPost(e) {
 
 function reply(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Link with Claude Duet. Duet leaves drafts titled DRAFT_SUBJECT; the phone gets their text, and the ones it reports
+ * as done (by message id, so a draft edited since is kept) are deleted. The phone's checklist is kept as one mail
+ * with STATUS_LABEL for Duet to read.
+ */
+function sync(data) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
+  try {
+    const done = Array.isArray(data.done) ? data.done.map(String) : [];
+    const drafts = [];
+    appDrafts().forEach(function (draft) {
+      const message = draft.getMessage();
+      if (done.indexOf(message.getId()) >= 0) {
+        draft.deleteDraft();
+      } else if (Date.now() - message.getDate().getTime() > 20000) { // younger: maybe still being typed
+        drafts.push({ id: message.getId(), text: message.getPlainBody().slice(0, 10000) });
+      }
+    });
+    saveStatus(String(data.status || '').slice(0, 10000));
+    return { ok: true, drafts: drafts };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function appDrafts() {
+  return GmailApp.getDrafts().filter(function (d) { return d.getMessage().getSubject().trim() === DRAFT_SUBJECT; });
+}
+
+/** Replaces the status mail when the text changed (not in the inbox, already read). */
+function saveStatus(text) {
+  const props = PropertiesService.getScriptProperties();
+  const hash = Utilities.base64Encode(Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+  if (!text || props.getProperty('STATUS_HASH') === hash) return;
+  const old = props.getProperty('STATUS_ID');
+  const raw = Utilities.base64EncodeWebSafe(
+    rfc2822(DRAFT_SUBJECT + ' 현황', text, new Date(), Utilities.getUuid()), Utilities.Charset.UTF_8);
+  let sent;
+  try {
+    sent = Gmail.Users.Messages.insert({ raw: raw, labelIds: [labelId(STATUS_LABEL, 'STATUS_LABEL_ID')] }, 'me');
+  } catch (err) { // the label was deleted
+    props.deleteProperty('STATUS_LABEL_ID');
+    sent = Gmail.Users.Messages.insert({ raw: raw, labelIds: [labelId(STATUS_LABEL, 'STATUS_LABEL_ID')] }, 'me');
+  }
+  props.setProperties({ STATUS_ID: sent.id, STATUS_HASH: hash });
+  if (old) {
+    try { Gmail.Users.Messages.trash('me', old); } catch (err) { /* already gone */ }
+  }
 }
 
 /** The phone's notification time; the current time when missing or implausible (older than 2 days, in the future). */
@@ -95,15 +153,17 @@ function insertMessage(subject, body, date, id) {
   }
 }
 
-/** Id of the LABEL_NAME label (created when missing); cached in Script Properties. */
-function labelId() {
+/** Id of a label (created when missing), LABEL_NAME by default; cached in Script Properties. */
+function labelId(name, key) {
+  name = name || LABEL_NAME;
+  key = key || 'LABEL_ID';
   const props = PropertiesService.getScriptProperties();
-  let id = props.getProperty('LABEL_ID');
+  let id = props.getProperty(key);
   if (id) return id;
-  const found = (Gmail.Users.Labels.list('me').labels || []).filter(function (l) { return l.name === LABEL_NAME; })[0];
+  const found = (Gmail.Users.Labels.list('me').labels || []).filter(function (l) { return l.name === name; })[0];
   id = found ? found.id : Gmail.Users.Labels.create(
-    { name: LABEL_NAME, labelListVisibility: 'labelShow', messageListVisibility: 'show' }, 'me').id;
-  props.setProperty('LABEL_ID', id);
+    { name: name, labelListVisibility: 'labelShow', messageListVisibility: 'show' }, 'me').id;
+  props.setProperty(key, id);
   return id;
 }
 

@@ -105,11 +105,14 @@ object WebhookSender {
 
     private fun post(config: AssistantConfig, item: Outgoing): SendResult {
         if (!config.canSend) return SendResult.NOT_CONFIGURED
-        return try {
-            postOnce(config.webhookUrl, payload(config.token, item).toByteArray(Charsets.UTF_8))
-        } catch (e: IOException) {
-            SendResult.NETWORK
-        }
+        return request(config.webhookUrl, payload(config.token, item)).first
+    }
+
+    /** Posts [json] and returns the outcome with the reply text (cut to [maxReply] characters). Blocking. */
+    internal fun request(url: String, json: String, maxReply: Int = 2000): Pair<SendResult, String> = try {
+        postOnce(url, json.toByteArray(Charsets.UTF_8), maxReply)
+    } catch (e: IOException) {
+        SendResult.NETWORK to ""
     }
 
     /**
@@ -117,7 +120,7 @@ object WebhookSender {
      * read it.
      */
     @Throws(IOException::class)
-    private fun postOnce(url: String, body: ByteArray): SendResult {
+    private fun postOnce(url: String, body: ByteArray, maxReply: Int): Pair<SendResult, String> {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
@@ -128,14 +131,19 @@ object WebhookSender {
             conn.setFixedLengthStreamingMode(body.size)
             conn.outputStream.use { it.write(body) }
             val code = conn.responseCode
-            if (code == 429 || code >= 500) return SendResult.NETWORK
+            if (code == 429 || code >= 500) return SendResult.NETWORK to ""
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { r ->
-                val buf = CharArray(2000)
-                val n = r.read(buf)
-                if (n > 0) String(buf, 0, n) else ""
+                val buf = CharArray(4096)
+                buildString {
+                    while (length < maxReply) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        append(buf, 0, n)
+                    }
+                }
             }.orEmpty()
-            return if (isOkResponse(code, text)) SendResult.OK else SendResult.REJECTED
+            return (if (isOkResponse(code, text)) SendResult.OK else SendResult.REJECTED) to text
         } finally {
             conn.disconnect()
         }

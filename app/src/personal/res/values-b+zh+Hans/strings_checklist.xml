@@ -14,7 +14,7 @@
     <string name="checklist_section_todos">待办</string>
     <string name="checklist_clear_done">清除已完成</string>
     <string name="checklist_add_label">添加待办</string>
-    <string name="checklist_add_hint">每行一项。有截止日期时以 2026-12-31 这样的日期开头。</string>
+    <string name="checklist_add_hint">每行一项。有截止日期时以 2026-12-31 开头，每日闹钟以 매일 07:00 开头。</string>
     <string name="checklist_add">添加</string>
     <string name="checklist_section_alarms">闹钟</string>
     <string name="checklist_alarms_caption">每天响铃，勾选之前不会停止。提前勾选则不响。</string>
