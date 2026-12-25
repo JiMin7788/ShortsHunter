@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mode_section">Alarm settings for all</string>
+    <string name="mode_section">Common alarm settings</string>
+    <string name="mode_section_caption">For one-time alarms. Repeating alarms have their own settings: press and hold one.</string>
     <string name="mode_sound_vibrate">Sound + vibration</string>
     <string name="mode_sound">Sound only</string>
     <string name="mode_vibrate">Vibration only</string>
@@ -43,7 +44,6 @@
     <string name="guide_repeat_say" translatable="false">평일 아침 7시 반에 기상</string>
     <string name="guide_after_say" translatable="false">운동 끝나면 30분 뒤에 보충 먹기</string>
     <string name="guide_several_say" translatable="false">매주 월수금 저녁 8시 영어 그리고 내일까지 과제 제출</string>
-    <string name="mode_common">As set for all</string>
     <string name="mode_pulses">Vibrations per round</string>
     <string name="mode_times">%1$d×</string>
     <string name="mode_tone">Alarm sound</string>

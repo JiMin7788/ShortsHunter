@@ -84,18 +84,17 @@ class ChecklistAlarmService : Service() {
         handler.removeCallbacksAndMessages(null)
         if (!running || stopWhenChecked()) return
         val fallback = sirenVolume ?: return
-        val silenceMs = store.autoSilenceMin * 60_000L
-        val silenced = silenceMs > 0 && System.currentTimeMillis() - store.lastRangAt >= silenceMs
+        val common = store.commonCall
+        val rungMs = System.currentTimeMillis() - store.lastRangAt
         // Several at once: whatever any of them asks for, with the sound of the latest one that has sound.
-        val calls = if (silenced) emptyList() else store.state.value.ringing(LocalDateTime.now()).map { it.call }
-        val loud = calls.lastOrNull { (it.mode ?: store.alarmMode).sound }
-        val pulses = calls.filter { (it.mode ?: store.alarmMode).vibrate }
-            .maxOfOrNull { it.pulses.takeIf { n -> n > 0 } ?: store.alarmPulses } ?: 0
+        val calls = store.state.value.ringing(LocalDateTime.now()).map { it.call ?: common }
+            .filter { it.silenceMin == 0 || rungMs < it.silenceMin * 60_000L }
+        val loud = calls.lastOrNull { it.mode.sound }
+        val pulses = calls.filter { it.mode.vibrate }.maxOfOrNull { it.pulses } ?: 0
         val shown = store.lastShownAt >= store.lastRangAt
         foreground()
         if (!callMonitor.isInCall()) {
-            val level = store.alarmVolume.takeIf { it > 0 }?.div(100f) ?: fallback
-            if (loud != null) player.start(loud.tone ?: store.alarmTone, level) else player.stop()
+            if (loud != null) player.start(loud.tone, if (loud.volume > 0) loud.volume / 100f else fallback) else player.stop()
             vibration.pulse(pulses)
             if (!shown) openScreen() // retried until it has come up once
         }

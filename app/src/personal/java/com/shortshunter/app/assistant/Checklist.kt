@@ -15,14 +15,23 @@ const val WEEKEND = 0b1100000
 data class After(val itemId: String, val delay: Int)
 
 /**
- * How one item calls; the defaults mean "as set for all alarms". [mode]: sound / vibration / screen; [pulses]: vibrations
- * per round (0 = default); [tone]: content URI of a phone sound.
+ * How an alarm calls. [volume]: percent, 0 = not chosen yet, use the Shorts siren's volume; [pulses]: vibrations per
+ * round; [tone]: content URI of a phone sound, null = the app's siren; [silenceMin]: minutes until an unanswered alarm
+ * goes on as screen only, 0 = never.
  */
-data class Call(val mode: AlarmMode? = null, val pulses: Int = 0, val tone: String? = null)
+data class Call(
+    val mode: AlarmMode = AlarmMode.SOUND_VIBRATE,
+    val volume: Int = 0,
+    val pulses: Int = 3,
+    val tone: String? = null,
+    val silenceMin: Int = 0,
+)
 
 /**
  * A repeating item with an alarm at [minute] of the day on the weekdays in [days], or, with [after], once another
  * item is done. Done today when [doneDay] is today's epoch day; [doneMinute] is when it was checked.
+ *
+ * [call]: its own alarm settings; null only until the store fills them in ([Checklist.withOwnCalls]).
  */
 data class DailyItem(
     val id: String,
@@ -33,7 +42,7 @@ data class DailyItem(
     val doneMinute: Int = 0,
     val days: Int = EVERY_DAY,
     val after: After? = null,
-    val call: Call = Call(),
+    val call: Call? = null,
 ) {
     fun isDone(day: LocalDate): Boolean = doneDay == day.toEpochDay()
 
@@ -56,13 +65,16 @@ data class Todo(
         get() = if (due == null || minute == null) null else due.atTime(timeOf(minute)).minusMinutes(before.toLong())
 }
 
-/** One entry the alarm is ringing for; [minute] is the time to show (for a to-do, the event's own time). */
+/**
+ * One entry the alarm is ringing for; [minute] is the time to show (for a to-do, the event's own time). [call] is null
+ * for a to-do: it uses the common settings.
+ */
 data class Ringing(
     val id: String,
     val name: String,
     val minute: Int,
     val isTodo: Boolean,
-    val call: Call = Call(),
+    val call: Call? = null,
 )
 
 /** The whole checklist. [showBeforeShorts]: open it when a short-form session starts. */
@@ -140,6 +152,9 @@ data class Checklist(
     fun check(ringing: Ringing, now: LocalDateTime): Checklist =
         if (ringing.isTodo) setTodoDone(ringing.id, true) else setItemDone(ringing.id, now, true)
 
+    /** Gives items without alarm settings the [common] ones as a start; later changes to those no longer reach them. */
+    fun withOwnCalls(common: Call): Checklist = copy(items = items.map { if (it.call == null) it.copy(call = common) else it })
+
     /** Stores an edited item. Moved to a later time today, it rings again even if it was checked already. */
     fun editItem(edited: DailyItem, now: LocalDateTime): Checklist = copy(
         items = items.map { old ->
@@ -202,23 +217,36 @@ internal fun encodeItems(items: List<DailyItem>): String = items.joinToString("\
     listOf(
         it.id, it.minute, it.enabled, it.doneDay, it.doneMinute, it.days,
         it.after?.itemId.orEmpty(), it.after?.delay ?: 0,
-        it.call.mode?.name.orEmpty(), it.call.pulses, it.call.tone.orEmpty(), clean(it.name),
+        it.call?.mode?.name.orEmpty(), it.call?.pulses ?: 0, it.call?.tone.orEmpty(),
+        it.call?.volume ?: 0, it.call?.silenceMin ?: 0, clean(it.name),
     ).joinToString("\t")
 }
 
-/** Reads the current twelve fields, the nine of version 1.5.0 and the five before. */
-internal fun decodeItems(s: String): List<DailyItem> = s.lines().mapNotNull { line ->
+/**
+ * Reads the current 14 fields and those of older versions: 12 (1.6.0, where an unset mode, count or sound meant the
+ * common one), 9 (1.5.0) and 5. What is not stored is taken from [common].
+ */
+internal fun decodeItems(s: String, common: Call): List<DailyItem> = s.lines().mapNotNull { line ->
     val f = line.split('\t')
-    if (f.size !in setOf(5, 9, 12)) return@mapNotNull null
+    if (f.size !in setOf(5, 9, 12, 14)) return@mapNotNull null
     val minute = f[1].toIntOrNull()?.takeIf { it in 0..LAST_MINUTE } ?: return@mapNotNull null
-    val item = DailyItem(f[0], f.last(), minute, f[2].toBoolean(), f[3].toLongOrNull() ?: -1L)
+    val item = DailyItem(f[0], f.last(), minute, f[2].toBoolean(), f[3].toLongOrNull() ?: -1L, call = common)
     if (f.size == 5) return@mapNotNull item
-    item.copy(
+    val timed = item.copy(
         doneMinute = f[4].toIntOrNull() ?: 0,
         days = f[5].toIntOrNull() ?: EVERY_DAY,
         after = if (f[6].isEmpty()) null else After(f[6], f[7].toIntOrNull() ?: 0),
-        call = if (f.size < 12) Call() else Call(
-            AlarmMode.entries.firstOrNull { it.name == f[8] }, f[9].toIntOrNull() ?: 0, f[10].ifEmpty { null },
+    )
+    if (f.size == 9) return@mapNotNull timed
+    val mode = AlarmMode.entries.firstOrNull { it.name == f[8] }
+    if (f.size == 14 && mode == null) return@mapNotNull timed
+    timed.copy(
+        call = Call(
+            mode = mode ?: common.mode,
+            volume = if (f.size == 14) f[11].toIntOrNull() ?: 0 else common.volume,
+            pulses = f[9].toIntOrNull()?.takeIf { it > 0 } ?: common.pulses,
+            tone = f[10].ifEmpty { if (f.size == 14) null else common.tone },
+            silenceMin = if (f.size == 14) f[12].toIntOrNull() ?: 0 else common.silenceMin,
         ),
     )
 }

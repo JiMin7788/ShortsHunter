@@ -122,19 +122,37 @@ class ChecklistTest {
             ),
             decodeTodos(old),
         )
-        assertEquals(DailyItem("w", "운동", 1050, false, 5L), decodeItems("w\t1050\tfalse\t5\t운동").single())
-        assertEquals(DailyItem("w", "운동", 1050, true, 5L, 7, 3, After("a", 9)), decodeItems("w\t1050\ttrue\t5\t7\t3\ta\t9\t운동").single())
+        assertEquals(DailyItem("w", "운동", 1050, false, 5L, call = Call()), decodeItems("w\t1050\tfalse\t5\t운동", Call()).single())
+        assertEquals(DailyItem("w", "운동", 1050, true, 5L, 7, 3, After("a", 9), Call()), decodeItems("w\t1050\ttrue\t5\t7\t3\ta\t9\t운동", Call()).single())
+    }
+
+    @Test
+    fun repeatingAlarmsKeepTheirOwnSettings() {
+        val common = Call(AlarmMode.VIBRATE, 40, 5, "content://x/1", 10)
+        val own = Call(AlarmMode.SOUND, 80)
+        val l = Checklist(listOf(DailyItem("a", "x", 0), DailyItem("b", "y", 0, call = own)), parseTodos("2026-12-25 00:00 z") { "t" })
+        val filled = l.withOwnCalls(common)
+        assertEquals(listOf(common, own), filled.items.map { it.call })
+        assertEquals(filled, filled.withOwnCalls(Call()))
+        assertEquals(listOf(common, own, null), filled.ringing(day.atTime(1, 0)).map { it.call })
+        // 1.6.0: an unset mode, count or sound meant the common one.
+        val old = "a\t5\ttrue\t-1\t0\t127\t\t0\tSOUND\t0\t\tx\nb\t5\ttrue\t-1\t0\t127\t\t0\t\t7\tcontent://x/2\ty"
+        assertEquals(
+            listOf(common.copy(mode = AlarmMode.SOUND), common.copy(pulses = 7, tone = "content://x/2")),
+            decodeItems(old, common).map { it.call },
+        )
     }
 
     @Test
     fun storedFormatRoundTrips() {
         val items = list.setItemDone("w", day.atTime(9, 5), true).items +
-            DailyItem("c", "x", 5, days = WEEKEND, after = After("w", 30), call = Call(AlarmMode.VIBRATE, 5, "content://x/1")) +
-            DailyItem("d", "y", 6, call = Call(pulses = 2))
-        assertEquals(items, decodeItems(encodeItems(items)))
+            DailyItem("c", "x", 5, days = WEEKEND, after = After("w", 30), call = Call(AlarmMode.VIBRATE, 70, 5, "content://x/1", 15)) +
+            DailyItem("d", "y", 6, call = Call())
+        val common = Call(AlarmMode.SCREEN, tone = "content://x/9")
+        assertEquals(Checklist(items).withOwnCalls(common).items, decodeItems(encodeItems(items), common))
         val todos = listOf(Todo("1", "a: b, \"c\"", day, true), Todo("2", "d", null), Todo("3", "e", day, minute = 0, before = 30))
         assertEquals(todos, decodeTodos(encodeTodos(todos)))
         assertEquals(emptyList<Todo>(), decodeTodos(""))
-        assertEquals(emptyList<DailyItem>(), decodeItems("x\t9999\ttrue\t-1\tbad"))
+        assertEquals(emptyList<DailyItem>(), decodeItems("x\t9999\ttrue\t-1\tbad", Call()))
     }
 }

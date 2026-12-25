@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mode_section">鬧鐘共用設定</string>
+    <string name="mode_section_caption">用於一次性鬧鐘。重複鬧鐘請長按後個別設定。</string>
     <string name="mode_sound_vibrate">聲音 + 震動</string>
     <string name="mode_sound">僅聲音</string>
     <string name="mode_vibrate">僅震動</string>
@@ -35,7 +36,6 @@
     <string name="guide_after">完成其他項目後</string>
     <string name="guide_several">一次新增多個</string>
     <string name="guide_tips">火車、巴士和飛機未特別說明時提前 30 分鐘響鈴。「完成後」請使用應用程式中的項目名稱。請說韓語；新增前可以修改文字。</string>
-    <string name="mode_common">共用設定</string>
     <string name="mode_pulses">震動次數</string>
     <string name="mode_times">%1$d 次</string>
     <string name="mode_tone">鬧鐘鈴聲</string>

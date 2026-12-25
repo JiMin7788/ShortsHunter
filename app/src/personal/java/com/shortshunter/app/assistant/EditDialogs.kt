@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,12 +63,11 @@ internal fun AlarmRow(item: DailyItem, list: Checklist, onSwitch: (Boolean) -> U
     }
 }
 
-/** Edits a repeating alarm: name, days and time (or the wait after another item), and how it calls. */
+/** Edits a repeating alarm: name, days and time (or the wait after another item), and all its own alarm settings. */
 @Composable
 internal fun ItemEditDialog(item: DailyItem, onClose: () -> Unit) {
     val store = ChecklistStore.get(LocalContext.current)
     var edited by remember(item.id) { mutableStateOf(item) }
-    var preview by remember { mutableIntStateOf(0) }
     EditDialog(
         canSave = edited.name.isNotBlank() && edited.days != 0,
         onSave = { store.update { it.editItem(edited, LocalDateTime.now()) } },
@@ -86,16 +84,7 @@ internal fun ItemEditDialog(item: DailyItem, onClose: () -> Unit) {
             MinuteChips(listOf(5, 10, 30, 60, 120), after.delay) { edited = edited.copy(after = after.copy(delay = it)) }
         }
         Hint(stringResource(R.string.checklist_section_alarms))
-        Chips(listOf(null) + AlarmMode.entries, edited.call.mode, { stringResource(it?.label ?: R.string.mode_common) }) {
-            edited = edited.copy(call = edited.call.copy(mode = it))
-        }
-        val mode = edited.call.mode ?: store.alarmMode
-        val tone = edited.call.tone ?: store.alarmTone
-        val pulses = edited.call.pulses.takeIf { it > 0 } ?: store.alarmPulses
-        if (mode.sound) ToneRow(tone) { edited = edited.copy(call = edited.call.copy(tone = it)) }
-        if (mode.vibrate) PulsesRow(pulses) { edited = edited.copy(call = edited.call.copy(pulses = it)) }
-        if (mode.sound || mode.vibrate) PreviewButton { preview++ }
-        if (preview > 0) AlarmPreview(preview, mode, tone, pulses) { preview = 0 }
+        CallOptions(edited.call ?: store.commonCall) { edited = edited.copy(call = it) }
     }
 }
 

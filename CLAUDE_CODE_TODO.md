@@ -12,6 +12,7 @@ Items that need the human, a real device, a Mac or an account (originally: what 
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
+- [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
 <!-- append -->
 
 ## Build + test (local Gradle)
@@ -27,6 +28,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
+- [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
 <!-- append -->
 
 ## Data / assets
@@ -40,6 +42,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
+- [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
 <!-- append -->
 
 ## Runtime checks (device, human-gated)
@@ -127,6 +130,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
+- [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
 <!-- append -->
 
 ## Release (human, accounts)
@@ -145,6 +149,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
+- [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
 <!-- append -->
 
 ## iOS (Mac required)
@@ -191,4 +196,5 @@ M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift te
 - [ ] Device (voice add, 1.4.0): opens listening from the Today button, the Quick Settings tile (also locked), the icon shortcut, and as digital assistant with the side key; spoken text is converted and added; "Claude(Duet)" opens the Claude app with the text filled in (package `com.anthropic.claude` assumed) — needs a phone — `VoiceAddActivity.kt`
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
+- [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
 <!-- append -->

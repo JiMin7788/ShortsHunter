@@ -162,7 +162,7 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 )
             }
 
-            AlarmModeSection()
+            CommonCallSection()
 
             SectionHeader(stringResource(R.string.checklist_section_shorts))
             SwitchRow(

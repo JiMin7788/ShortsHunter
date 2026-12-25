@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mode_section">アラームの共通設定</string>
+    <string name="mode_section_caption">1 回だけのアラームに使います。繰り返しアラームは長押しして個別に設定します。</string>
     <string name="mode_sound_vibrate">音＋バイブ</string>
     <string name="mode_sound">音のみ</string>
     <string name="mode_vibrate">バイブのみ</string>
@@ -35,7 +36,6 @@
     <string name="guide_after">他の項目の後</string>
     <string name="guide_several">まとめて追加</string>
     <string name="guide_tips">電車・バス・飛行機は、指定がなければ 30 分前に鳴ります。「後」のアラームにはアプリにある項目名を使ってください。韓国語で話してください。追加する前に文字を直せます。</string>
-    <string name="mode_common">共通設定</string>
     <string name="mode_pulses">バイブの回数</string>
     <string name="mode_times">%1$d 回</string>
     <string name="mode_tone">アラーム音</string>

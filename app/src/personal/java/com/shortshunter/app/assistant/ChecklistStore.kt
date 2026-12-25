@@ -35,34 +35,31 @@ class ChecklistStore private constructor(private val context: Context) {
         get() = prefs.getLong(LAST_SHOWN_AT, 0L)
         set(value) = prefs.edit { putLong(LAST_SHOWN_AT, value) }
 
-    /** How the alarm calls. */
-    var alarmMode: AlarmMode
-        get() = AlarmMode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: AlarmMode.SOUND_VIBRATE
-        set(value) = prefs.edit { putString(MODE, value.name) }
+    /** Alarm settings of one-off alarms, and the start values of new repeating ones. */
+    var commonCall: Call
+        get() = Call(
+            mode = AlarmMode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: AlarmMode.SOUND_VIBRATE,
+            volume = prefs.getInt(VOLUME, 0),
+            pulses = prefs.getInt(PULSES, 3),
+            tone = prefs.getString(TONE, null),
+            silenceMin = prefs.getInt(AUTO_SILENCE, 0),
+        )
+        set(value) = prefs.edit {
+            putString(MODE, value.mode.name)
+            putInt(VOLUME, value.volume)
+            putInt(PULSES, value.pulses)
+            putString(TONE, value.tone)
+            putInt(AUTO_SILENCE, value.silenceMin)
+        }
 
-    /** Alarm volume in percent; 0 = not chosen yet, use the Shorts siren's volume. */
-    var alarmVolume: Int
-        get() = prefs.getInt(VOLUME, 0)
-        set(value) = prefs.edit { putInt(VOLUME, value) }
-
-    /** Vibrations per round. */
-    var alarmPulses: Int
-        get() = prefs.getInt(PULSES, 3)
-        set(value) = prefs.edit { putInt(PULSES, value) }
-
-    /** Content URI of the alarm sound; null = the app's siren. */
-    var alarmTone: String?
-        get() = prefs.getString(TONE, null)
-        set(value) = prefs.edit { putString(TONE, value) }
-
-    /** After this many minutes an unanswered alarm goes on as screen only; 0 = never. */
-    var autoSilenceMin: Int
-        get() = prefs.getInt(AUTO_SILENCE, 0)
-        set(value) = prefs.edit { putInt(AUTO_SILENCE, value) }
+    init {
+        // Items of older versions got the common settings just now; keep them before those change.
+        prefs.edit { putString(ITEMS, encodeItems(flow.value.items)) }
+    }
 
     /** Stores the change and re-arms the next alarm. */
     fun update(transform: (Checklist) -> Checklist) {
-        val next = transform(flow.value)
+        val next = transform(flow.value).withOwnCalls(commonCall)
         val late = next.hasLateAlarm(flow.value, LocalDateTime.now())
         prefs.edit {
             putString(ITEMS, encodeItems(next.items))
@@ -74,10 +71,10 @@ class ChecklistStore private constructor(private val context: Context) {
     }
 
     private fun load() = Checklist(
-        items = prefs.getString(ITEMS, null)?.let(::decodeItems) ?: defaults(),
+        items = prefs.getString(ITEMS, null)?.let { decodeItems(it, commonCall) } ?: defaults(),
         todos = prefs.getString(TODOS, null)?.let(::decodeTodos).orEmpty(),
         showBeforeShorts = prefs.getBoolean(BEFORE_SHORTS, true),
-    )
+    ).withOwnCalls(commonCall)
 
     private fun defaults() = listOf(
         DailyItem("workout", context.getString(R.string.checklist_item_workout), 17 * 60 + 30),

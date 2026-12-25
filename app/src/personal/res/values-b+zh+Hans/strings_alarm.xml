@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mode_section">闹钟通用设置</string>
+    <string name="mode_section_caption">用于一次性闹钟。重复闹钟请长按后单独设置。</string>
     <string name="mode_sound_vibrate">声音 + 振动</string>
     <string name="mode_sound">仅声音</string>
     <string name="mode_vibrate">仅振动</string>
@@ -35,7 +36,6 @@
     <string name="guide_after">完成其他项目后</string>
     <string name="guide_several">一次添加多个</string>
     <string name="guide_tips">火车、巴士和飞机未特别说明时提前 30 分钟响铃。“完成后”请使用应用中的项目名称。请说韩语；添加前可以修改文字。</string>
-    <string name="mode_common">通用设置</string>
     <string name="mode_pulses">振动次数</string>
     <string name="mode_times">%1$d 次</string>
     <string name="mode_tone">闹钟铃声</string>

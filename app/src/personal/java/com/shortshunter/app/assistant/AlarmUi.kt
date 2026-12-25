@@ -59,7 +59,6 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.UUID
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 
 /** How the checklist alarm calls: the full screen always comes up. */
 enum class AlarmMode(val sound: Boolean, val vibrate: Boolean, @StringRes val label: Int) {
@@ -85,71 +84,62 @@ internal fun itemNote(item: DailyItem, list: Checklist, today: LocalDate): Strin
     return minuteText(minute)
 }
 
-/** Sound, volume, vibration and automatic silence of the checklist alarm, with a short preview. */
+/** The common alarm settings, used by one-off alarms; repeating ones have their own in their editor. */
 @Composable
-internal fun AlarmModeSection() {
-    val context = LocalContext.current
-    val store = ChecklistStore.get(context)
-    val settings by remember(context) { SettingsRepository.get(context).settings }.collectAsState(initial = null)
-    var mode by remember { mutableStateOf(store.alarmMode) }
-    var ownVolume by remember { mutableIntStateOf(store.alarmVolume) }
-    var autoStop by remember { mutableIntStateOf(store.autoSilenceMin) }
-    var tone by remember { mutableStateOf(store.alarmTone) }
-    var pulses by remember { mutableIntStateOf(store.alarmPulses) }
-    var preview by remember { mutableIntStateOf(0) }
-    val volume = if (ownVolume > 0) ownVolume else ((settings?.sirenVolume ?: 1f) * 100).toInt().coerceIn(10, 100)
-
+internal fun CommonCallSection() {
+    val store = ChecklistStore.get(LocalContext.current)
+    var call by remember { mutableStateOf(store.commonCall) }
     SectionHeader(stringResource(R.string.mode_section))
-    Chips(AlarmMode.entries, mode, { stringResource(it.label) }) {
-        mode = it
-        store.alarmMode = it
+    Hint(stringResource(R.string.mode_section_caption))
+    CallOptions(call) {
+        call = it
+        store.commonCall = it
+    }
+}
+
+/** All settings of an alarm: sound or vibration, sound, volume, vibrations, automatic silence, and a preview. */
+@Composable
+internal fun CallOptions(call: Call, onChange: (Call) -> Unit) {
+    val context = LocalContext.current
+    val settings by remember(context) { SettingsRepository.get(context).settings }.collectAsState(initial = null)
+    var preview by remember { mutableIntStateOf(0) }
+    val volume = if (call.volume > 0) call.volume else ((settings?.sirenVolume ?: 1f) * 100).toInt().coerceIn(10, 100)
+
+    Chips(AlarmMode.entries, call.mode, { stringResource(it.label) }) {
+        onChange(call.copy(mode = it))
         preview = 0
     }
-    if (mode == AlarmMode.SCREEN) Hint(stringResource(R.string.mode_screen_caption))
-    if (mode.sound) {
-        ToneRow(tone) {
-            tone = it
-            store.alarmTone = it
-        }
+    if (call.mode == AlarmMode.SCREEN) Hint(stringResource(R.string.mode_screen_caption))
+    if (call.mode.sound) {
+        ToneRow(call.tone) { onChange(call.copy(tone = it)) }
         IntSliderRow(
             label = stringResource(R.string.mode_volume),
             value = volume,
             range = 10..100,
             step = 10,
             valueText = { stringResource(R.string.mode_percent, it) },
-            onCommit = {
-                ownVolume = it
-                store.alarmVolume = it
-            },
+            onCommit = { onChange(call.copy(volume = it)) },
         )
     }
-    if (mode.vibrate) {
-        PulsesRow(pulses) {
-            pulses = it
-            store.alarmPulses = it
-        }
-    }
-    if (mode.sound || mode.vibrate) {
+    if (call.mode.vibrate) PulsesRow(call.pulses) { onChange(call.copy(pulses = it)) }
+    if (call.mode.sound || call.mode.vibrate) {
         IntSliderRow(
             label = stringResource(R.string.mode_auto),
-            value = autoStop,
+            value = call.silenceMin,
             range = 0..60,
             step = 5,
             valueText = { if (it == 0) stringResource(R.string.mode_auto_never) else stringResource(R.string.minutes, it) },
-            onCommit = {
-                autoStop = it
-                store.autoSilenceMin = it
-            },
+            onCommit = { onChange(call.copy(silenceMin = it)) },
         )
         Hint(stringResource(R.string.mode_auto_caption))
         PreviewButton { preview++ }
     }
-    if (preview > 0) AlarmPreview(preview, mode, tone, pulses) { preview = 0 }
+    if (preview > 0) AlarmPreview(preview, call, volume / 100f) { preview = 0 }
 }
 
-/** Plays the alarm for a few seconds; leaving the screen stops it. */
+/** Plays the alarm for a few seconds, again after a change; leaving the screen stops it. */
 @Composable
-internal fun AlarmPreview(run: Int, mode: AlarmMode, tone: String?, pulses: Int, onEnd: () -> Unit) {
+private fun AlarmPreview(run: Int, call: Call, volume: Float, onEnd: () -> Unit) {
     val context = LocalContext.current
     val player = remember { TonePlayer(context, withIntro = false) }
     val vibration = remember { VibrationController(context) }
@@ -159,24 +149,22 @@ internal fun AlarmPreview(run: Int, mode: AlarmMode, tone: String?, pulses: Int,
             vibration.cancel()
         }
     }
-    LaunchedEffect(run, mode, tone, pulses) {
+    LaunchedEffect(run, call) {
         player.stop()
-        val own = ChecklistStore.get(context).alarmVolume
-        val volume = if (own > 0) own / 100f else SettingsRepository.get(context).settings.first().sirenVolume
-        if (mode.sound) player.start(tone, volume)
-        if (mode.vibrate) vibration.pulse(pulses)
+        if (call.mode.sound) player.start(call.tone, volume)
+        if (call.mode.vibrate) vibration.pulse(call.pulses)
         delay(4_000)
         onEnd()
     }
 }
 
 @Composable
-internal fun PreviewButton(onClick: () -> Unit) {
+private fun PreviewButton(onClick: () -> Unit) {
     TextButton(enabled = !ChecklistAlarmService.running, onClick = onClick) { Text(stringResource(R.string.mode_preview)) }
 }
 
 @Composable
-internal fun PulsesRow(pulses: Int, onChange: (Int) -> Unit) {
+private fun PulsesRow(pulses: Int, onChange: (Int) -> Unit) {
     IntSliderRow(
         label = stringResource(R.string.mode_pulses),
         value = pulses,
@@ -189,7 +177,7 @@ internal fun PulsesRow(pulses: Int, onChange: (Int) -> Unit) {
 
 /** The alarm sound; opens the phone's sound picker. The app's siren is offered back while another one is set. */
 @Composable
-internal fun ToneRow(tone: String?, onChange: (String?) -> Unit) {
+private fun ToneRow(tone: String?, onChange: (String?) -> Unit) {
     val context = LocalContext.current
     val siren = stringResource(R.string.mode_siren)
     val title = remember(tone) {
@@ -232,6 +220,7 @@ internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
     var days by remember { mutableIntStateOf(EVERY_DAY) }
     var first by remember { mutableStateOf(list.items.firstOrNull()) }
     var wait by remember { mutableIntStateOf(30) }
+    var call by remember { mutableStateOf(ChecklistStore.get(context).commonCall) }
     val kinds = if (list.items.isEmpty()) Kind.entries - Kind.AFTER else Kind.entries
 
     Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -261,6 +250,7 @@ internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
                     MinuteChips(listOf(5, 10, 30, 60, 120), wait) { wait = it }
                 }
             }
+            if (kind != Kind.ONCE) CallOptions(call) { call = it }
             Button(
                 enabled = name.isNotBlank() && (kind != Kind.REPEAT || days != 0) && (kind != Kind.AFTER || first != null),
                 onClick = {
@@ -269,10 +259,10 @@ internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
                     ChecklistStore.get(context).update { l ->
                         when (kind) {
                             Kind.ONCE -> l.addTodos(listOf(Todo(id, text, date, minute = minute, before = lead)))
-                            Kind.REPEAT -> l.copy(items = l.items + DailyItem(id, text, minute, days = days))
+                            Kind.REPEAT -> l.copy(items = l.items + DailyItem(id, text, minute, days = days, call = call))
                             Kind.AFTER -> first?.let { f ->
                                 val fixed = (f.minute + wait).coerceAtMost(LAST_MINUTE)
-                                l.copy(items = l.items + DailyItem(id, text, fixed, days = f.days, after = After(f.id, wait)))
+                                l.copy(items = l.items + DailyItem(id, text, fixed, days = f.days, after = After(f.id, wait), call = call))
                             } ?: l
                         }
                     }

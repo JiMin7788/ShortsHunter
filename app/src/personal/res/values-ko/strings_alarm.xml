@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mode_section">알람 공통 설정</string>
+    <string name="mode_section_caption">한 번 울리는 알람에 적용돼요. 반복 알람은 꾹 눌러 하나씩 따로 설정해요.</string>
     <string name="mode_sound_vibrate">소리 + 진동</string>
     <string name="mode_sound">소리만</string>
     <string name="mode_vibrate">진동만</string>
@@ -35,7 +36,6 @@
     <string name="guide_after">다른 항목을 끝낸 뒤</string>
     <string name="guide_several">여러 개 한 번에</string>
     <string name="guide_tips">기차·버스·비행기는 따로 말하지 않으면 30분 전에 울려요. “끝나면”에는 앱에 있는 항목 이름을 말해 주세요. 추가하기 전에 글자를 고칠 수 있어요.</string>
-    <string name="mode_common">공통 설정</string>
     <string name="mode_pulses">진동 횟수</string>
     <string name="mode_times">%1$d번</string>
     <string name="mode_tone">알람음</string>

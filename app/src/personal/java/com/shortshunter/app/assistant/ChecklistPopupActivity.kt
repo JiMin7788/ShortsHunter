@@ -101,7 +101,9 @@ class ChecklistPopupActivity : ComponentActivity() {
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
             )
         }
-        val keepOn = alarm && ChecklistStore.get(this).alarmMode != AlarmMode.SCREEN
+        val store = ChecklistStore.get(this)
+        val ringing = store.state.value.ringing(LocalDateTime.now())
+        val keepOn = alarm && ringing.any { (it.call ?: store.commonCall).mode != AlarmMode.SCREEN }
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
