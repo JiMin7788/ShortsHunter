@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_title">Add by voice</string>
+    <string name="voice_prompt">Say what to add</string>
+    <string name="voice_heard">Heard: %1$s</string>
+    <string name="voice_check">Check and correct</string>
+    <string name="voice_add">Add to the app</string>
+    <string name="voice_claude">Hand over to Claude (Duet)</string>
+    <string name="voice_again">Speak again</string>
+    <string name="voice_none">This phone has no speech recognition. Type it below.</string>
+    <!-- Sent to Claude together with what was said. -->
+    <string name="voice_to_claude" translatable="false">갓생ON 앱에 넣어 줘. 연동 규칙대로 Gmail 임시보관 메일로 만들어 줘: %1$s</string>
+</resources>

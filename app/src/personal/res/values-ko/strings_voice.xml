@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_title">말로 추가</string>
+    <string name="voice_prompt">무엇을 추가할까요?</string>
+    <string name="voice_heard">들은 말: %1$s</string>
+    <string name="voice_check">확인하고 고치기</string>
+    <string name="voice_add">앱에 바로 추가</string>
+    <string name="voice_claude">Claude(Duet)에게 맡기기</string>
+    <string name="voice_again">다시 말하기</string>
+    <string name="voice_none">이 폰에서 음성 인식을 쓸 수 없어요. 아래에 직접 적어 주세요.</string>
+</resources>

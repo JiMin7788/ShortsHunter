@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -71,6 +74,13 @@ internal fun ChecklistScreen(resumeTick: Int) {
         ) {
             val active = list.items.filter { it.enabled }
             TodayCard(done = active.count { it.isDone(today) }, total = active.size)
+            FilledTonalButton(
+                onClick = { context.startActivity(VoiceAddActivity.intent(context)) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_mic), contentDescription = null, Modifier.padding(end = 8.dp))
+                Text(stringResource(R.string.voice_title))
+            }
             AlarmPermissions(resumeTick)
 
             SectionHeader(stringResource(R.string.checklist_section_today))

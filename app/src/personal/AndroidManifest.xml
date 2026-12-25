@@ -35,7 +35,35 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Exported: started by the system as the digital assistant. It only listens and shows a form. -->
+        <activity
+            android:name=".assistant.VoiceAddActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/voice_title"
+            android:launchMode="singleTask"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".assistant.VoiceAddTile"
+            android:exported="true"
+            android:icon="@drawable/ic_mic"
+            android:label="@string/voice_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".assistant.AssistantNotificationListener"

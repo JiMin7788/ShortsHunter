@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_title">语音添加</string>
+    <string name="voice_prompt">要添加什么？</string>
+    <string name="voice_heard">听到：%1$s</string>
+    <string name="voice_check">确认并修改</string>
+    <string name="voice_add">直接添加到应用</string>
+    <string name="voice_claude">交给 Claude（Duet）</string>
+    <string name="voice_again">再说一次</string>
+    <string name="voice_none">这部手机无法使用语音识别。请在下面输入。</string>
+</resources>

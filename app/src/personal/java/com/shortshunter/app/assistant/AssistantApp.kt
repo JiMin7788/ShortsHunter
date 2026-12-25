@@ -7,8 +7,11 @@ import com.shortshunter.app.detect.ShortFormHook
 class AssistantApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        ShortFormHook.ownScreens =
-            setOf(ChecklistPopupActivity::class.java.name, AssistantActivity::class.java.name)
+        ShortFormHook.ownScreens = setOf(
+            ChecklistPopupActivity::class.java.name,
+            AssistantActivity::class.java.name,
+            VoiceAddActivity::class.java.name,
+        )
         ShortFormHook.onEntered = ShortsReminder::onShortsEntered
         DuetSync.schedule(this)
     }

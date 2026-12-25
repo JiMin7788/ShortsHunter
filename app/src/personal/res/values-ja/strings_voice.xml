@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_title">声で追加</string>
+    <string name="voice_prompt">何を追加しますか？</string>
+    <string name="voice_heard">聞き取った内容: %1$s</string>
+    <string name="voice_check">確認して修正</string>
+    <string name="voice_add">アプリに追加</string>
+    <string name="voice_claude">Claude（Duet）に任せる</string>
+    <string name="voice_again">もう一度話す</string>
+    <string name="voice_none">このスマートフォンでは音声認識を使えません。下に入力してください。</string>
+</resources>

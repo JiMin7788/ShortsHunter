@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_title">語音新增</string>
+    <string name="voice_prompt">要新增什麼？</string>
+    <string name="voice_heard">聽到：%1$s</string>
+    <string name="voice_check">確認並修改</string>
+    <string name="voice_add">直接新增到應用程式</string>
+    <string name="voice_claude">交給 Claude（Duet）</string>
+    <string name="voice_again">再說一次</string>
+    <string name="voice_none">這支手機無法使用語音辨識。請在下方輸入。</string>
+</resources>
