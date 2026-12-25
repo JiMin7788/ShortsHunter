@@ -20,15 +20,17 @@ object ChecklistAlarms {
 
     /**
      * Arms the next alarm. With [catchUp], an alarm that was missed (phone off) or cut off while ringing (reboot,
-     * update, process death) rings again in a few seconds if something is still unchecked.
+     * update, process death) rings again in a few seconds if something is still unchecked. [ringNow]: ring in a few
+     * seconds. A ring that close is never replaced by a later one.
      */
-    fun arm(context: Context, catchUp: Boolean = false) {
+    fun arm(context: Context, catchUp: Boolean = false, ringNow: Boolean = false) {
         val store = ChecklistStore.get(context)
         val now = System.currentTimeMillis()
         val list = store.state.value
         val cutOff = catchUp && !ChecklistAlarmService.running && (store.ringing || store.armedAt in 1..now) &&
             list.ringing(LocalDateTime.now()).isNotEmpty()
-        val at = if (cutOff) now + CATCH_UP_MS else list.nextAlarm(ZonedDateTime.now())?.toInstant()?.toEpochMilli()
+        val soon = store.armedAt.takeIf { it - now in 1..CATCH_UP_MS }
+        val at = soon ?: if (cutOff || (ringNow && !ChecklistAlarmService.running)) now + CATCH_UP_MS else list.nextAlarm(ZonedDateTime.now())?.toInstant()?.toEpochMilli()
         val manager = context.getSystemService(AlarmManager::class.java)
         val fire = PendingIntent.getBroadcast(
             context, 0, Intent(context, ChecklistAlarmReceiver::class.java).setAction(ChecklistAlarmReceiver.FIRE),

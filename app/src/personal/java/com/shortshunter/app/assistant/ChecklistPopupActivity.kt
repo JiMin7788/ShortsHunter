@@ -96,7 +96,9 @@ class ChecklistPopupActivity : ComponentActivity() {
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
             )
         }
-        if (alarm) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val keepOn = alarm && ChecklistStore.get(this).alarmMode != AlarmMode.SCREEN
+        if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     companion object {
@@ -149,7 +151,7 @@ private fun AlarmScreen(onDone: () -> Unit) {
             Text(stringResource(R.string.checklist_alarm_body), style = MaterialTheme.typography.bodyLarge)
             ringing.forEach { item ->
                 CheckRow(item.name, minuteText(item.minute), checked = false, big = true, ink = ink) {
-                    store.update { it.setItemDone(item.id, LocalDate.now(), true) }
+                    store.update { it.check(item, LocalDateTime.now()) }
                 }
             }
         }
@@ -174,8 +176,8 @@ private fun ReminderScreen(onClose: () -> Unit) {
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
                 items.forEach { item ->
-                    CheckRow(item.name, minuteText(item.minute), checked = false, big = true) {
-                        store.update { it.setItemDone(item.id, today, true) }
+                    CheckRow(item.name, itemNote(item, list, today), checked = false, big = true) {
+                        store.update { it.setItemDone(item.id, LocalDateTime.now(), true) }
                     }
                 }
                 todos.forEach { todo ->
@@ -226,9 +228,10 @@ internal fun minuteText(minute: Int): String = stringResource(R.string.checklist
 @Composable
 internal fun dueText(todo: Todo, today: LocalDate): String? {
     val left = daysLeft(todo.due ?: return null, today)
+    val time = todo.minute?.let { " " + minuteText(it) }.orEmpty()
     return when {
-        left == 0L -> stringResource(R.string.checklist_dday)
-        left > 0 -> stringResource(R.string.checklist_days_left, left)
+        left == 0L -> stringResource(R.string.checklist_dday) + time
+        left > 0 -> stringResource(R.string.checklist_days_left, left) + time
         else -> stringResource(R.string.checklist_days_over, -left)
     }
 }

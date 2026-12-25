@@ -48,13 +48,34 @@ class DuetTest {
     }
 
     @Test
+    fun alarmLines() {
+        val r = add("알람 2026-12-25 15:26 조치원행 기차\n할일 2026-12-25 17:47 10분전 기차\n평일 07:00 기상\n매주 월수금 08:00 영어")
+        assertEquals(listOf(926 to 30, 1067 to 10), r.list.todos.map { it.minute to it.before })
+        assertEquals(listOf(EVERY_DAY, WORKDAYS, 0b10101), r.list.items.map { it.days })
+    }
+
+    @Test
+    fun conditionLineWaitsForTheNamedItem() {
+        val r = add("조건 운동 완료 30분뒤 보충 먹기")
+        assertEquals(DailyItem("n0", "보충 먹기", 1080, after = After("w", 30)), r.list.items.last())
+        assertEquals("조건 수영 완료 30분뒤 샤워", add("조건 수영 완료 30분뒤 샤워").list.todos.single().text)
+    }
+
+    @Test
     fun statusListsEverything() {
         val list = Checklist(
-            listOf(DailyItem("w", "운동", 1050, doneDay = day.toEpochDay()), DailyItem("x", "약", 480, enabled = false)),
-            listOf(Todo("1", "b", null, done = true), Todo("2", "a", day)),
+            listOf(
+                DailyItem("w", "운동", 1050, doneDay = day.toEpochDay()),
+                DailyItem("x", "약", 480, enabled = false),
+                DailyItem("y", "늦잠", 600, days = WEEKEND),
+                DailyItem("z", "보충", 1110, after = After("w", 30)),
+            ),
+            listOf(Todo("1", "b", null, done = true), Todo("2", "a", day), Todo("3", "기차", day, minute = 926, before = 30)),
         )
         assertEquals(
-            "2026-12-25\n\n매일 체크리스트\n[꺼짐] 08:00 약\n[완료] 17:30 운동\n\n할 일\n[미완료] 2026-12-25 a\n[완료] b\n",
+            "2026-12-25\n\n반복 체크리스트\n[꺼짐] 08:00 약\n[오늘 아님] (토 일) 10:00 늦잠\n[완료] 17:30 운동\n" +
+                "[미완료] 운동 완료 30분 뒤 보충\n\n할 일과 한 번 알람\n[미완료] 2026-12-25 15:26 (알람 30분 전) 기차\n" +
+                "[미완료] 2026-12-25 a\n[완료] b\n",
             statusText(list, day),
         )
     }

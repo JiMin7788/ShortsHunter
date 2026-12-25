@@ -7,7 +7,7 @@ import java.time.LocalDate
 class SpokenTest {
     private val friday = LocalDate.of(2026, 12, 25)
     private fun check(spoken: String, vararg lines: String) =
-        assertEquals(lines.joinToString("\n"), spokenLines(spoken, friday))
+        assertEquals(lines.joinToString("\n"), spokenLines(spoken, friday.atTime(10, 0)))
 
     @Test
     fun dailyItems() {
@@ -33,9 +33,32 @@ class SpokenTest {
     }
 
     @Test
+    fun oneAlarm() {
+        check("내일 오후 3시 회의 30분 전에 알려 줘", "알람 2026-12-26 15:00 30분전 회의")
+        check("오늘 15시 26분 조치원행 기차", "알람 2026-12-25 15:26 30분전 조치원행 기차")
+        check("기차 15:26 한 시간 전에 알려줘", "알람 2026-12-25 15:26 60분전 기차")
+        check("내일 3시 치과", "알람 2026-12-26 15:00 치과")
+        check("23시 수면", "알람 2026-12-25 23:00 수면")
+        check("아침 8시 약 먹기", "알람 2026-12-26 08:00 약 먹기")
+        check("내일 아침 7시에 깨워 줘", "알람 2026-12-26 07:00 알람")
+        check("30분 뒤에 전화하기 알려 줘", "알람 2026-12-25 10:30 0분전 전화하기")
+        check("일주일 전에 산 책 읽기", "일주일 전에 산 책 읽기")
+    }
+
+    @Test
+    fun weekdaysAndConditions() {
+        check("평일 아침 7시에 기상", "평일 07:00 기상")
+        check("매주 월요일 수요일 저녁 8시 영어", "매주 월수 20:00 영어")
+        check("매주 월요일마다 오전 9시 일기 쓰기", "매주 월 09:00 일기 쓰기")
+        check("매주 월수금 18:00 운동", "매주 월수금 18:00 운동")
+        check("운동 끝나면 30분 뒤에 보충 먹기 알려 줘", "조건 운동 완료 30분뒤 보충 먹기")
+        check("운동이 끝나면 샤워", "조건 운동 완료 1분뒤 샤워")
+    }
+
+    @Test
     fun plainAndSeveral() {
         check("우유 사기 할 일에 넣어 줘", "우유 사기")
-        check("내일 3시 치과 그리고 우유 사기", "2026-12-26 3시 치과", "우유 사기")
+        check("내일 치과 그리고 우유 사기", "2026-12-26 치과", "우유 사기")
         check("내일", "내일")
         check("2월 30일 회의", "2월 30일 회의")
         check("  ")
@@ -43,7 +66,7 @@ class SpokenTest {
 
     @Test
     fun resultIsWhatTheChecklistReads() {
-        val added = addLines(Checklist(emptyList()), spokenLines("매일 아침 7시 약 그리고 내일 과제", friday), false) { "x" }
+        val added = addLines(Checklist(emptyList()), spokenLines("매일 아침 7시 약 그리고 내일 과제", friday.atTime(10, 0)), false) { "x" }
         assertEquals(listOf("약", "과제"), added.names)
         assertEquals(420, added.list.items.single().minute)
         assertEquals(friday.plusDays(1), added.list.todos.single().due)

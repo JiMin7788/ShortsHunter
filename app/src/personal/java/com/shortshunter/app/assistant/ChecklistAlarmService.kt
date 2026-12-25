@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 /**
- * Rings (the app's siren + vibration, at the siren volume from Settings) until every item whose time has passed is
+ * Rings (siren and vibration as chosen on the Today tab, [AlarmMode]) until every item whose time has passed is
  * checked, or the day ends. Calls win (P4): silent during a call, on again afterwards. Unlike the Shorts siren it keeps
  * ringing with the screen off, because it is an alarm clock (the owner's request, personal build only).
  */
@@ -40,7 +40,8 @@ class ChecklistAlarmService : Service() {
     private lateinit var vibration: VibrationController
     private lateinit var calls: CallStateMonitor
     private lateinit var wakeLock: PowerManager.WakeLock
-    private var volume: Float? = null
+    /** The Shorts siren's volume, used until an own alarm volume is chosen; null until loaded. */
+    private var sirenVolume: Float? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -72,7 +73,7 @@ class ChecklistAlarmService : Service() {
         store.lastRangAt = System.currentTimeMillis()
         wakeLock.acquire(WAKE_MS)
         scope.launch {
-            volume = SettingsRepository.get(this@ChecklistAlarmService).settings.first().sirenVolume
+            sirenVolume = SettingsRepository.get(this@ChecklistAlarmService).settings.first().sirenVolume
             beat()
         }
         scope.launch { store.state.collect { stopWhenChecked() } }
@@ -83,15 +84,21 @@ class ChecklistAlarmService : Service() {
     private fun beat() {
         handler.removeCallbacksAndMessages(null)
         if (!running || stopWhenChecked()) return
-        val level = volume ?: return
-        wakeLock.acquire(WAKE_MS)
+        val fallback = sirenVolume ?: return
+        val silenceMs = store.autoSilenceMin * 60_000L
+        val silenced = silenceMs > 0 && System.currentTimeMillis() - store.lastRangAt >= silenceMs
+        val mode = if (silenced) AlarmMode.SCREEN else store.alarmMode
+        val shown = store.lastShownAt >= store.lastRangAt
         foreground()
         if (!calls.isInCall()) {
-            siren.start(level)
-            vibration.pulse(PULSES)
-            if (store.lastShownAt < store.lastRangAt) openScreen() // retried until it has come up once
+            if (mode.sound) siren.start(store.alarmVolume.takeIf { it > 0 }?.div(100f) ?: fallback) else siren.stop()
+            if (mode.vibrate) vibration.pulse(PULSES)
+            if (!shown) openScreen() // retried until it has come up once
         }
-        handler.postDelayed(::beat, BEAT_MS)
+        // Screen only: nothing to keep going, so the phone may sleep.
+        val quiet = shown && !mode.sound && !mode.vibrate
+        if (!quiet) wakeLock.acquire(WAKE_MS)
+        handler.postDelayed(::beat, if (quiet) QUIET_BEAT_MS else BEAT_MS)
     }
 
     private fun silence() {
@@ -173,6 +180,7 @@ class ChecklistAlarmService : Service() {
         private const val CHANNEL = "checklist_alarm"
         private const val NOTIFICATION_ID = 71
         private const val BEAT_MS = 5_000L
+        private const val QUIET_BEAT_MS = 60_000L
         private const val WAKE_MS = 15_000L
         private const val PULSES = 3
 

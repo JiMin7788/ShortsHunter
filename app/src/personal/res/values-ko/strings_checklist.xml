@@ -14,10 +14,10 @@
     <string name="checklist_section_todos">할 일</string>
     <string name="checklist_clear_done">완료한 할 일 지우기</string>
     <string name="checklist_add_label">할 일 추가</string>
-    <string name="checklist_add_hint">한 줄에 하나씩 적어요. 마감이 있으면 2026-12-31처럼 날짜로, 매일 울릴 항목은 매일 07:00처럼 시작해요.</string>
+    <string name="checklist_add_hint">한 줄에 하나씩. 마감은 2026-12-31, 한 번 알람은 2026-12-28 14:30, 반복은 매일 07:00 · 평일 07:00 · 매주 월수 07:00으로 시작해요.</string>
     <string name="checklist_add">추가</string>
     <string name="checklist_section_alarms">알람</string>
-    <string name="checklist_alarms_caption">매일 울리고, 체크할 때까지 꺼지지 않아요. 미리 체크하면 울리지 않아요.</string>
+    <string name="checklist_alarms_caption">체크할 때까지 알람이 계속돼요. 미리 체크하면 울리지 않아요.</string>
     <string name="checklist_alarm_time">알람 시각</string>
     <string name="checklist_section_shorts">쇼츠 보기 전</string>
     <string name="checklist_shorts">체크리스트 먼저 보기</string>

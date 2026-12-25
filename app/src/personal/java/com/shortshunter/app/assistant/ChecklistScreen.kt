@@ -24,6 +24,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -55,6 +56,7 @@ import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.SwitchRow
 import com.shortshunter.app.ui.components.TimeRow
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 /** Today tab: progress, today's items, one-off to-dos and alarm times. */
@@ -72,7 +74,7 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val active = list.items.filter { it.enabled }
+            val active = list.items.filter { it.isOn(today) }
             TodayCard(done = active.count { it.isDone(today) }, total = active.size)
             FilledTonalButton(
                 onClick = { context.startActivity(VoiceAddActivity.intent(context)) },
@@ -81,12 +83,20 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 Icon(painterResource(R.drawable.ic_mic), contentDescription = null, Modifier.padding(end = 8.dp))
                 Text(stringResource(R.string.voice_title))
             }
+            TextButton(onClick = { context.startActivity(VoiceAddActivity.intent(context, guide = true)) }) {
+                Text(stringResource(R.string.guide_title))
+            }
+            var adding by rememberSaveable { mutableStateOf(false) }
+            OutlinedButton(onClick = { adding = !adding }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (adding) R.string.checklist_close else R.string.alarm_add))
+            }
+            if (adding) AlarmEditor(list) { adding = false }
             AlarmPermissions(resumeTick)
 
             SectionHeader(stringResource(R.string.checklist_section_today))
-            list.items.filter { it.enabled }.sortedBy { it.minute }.forEach { item ->
-                CheckRow(item.name, minuteText(item.minute), checked = item.isDone(today)) { done ->
-                    store.update { it.setItemDone(item.id, today, done) }
+            active.sortedBy { it.minute }.forEach { item ->
+                CheckRow(item.name, itemNote(item, list, today), checked = item.isDone(today)) { done ->
+                    store.update { it.setItemDone(item.id, LocalDateTime.now(), done) }
                 }
             }
 
@@ -96,6 +106,7 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 CheckRow(todo.text, if (todo.done) null else dueText(todo, today), checked = todo.done) { done ->
                     store.update { it.setTodoDone(todo.id, done) }
                 }
+                if (!todo.done && todo.alarmAt != null) TodoAlarmRow(todo, store)
             }
             if (doneTodos.isNotEmpty()) {
                 TextButton(onClick = { store.update { l -> l.copy(todos = l.todos.filter { !it.done }) } }) {
@@ -144,15 +155,16 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SwitchRow(
                         label = item.name,
+                        caption = conditionText(item, list),
                         checked = item.enabled,
                         onCheckedChange = { on -> edit { it.copy(enabled = on) } },
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { store.update { l -> l.copy(items = l.items.filter { it.id != item.id }) } }) {
+                    TextButton(onClick = { store.update { l -> l.removeItem(item.id) } }) {
                         Text(stringResource(R.string.apps_remove))
                     }
                 }
-                if (item.enabled) {
+                if (item.enabled && item.after == null) {
                     TimeRow(
                         label = stringResource(R.string.checklist_alarm_time),
                         minuteOfDay = item.minute,
@@ -160,6 +172,8 @@ internal fun ChecklistScreen(resumeTick: Int) {
                     )
                 }
             }
+
+            AlarmModeSection()
 
             SectionHeader(stringResource(R.string.checklist_section_shorts))
             SwitchRow(
@@ -176,6 +190,16 @@ internal fun ChecklistScreen(resumeTick: Int) {
             )
         }
     }
+}
+
+/** Lead time of a to-do's alarm; tapping goes through the usual ones. */
+@Composable
+private fun TodoAlarmRow(todo: Todo, store: ChecklistStore) {
+    val leads = listOf(0, 10, 30, 60, 120)
+    NavRow(stringResource(R.string.alarm_rings), leadText(todo.before), onClick = {
+        val next = leads.firstOrNull { it > todo.before } ?: 0
+        store.update { l -> l.copy(todos = l.todos.map { if (it.id == todo.id) it.copy(before = next) else it }) }
+    })
 }
 
 @Composable

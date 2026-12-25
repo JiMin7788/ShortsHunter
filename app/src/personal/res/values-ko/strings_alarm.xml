@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_section">알람 소리</string>
+    <string name="mode_sound_vibrate">소리 + 진동</string>
+    <string name="mode_sound">소리만</string>
+    <string name="mode_vibrate">진동만</string>
+    <string name="mode_screen">화면만</string>
+    <string name="mode_screen_caption">소리와 진동 없이 빨간 화면만 떠서 기다려요.</string>
+    <string name="mode_volume">알람 크기</string>
+    <string name="mode_auto">자동으로 조용해지기</string>
+    <string name="mode_auto_never">안 함</string>
+    <string name="mode_auto_caption">조용해져도 화면은 체크할 때까지 남아 있어요.</string>
+    <string name="mode_preview">미리 듣기</string>
+    <string name="minutes">%1$d분</string>
+    <string name="kind_once">한 번</string>
+    <string name="kind_repeat">반복</string>
+    <string name="kind_after">다른 항목 완료 후</string>
+    <string name="alarm_add">알람 추가</string>
+    <string name="alarm_name">이름</string>
+    <string name="alarm_date">날짜</string>
+    <string name="alarm_event_time">시각</string>
+    <string name="alarm_lead">언제 울릴까요?</string>
+    <string name="alarm_on_time">정각</string>
+    <string name="alarm_before">%1$d분 전</string>
+    <string name="alarm_first">이 항목을 체크하면</string>
+    <string name="alarm_wait">이만큼 뒤에 울려요</string>
+    <string name="alarm_after">%1$s 완료 %2$d분 뒤</string>
+    <string name="alarm_rings">알람</string>
+    <string name="guide_title">말하는 방법</string>
+    <string name="guide_quote">“%1$s”</string>
+    <string name="guide_todo">할 일</string>
+    <string name="guide_once">정해진 시각 알람</string>
+    <string name="guide_soon">몇 분 뒤 알람</string>
+    <string name="guide_repeat">반복 알람</string>
+    <string name="guide_after">다른 항목을 끝낸 뒤</string>
+    <string name="guide_several">여러 개 한 번에</string>
+    <string name="guide_tips">기차·버스·비행기는 따로 말하지 않으면 30분 전에 울려요. “끝나면”에는 앱에 있는 항목 이름을 말해 주세요. 추가하기 전에 글자를 고칠 수 있어요.</string>
+</resources>

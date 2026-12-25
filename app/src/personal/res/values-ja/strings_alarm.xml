@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_section">アラーム音</string>
+    <string name="mode_sound_vibrate">音＋バイブ</string>
+    <string name="mode_sound">音のみ</string>
+    <string name="mode_vibrate">バイブのみ</string>
+    <string name="mode_screen">画面のみ</string>
+    <string name="mode_screen_caption">音もバイブも鳴らさず、赤い画面だけを表示して待ちます。</string>
+    <string name="mode_volume">アラームの音量</string>
+    <string name="mode_auto">自動で静かにする</string>
+    <string name="mode_auto_never">しない</string>
+    <string name="mode_auto_caption">静かになっても、チェックするまで画面は残ります。</string>
+    <string name="mode_preview">試しに鳴らす</string>
+    <string name="minutes">%1$d 分</string>
+    <string name="kind_once">1 回</string>
+    <string name="kind_repeat">繰り返し</string>
+    <string name="kind_after">他の項目の後</string>
+    <string name="alarm_add">アラームを追加</string>
+    <string name="alarm_name">名前</string>
+    <string name="alarm_date">日付</string>
+    <string name="alarm_event_time">時刻</string>
+    <string name="alarm_lead">いつ鳴らしますか？</string>
+    <string name="alarm_on_time">ちょうど</string>
+    <string name="alarm_before">%1$d 分前</string>
+    <string name="alarm_first">この項目をチェックしたら</string>
+    <string name="alarm_wait">これだけ後に鳴らす</string>
+    <string name="alarm_after">%1$s の完了から %2$d 分後</string>
+    <string name="alarm_rings">アラーム</string>
+    <string name="guide_title">話し方</string>
+    <string name="guide_quote">「%1$s」</string>
+    <string name="guide_todo">やること</string>
+    <string name="guide_once">時刻を決めたアラーム</string>
+    <string name="guide_soon">何分後のアラーム</string>
+    <string name="guide_repeat">繰り返し</string>
+    <string name="guide_after">他の項目の後</string>
+    <string name="guide_several">まとめて追加</string>
+    <string name="guide_tips">電車・バス・飛行機は、指定がなければ 30 分前に鳴ります。「後」のアラームにはアプリにある項目名を使ってください。韓国語で話してください。追加する前に文字を直せます。</string>
+</resources>

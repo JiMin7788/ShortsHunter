@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_section">闹钟声音</string>
+    <string name="mode_sound_vibrate">声音 + 振动</string>
+    <string name="mode_sound">仅声音</string>
+    <string name="mode_vibrate">仅振动</string>
+    <string name="mode_screen">仅屏幕</string>
+    <string name="mode_screen_caption">没有声音和振动，只显示红色屏幕并等待。</string>
+    <string name="mode_volume">闹钟音量</string>
+    <string name="mode_auto">自动静音</string>
+    <string name="mode_auto_never">从不</string>
+    <string name="mode_auto_caption">静音后屏幕仍会保留，直到勾选。</string>
+    <string name="mode_preview">试听</string>
+    <string name="minutes">%1$d 分钟</string>
+    <string name="kind_once">一次</string>
+    <string name="kind_repeat">重复</string>
+    <string name="kind_after">其他项目完成后</string>
+    <string name="alarm_add">添加闹钟</string>
+    <string name="alarm_name">名称</string>
+    <string name="alarm_date">日期</string>
+    <string name="alarm_event_time">时间</string>
+    <string name="alarm_lead">何时响铃？</string>
+    <string name="alarm_on_time">准时</string>
+    <string name="alarm_before">提前 %1$d 分钟</string>
+    <string name="alarm_first">勾选此项目后</string>
+    <string name="alarm_wait">过多久响铃</string>
+    <string name="alarm_after">%1$s 完成 %2$d 分钟后</string>
+    <string name="alarm_rings">闹钟</string>
+    <string name="guide_title">可以这样说</string>
+    <string name="guide_quote">“%1$s”</string>
+    <string name="guide_todo">待办</string>
+    <string name="guide_once">定时闹钟</string>
+    <string name="guide_soon">几分钟后的闹钟</string>
+    <string name="guide_repeat">重复闹钟</string>
+    <string name="guide_after">完成其他项目后</string>
+    <string name="guide_several">一次添加多个</string>
+    <string name="guide_tips">火车、巴士和飞机未特别说明时提前 30 分钟响铃。“完成后”请使用应用中的项目名称。请说韩语；添加前可以修改文字。</string>
+</resources>

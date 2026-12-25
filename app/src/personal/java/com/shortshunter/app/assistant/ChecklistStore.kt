@@ -6,6 +6,7 @@ import com.shortshunter.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDateTime
 
 /** The checklist in app-private SharedPreferences (file `checklist`), shared process-wide. Main thread only. */
 class ChecklistStore private constructor(private val context: Context) {
@@ -34,16 +35,32 @@ class ChecklistStore private constructor(private val context: Context) {
         get() = prefs.getLong(LAST_SHOWN_AT, 0L)
         set(value) = prefs.edit { putLong(LAST_SHOWN_AT, value) }
 
+    /** How the alarm calls. */
+    var alarmMode: AlarmMode
+        get() = AlarmMode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: AlarmMode.SOUND_VIBRATE
+        set(value) = prefs.edit { putString(MODE, value.name) }
+
+    /** Alarm volume in percent; 0 = not chosen yet, use the Shorts siren's volume. */
+    var alarmVolume: Int
+        get() = prefs.getInt(VOLUME, 0)
+        set(value) = prefs.edit { putInt(VOLUME, value) }
+
+    /** After this many minutes an unanswered alarm goes on as screen only; 0 = never. */
+    var autoSilenceMin: Int
+        get() = prefs.getInt(AUTO_SILENCE, 0)
+        set(value) = prefs.edit { putInt(AUTO_SILENCE, value) }
+
     /** Stores the change and re-arms the next alarm. */
     fun update(transform: (Checklist) -> Checklist) {
         val next = transform(flow.value)
+        val late = next.hasLateAlarm(flow.value, LocalDateTime.now())
         prefs.edit {
             putString(ITEMS, encodeItems(next.items))
             putString(TODOS, encodeTodos(next.todos))
             putBoolean(BEFORE_SHORTS, next.showBeforeShorts)
         }
         flow.value = next
-        ChecklistAlarms.arm(context)
+        ChecklistAlarms.arm(context, ringNow = late)
     }
 
     private fun load() = Checklist(
@@ -64,6 +81,9 @@ class ChecklistStore private constructor(private val context: Context) {
         private const val BEFORE_SHORTS = "show_before_shorts"
         private const val ARMED_AT = "armed_at"
         private const val RINGING = "ringing"
+        private const val MODE = "alarm_mode"
+        private const val VOLUME = "alarm_volume"
+        private const val AUTO_SILENCE = "auto_silence_min"
         private const val LAST_RANG_AT = "last_rang_at"
         private const val LAST_SHOWN_AT = "last_shown_at"
         private var instance: ChecklistStore? = null

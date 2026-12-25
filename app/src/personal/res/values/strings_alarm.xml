@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_section">Alarm sound</string>
+    <string name="mode_sound_vibrate">Sound + vibration</string>
+    <string name="mode_sound">Sound only</string>
+    <string name="mode_vibrate">Vibration only</string>
+    <string name="mode_screen">Screen only</string>
+    <string name="mode_screen_caption">No sound or vibration: the red screen comes up and waits.</string>
+    <string name="mode_volume">Alarm volume</string>
+    <string name="mode_auto">Silence by itself after</string>
+    <string name="mode_auto_never">Never</string>
+    <string name="mode_auto_caption">The screen stays until the item is checked.</string>
+    <string name="mode_preview">Try it</string>
+    <string name="minutes">%1$d min</string>
+    <string name="kind_once">Once</string>
+    <string name="kind_repeat">Repeat</string>
+    <string name="kind_after">After an item</string>
+    <string name="alarm_add">Add an alarm</string>
+    <string name="alarm_name">Name</string>
+    <string name="alarm_date">Date</string>
+    <string name="alarm_event_time">Time</string>
+    <string name="alarm_lead">Ring</string>
+    <string name="alarm_on_time">On time</string>
+    <string name="alarm_before">%1$d min before</string>
+    <string name="alarm_first">After this item is checked</string>
+    <string name="alarm_wait">Ring this much later</string>
+    <string name="alarm_after">%2$d min after %1$s</string>
+    <string name="alarm_rings">Alarm</string>
+    <string name="guide_title">What you can say</string>
+    <string name="guide_quote">“%1$s”</string>
+    <string name="guide_todo">To-do</string>
+    <string name="guide_once">Alarm at a time</string>
+    <string name="guide_soon">Timer</string>
+    <string name="guide_repeat">Repeat</string>
+    <string name="guide_after">After another item</string>
+    <string name="guide_several">Several at once</string>
+    <string name="guide_tips">Trains, buses and flights ring 30 minutes before unless you say otherwise. Use the names of items in the app for “after” alarms. Speak Korean; you can correct the text before adding it.</string>
+    <string name="mode_percent" translatable="false">%1$d%%</string>
+    <!-- Spoken examples: the recognizer and the line format are Korean. -->
+    <string name="guide_todo_say" translatable="false">12월 31일까지 카드 쓰기</string>
+    <string name="guide_once_say" translatable="false">내일 오후 3시 26분 기차 30분 전에 알려 줘</string>
+    <string name="guide_soon_say" translatable="false">20분 뒤에 빨래 꺼내기 알려 줘</string>
+    <string name="guide_repeat_say" translatable="false">평일 아침 7시 반에 기상</string>
+    <string name="guide_after_say" translatable="false">운동 끝나면 30분 뒤에 보충 먹기</string>
+    <string name="guide_several_say" translatable="false">매주 월수금 저녁 8시 영어 그리고 내일까지 과제 제출</string>
+</resources>

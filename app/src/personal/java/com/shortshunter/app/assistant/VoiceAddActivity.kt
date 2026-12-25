@@ -42,8 +42,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shortshunter.app.R
 import com.shortshunter.app.ui.components.AppTopBar
+import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.theme.ShortsHunterTheme
-import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 /**
@@ -54,11 +55,12 @@ import java.util.UUID
 class VoiceAddActivity : ComponentActivity() {
 
     /** Raised for every request to listen; a new intent while open listens again. */
-    private var request by mutableIntStateOf(1)
+    private var request by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (!intent.getBooleanExtra(EXTRA_GUIDE, false)) request = 1
         setContent {
             ShortsHunterTheme { VoiceAddScreen(request, onListenAgain = { request++ }, onDone = ::finish) }
         }
@@ -66,12 +68,16 @@ class VoiceAddActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        request++
+        if (!intent.getBooleanExtra(EXTRA_GUIDE, false)) request++
     }
 
     companion object {
-        fun intent(context: Context): Intent =
-            Intent(context, VoiceAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        private const val EXTRA_GUIDE = "guide"
+
+        /** With [guide] it opens on the examples without listening. */
+        fun intent(context: Context, guide: Boolean = false): Intent = Intent(context, VoiceAddActivity::class.java)
+            .putExtra(EXTRA_GUIDE, guide)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
@@ -87,11 +93,11 @@ private fun VoiceAddScreen(request: Int, onListenAgain: () -> Unit, onDone: () -
         val heard = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!heard.isNullOrBlank()) {
             spoken = heard
-            lines = spokenLines(heard, LocalDate.now())
+            lines = spokenLines(heard, LocalDateTime.now())
         }
     }
     LaunchedEffect(request) {
-        if (handled == request) return@LaunchedEffect // recreated (rotation), not a new request
+        if (handled >= request) return@LaunchedEffect // recreated (rotation), not a new request
         handled = request
         try {
             recognizer.launch(
@@ -144,9 +150,32 @@ private fun VoiceAddScreen(request: Int, onListenAgain: () -> Unit, onDone: () -
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.voice_claude)) }
                 TextButton(onClick = onListenAgain) { Text(stringResource(R.string.voice_again)) }
+                VoiceGuide()
             }
         }
     }
+}
+
+/** What can be said, by kind, with the line it becomes. */
+@Composable
+private fun VoiceGuide() {
+    SectionHeader(stringResource(R.string.guide_title))
+    listOf(
+        R.string.guide_todo to R.string.guide_todo_say,
+        R.string.guide_once to R.string.guide_once_say,
+        R.string.guide_soon to R.string.guide_soon_say,
+        R.string.guide_repeat to R.string.guide_repeat_say,
+        R.string.guide_after to R.string.guide_after_say,
+        R.string.guide_several to R.string.guide_several_say,
+    ).forEach { (kind, say) ->
+        val example = stringResource(say)
+        Column {
+            Text(stringResource(kind), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.guide_quote, example), style = MaterialTheme.typography.bodyMedium)
+            Hint(spokenLines(example, LocalDateTime.now()))
+        }
+    }
+    Hint(stringResource(R.string.guide_tips))
 }
 
 /** Opens the Claude app with [text] ready to send; without it, the share sheet. */
