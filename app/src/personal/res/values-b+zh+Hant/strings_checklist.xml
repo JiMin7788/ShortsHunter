@@ -26,4 +26,8 @@
     <string name="checklist_permission_notifications">通知</string>
     <string name="checklist_permission_full_screen">全螢幕鬧鐘</string>
     <string name="checklist_permission_exact">精確鬧鐘</string>
+    <string name="checklist_next_alarm">下次鬧鐘：%1$s</string>
+    <string name="checklist_next_none">沒有已設定的鬧鐘</string>
+    <string name="checklist_last_alarm">上次鬧鐘：%1$s</string>
+    <string name="checklist_last_not_shown">全螢幕畫面沒有顯示</string>
 </resources>

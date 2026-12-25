@@ -74,6 +74,11 @@ class ChecklistPopupActivity : ComponentActivity() {
         apply(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (alarm) ChecklistStore.get(this).lastShownAt = System.currentTimeMillis()
+    }
+
     override fun onStop() {
         super.onStop()
         if (!alarm) ShortsReminder.closed()

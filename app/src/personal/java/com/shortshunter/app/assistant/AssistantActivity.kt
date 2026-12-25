@@ -364,7 +364,7 @@ private fun Note(text: String) {
 
 private fun addRoom(text: String, room: String): String = (text.trimEnd() + "\n" + room).trim()
 
-private fun formatTime(atMillis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+internal fun formatTime(atMillis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
     .format(Instant.ofEpochMilli(atMillis).atZone(ZoneId.systemDefault()))
 
 private fun SendResult.label(): Int = when (this) {

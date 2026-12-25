@@ -30,4 +30,8 @@
     <string name="checklist_dday" translatable="false">D-DAY</string>
     <string name="checklist_days_left" translatable="false">D-%1$d</string>
     <string name="checklist_days_over" translatable="false">D+%1$d</string>
+    <string name="checklist_next_alarm">Next alarm: %1$s</string>
+    <string name="checklist_next_none">No alarm set</string>
+    <string name="checklist_last_alarm">Last alarm: %1$s</string>
+    <string name="checklist_last_not_shown">The full-screen alarm did not come up</string>
 </resources>

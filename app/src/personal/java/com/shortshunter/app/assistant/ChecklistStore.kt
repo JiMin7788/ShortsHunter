@@ -24,6 +24,16 @@ class ChecklistStore private constructor(private val context: Context) {
         get() = prefs.getBoolean(RINGING, false)
         set(value) = prefs.edit { putBoolean(RINGING, value) }
 
+    /** When the alarm last rang (epoch ms, 0 = never), shown under the alarm times. */
+    var lastRangAt: Long
+        get() = prefs.getLong(LAST_RANG_AT, 0L)
+        set(value) = prefs.edit { putLong(LAST_RANG_AT, value) }
+
+    /** When the full-screen alarm was last on screen; before [lastRangAt] = it has not come up for that alarm. */
+    var lastShownAt: Long
+        get() = prefs.getLong(LAST_SHOWN_AT, 0L)
+        set(value) = prefs.edit { putLong(LAST_SHOWN_AT, value) }
+
     /** Stores the change and re-arms the next alarm. */
     fun update(transform: (Checklist) -> Checklist) {
         val next = transform(flow.value)
@@ -54,6 +64,8 @@ class ChecklistStore private constructor(private val context: Context) {
         private const val BEFORE_SHORTS = "show_before_shorts"
         private const val ARMED_AT = "armed_at"
         private const val RINGING = "ringing"
+        private const val LAST_RANG_AT = "last_rang_at"
+        private const val LAST_SHOWN_AT = "last_shown_at"
         private var instance: ChecklistStore? = null
 
         fun get(context: Context): ChecklistStore =

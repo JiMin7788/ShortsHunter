@@ -26,4 +26,8 @@
     <string name="checklist_permission_notifications">通知</string>
     <string name="checklist_permission_full_screen">全画面アラーム</string>
     <string name="checklist_permission_exact">正確なアラーム</string>
+    <string name="checklist_next_alarm">次のアラーム: %1$s</string>
+    <string name="checklist_next_none">アラームは設定されていません</string>
+    <string name="checklist_last_alarm">前回のアラーム: %1$s</string>
+    <string name="checklist_last_not_shown">全画面は表示されませんでした</string>
 </resources>

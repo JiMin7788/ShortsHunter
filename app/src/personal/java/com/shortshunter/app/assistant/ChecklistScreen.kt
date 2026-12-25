@@ -113,6 +113,18 @@ internal fun ChecklistScreen(resumeTick: Int) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Read again after every change: update() re-arms the alarm before this recomposes.
+            val armedAt = remember(list, resumeTick) { store.armedAt }
+            AlarmNote(
+                if (armedAt == 0L) stringResource(R.string.checklist_next_none)
+                else stringResource(R.string.checklist_next_alarm, formatTime(armedAt)),
+            )
+            val rangAt = remember(list, resumeTick) { store.lastRangAt }
+            if (rangAt != 0L) {
+                val shown = remember(list, resumeTick) { store.lastShownAt } >= rangAt
+                AlarmNote(stringResource(R.string.checklist_last_alarm, formatTime(rangAt)))
+                if (!shown) AlarmNote(stringResource(R.string.checklist_last_not_shown))
+            }
             list.items.forEach { item ->
                 fun edit(change: (DailyItem) -> DailyItem) =
                     store.update { l -> l.copy(items = l.items.map { if (it.id == item.id) change(it) else it }) }
@@ -141,6 +153,11 @@ internal fun ChecklistScreen(resumeTick: Int) {
             )
         }
     }
+}
+
+@Composable
+private fun AlarmNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
 }
 
 /** Today's progress on the icon's sunrise gradient. */

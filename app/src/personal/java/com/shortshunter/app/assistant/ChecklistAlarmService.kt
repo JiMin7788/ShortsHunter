@@ -1,6 +1,5 @@
 package com.shortshunter.app.assistant
 
-import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -70,8 +69,8 @@ class ChecklistAlarmService : Service() {
         }
         running = true // also when a new alarm arrives between finish() and onDestroy()
         store.ringing = true
+        store.lastRangAt = System.currentTimeMillis()
         wakeLock.acquire(WAKE_MS)
-        openScreen()
         scope.launch {
             volume = SettingsRepository.get(this@ChecklistAlarmService).settings.first().sirenVolume
             beat()
@@ -90,6 +89,7 @@ class ChecklistAlarmService : Service() {
         if (!calls.isInCall()) {
             siren.start(level)
             vibration.pulse(PULSES)
+            if (store.lastShownAt < store.lastRangAt) openScreen() // retried until it has come up once
         }
         handler.postDelayed(::beat, BEAT_MS)
     }
@@ -125,13 +125,11 @@ class ChecklistAlarmService : Service() {
     }
 
     /**
-     * Screen on and unlocked: Android shows a full-screen notification only as a banner, so open the screen directly.
-     * Allowed while our accessibility service is on; otherwise the system ignores it and the banner remains.
+     * Opens the alarm screen directly, also with the phone locked (it turns the screen on). The full-screen
+     * notification alone is not enough: it is only a banner while the phone is in use, and may be denied or delayed.
+     * Allowed while our accessibility service is on; otherwise the system ignores it and the notification remains.
      */
     private fun openScreen() {
-        val unlocked = getSystemService(PowerManager::class.java).isInteractive &&
-            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (!unlocked) return
         try {
             startActivity(ChecklistPopupActivity.intent(this, alarm = true))
         } catch (e: RuntimeException) {
@@ -162,6 +160,8 @@ class ChecklistAlarmService : Service() {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
+            // Without this Android 12+ may hold a service's notification back for 10 seconds.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .setFullScreenIntent(open, true)

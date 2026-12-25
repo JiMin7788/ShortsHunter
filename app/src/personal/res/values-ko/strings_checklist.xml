@@ -26,4 +26,8 @@
     <string name="checklist_permission_notifications">알림</string>
     <string name="checklist_permission_full_screen">전체 화면 알람</string>
     <string name="checklist_permission_exact">정확한 알람</string>
+    <string name="checklist_next_alarm">다음 알람: %1$s</string>
+    <string name="checklist_next_none">예약된 알람이 없어요</string>
+    <string name="checklist_last_alarm">마지막 알람: %1$s</string>
+    <string name="checklist_last_not_shown">전체 화면은 뜨지 않았어요</string>
 </resources>
