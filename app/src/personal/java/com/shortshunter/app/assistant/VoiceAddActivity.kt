@@ -126,7 +126,6 @@ private fun VoiceAddScreen(request: Int, onListenAgain: () -> Unit, onDone: () -
                     value = lines,
                     onValueChange = { lines = it },
                     label = { Text(stringResource(R.string.voice_check)) },
-                    supportingText = { Text(stringResource(R.string.checklist_add_hint)) },
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )

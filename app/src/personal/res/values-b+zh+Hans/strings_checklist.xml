@@ -11,12 +11,8 @@
     <string name="checklist_close">关闭</string>
     <string name="checklist_open_forwarding">通知转发设置（Gmail）</string>
     <string name="checklist_section_today">今日清单</string>
-    <string name="checklist_section_todos">待办</string>
     <string name="checklist_clear_done">清除已完成</string>
-    <string name="checklist_add_label">添加待办</string>
-    <string name="checklist_add_hint">每行一项，没有日期即为今天。截止日期：2026-12-31，闹钟：2026-12-28 14:30，重复：매일／평일／매주 월수 07:00，无期限：언젠가。</string>
     <string name="checklist_add">添加</string>
-    <string name="checklist_section_alarms">闹钟</string>
     <string name="checklist_alarms_caption">闹钟会一直持续到勾选为止。提前勾选则不响。</string>
     <string name="checklist_alarm_time">闹钟时间</string>
     <string name="checklist_section_shorts">看 Shorts 之前</string>

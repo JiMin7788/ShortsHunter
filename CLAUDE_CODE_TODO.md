@@ -13,6 +13,7 @@ Items that need the human, a real device, a Mac or an account (originally: what 
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 - [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
+- [ ] Device (1.8.0): new Today / Alerts layout with large system font; keyboard does not cover the box while typing; gear and back; mic icon in the box — needs a phone — `ChecklistScreen.kt`, `Panels.kt`
 <!-- append -->
 
 ## Build + test (local Gradle)
@@ -29,6 +30,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 - [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
+- [ ] Device (1.8.0): new Today / Alerts layout with large system font; keyboard does not cover the box while typing; gear and back; mic icon in the box — needs a phone — `ChecklistScreen.kt`, `Panels.kt`
 <!-- append -->
 
 ## Data / assets
@@ -43,6 +45,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 - [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
+- [ ] Device (1.8.0): new Today / Alerts layout with large system font; keyboard does not cover the box while typing; gear and back; mic icon in the box — needs a phone — `ChecklistScreen.kt`, `Panels.kt`
 <!-- append -->
 
 ## Runtime checks (device, human-gated)
@@ -131,6 +134,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 - [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
+- [ ] Device (1.8.0): new Today / Alerts layout with large system font; keyboard does not cover the box while typing; gear and back; mic icon in the box — needs a phone — `ChecklistScreen.kt`, `Panels.kt`
 <!-- append -->
 
 ## Release (human, accounts)
@@ -150,6 +154,7 @@ Confirmed 2026-10-21 (main, v1_done, `bash tools/verify/local_verify.sh`): BUILD
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 - [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
+- [ ] Device (1.8.0): new Today / Alerts layout with large system font; keyboard does not cover the box while typing; gear and back; mic icon in the box — needs a phone — `ChecklistScreen.kt`, `Panels.kt`
 <!-- append -->
 
 ## iOS (Mac required)
@@ -197,4 +202,5 @@ M15 (wave 5). Core package verified on Windows/WSL (Swift 6.4.1 Linux: `swift te
 - [ ] Device (1.5.0): old to-dos with a time become alarms after the update; one-off alarm rings ahead; "after" alarm rings the set minutes after checking; vibration only / screen only / volume / auto silence behave with the screen off; preview stops when leaving — needs a phone — `AlarmUi.kt`, `ChecklistAlarmService.kt`
 - [ ] Device (1.6.0): press and hold on an alarm / item / to-do opens the editor; per-item sound, vibration count and silent mode are used when it rings; a picked phone sound plays and loops, the siren replaces one that cannot be read; long names stay on one line — needs a phone — `EditDialogs.kt`, `TonePlayer.kt`
 - [ ] Device (1.7.0): two repeating alarms with different volume / sound / auto silence each use their own; changing the common settings changes only one-off alarms — needs a phone — `AlarmUi.kt` `CallOptions`, `ChecklistAlarmService.kt` `beat()`
+- [ ] Device (1.8.0): new Today / Alerts layout with large system font; keyboard does not cover the box while typing; gear and back; mic icon in the box — needs a phone — `ChecklistScreen.kt`, `Panels.kt`
 <!-- append -->

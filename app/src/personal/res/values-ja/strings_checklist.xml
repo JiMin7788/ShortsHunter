@@ -11,12 +11,8 @@
     <string name="checklist_close">閉じる</string>
     <string name="checklist_open_forwarding">通知の転送設定（Gmail）</string>
     <string name="checklist_section_today">今日のチェックリスト</string>
-    <string name="checklist_section_todos">やること</string>
-    <string name="checklist_clear_done">完了したものを削除</string>
-    <string name="checklist_add_label">やることを追加</string>
-    <string name="checklist_add_hint">1 行に 1 つ、日付がなければ今日です。期限は 2026-12-31、アラームは 2026-12-28 14:30、繰り返しは 매일・평일・매주 월수 07:00、期限なしは 언젠가 で始めます。</string>
+    <string name="checklist_clear_done">完了を消す</string>
     <string name="checklist_add">追加</string>
-    <string name="checklist_section_alarms">アラーム</string>
     <string name="checklist_alarms_caption">チェックするまでアラームが続きます。先にチェックすると鳴りません。</string>
     <string name="checklist_alarm_time">アラームの時刻</string>
     <string name="checklist_section_shorts">ショートの前</string>

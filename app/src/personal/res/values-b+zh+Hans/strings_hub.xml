@@ -12,7 +12,7 @@
     <string name="apps_add">添加应用</string>
     <string name="apps_remove">删除</string>
     <string name="apps_caption">已开启应用的通知会带上应用名发送，例如 [HelloLMS]。含验证码的通知同样不会发送。</string>
-    <string name="apps_lms_missing">没有在这部手机上找到 HelloLMS。如果学校应用的名称不同，请在下面手动添加。</string>
+    <string name="apps_lms_missing">没有在这部手机上找到 HelloLMS。如果学校应用的名称不同，请用右上方的按钮添加。</string>
     <string name="apps_pick_title">选择应用</string>
     <string name="apps_search">搜索应用</string>
 </resources>

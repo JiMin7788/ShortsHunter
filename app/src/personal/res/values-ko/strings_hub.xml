@@ -12,7 +12,7 @@
     <string name="apps_add">앱 추가</string>
     <string name="apps_remove">삭제</string>
     <string name="apps_caption">켜 둔 앱의 알림을 [HelloLMS]처럼 앱 이름을 붙여 보내요. 인증번호가 든 알림은 여기서도 빼요.</string>
-    <string name="apps_lms_missing">이 폰에서 HelloLMS를 찾지 못했어요. 학교 앱 이름이 다르면 아래에서 직접 추가하세요.</string>
+    <string name="apps_lms_missing">이 폰에서 HelloLMS를 찾지 못했어요. 학교 앱 이름이 다르면 앱 추가에서 골라 주세요.</string>
     <string name="apps_pick_title">앱 고르기</string>
     <string name="apps_search">앱 검색</string>
 </resources>

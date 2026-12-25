@@ -11,7 +11,6 @@
     <string name="assistant_disconnected">Listener disconnected. Reconnecting…</string>
     <string name="assistant_last_received">Last notification received: %1$s</string>
     <string name="assistant_received_never">No notification received yet</string>
-    <string name="assistant_section_webhook">Apps Script web app</string>
     <string name="assistant_url">Web app URL</string>
     <string name="assistant_url_hint">Starts with https://script.google.com/macros/s/</string>
     <string name="assistant_token">Secret token</string>

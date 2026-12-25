@@ -12,7 +12,7 @@
     <string name="apps_add">Add an app</string>
     <string name="apps_remove">Remove</string>
     <string name="apps_caption">Turned-on apps are forwarded with their name in the subject, like [HelloLMS]. Secret codes are left out here too.</string>
-    <string name="apps_lms_missing">HelloLMS wasn\'t found on this phone. If your school\'s app has another name, add it below.</string>
+    <string name="apps_lms_missing">HelloLMS wasn\'t found on this phone. If your school\'s app has another name, use Add app.</string>
     <string name="apps_pick_title">Choose apps</string>
     <string name="apps_search">Search apps</string>
 </resources>

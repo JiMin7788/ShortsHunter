@@ -8,27 +8,30 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,7 +40,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -52,138 +54,202 @@ import com.shortshunter.app.R
 import com.shortshunter.app.ui.Permissions
 import com.shortshunter.app.ui.components.AppTopBar
 import com.shortshunter.app.ui.components.NavRow
-import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.SwitchRow
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 
-/** Today tab: progress, today's items, one-off to-dos and alarm times. */
+/** Today tab: progress, one box to add anything, today's entries, later to-dos and alarms. Settings are behind the gear. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChecklistScreen(resumeTick: Int) {
     val context = LocalContext.current
     val store = remember(context) { ChecklistStore.get(context) }
     val list by store.state.collectAsState()
     val today = remember(resumeTick) { LocalDate.now() }
+    var inSettings by rememberSaveable { mutableStateOf(false) }
+    if (inSettings) {
+        BackHandler { inSettings = false }
+        AlarmSettingsScreen(list, resumeTick) { inSettings = false }
+        return
+    }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     list.items.firstOrNull { it.id == editing }?.let { ItemEditDialog(it) { editing = null } }
     list.todos.firstOrNull { it.id == editing }?.let { TodoEditDialog(it) { editing = null } }
-    var newTodos by rememberSaveable { mutableStateOf("") }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    if (adding) AlarmAddDialog(list) { adding = false }
 
-    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.app_name)) }) { inner ->
+    val items = list.items.filter { it.isOn(today) }.sortedBy { it.minute }
+    val (now, later) = (list.openTodos() + list.todos.filter { it.done }).partition { it.due != null && it.due <= today }
+    val clearDone = { store.update { l -> l.copy(todos = l.todos.filter { !it.done }) } }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = { inSettings = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.today_settings))
+                    }
+                },
+            )
+        },
+    ) { inner ->
         Column(
             Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val active = list.items.filter { it.isOn(today) }
-            TodayCard(done = active.count { it.isDone(today) }, total = active.size)
-            FilledTonalButton(
-                onClick = { context.startActivity(VoiceAddActivity.intent(context)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_mic), contentDescription = null, Modifier.padding(end = 8.dp))
-                Text(stringResource(R.string.voice_title))
-            }
-            TextButton(onClick = { context.startActivity(VoiceAddActivity.intent(context, guide = true)) }) {
-                Text(stringResource(R.string.guide_title))
-            }
-            var adding by rememberSaveable { mutableStateOf(false) }
-            OutlinedButton(onClick = { adding = !adding }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(if (adding) R.string.checklist_close else R.string.alarm_add))
-            }
-            if (adding) AlarmEditor(list) { adding = false }
+            TodayCard(done = items.count { it.isDone(today) } + now.count { it.done }, total = items.size + now.size)
+            QuickAdd(store)
             AlarmPermissions(resumeTick)
 
-            SectionHeader(stringResource(R.string.checklist_section_today))
-            active.sortedBy { it.minute }.forEach { item ->
-                CheckRow(item.name, itemNote(item, list, today), checked = item.isDone(today), onLongPress = { editing = item.id }) { done ->
-                    store.update { it.setItemDone(item.id, LocalDateTime.now(), done) }
-                }
-            }
-
-            SectionHeader(stringResource(R.string.checklist_section_todos))
-            val doneTodos = list.todos.filter { it.done }
-            (list.openTodos() + doneTodos).forEach { todo ->
-                CheckRow(todo.text, if (todo.done) null else dueText(todo, today), checked = todo.done, onLongPress = { editing = todo.id }) { done ->
-                    store.update { it.setTodoDone(todo.id, done) }
-                }
-            }
-            if (doneTodos.isNotEmpty()) {
-                TextButton(onClick = { store.update { l -> l.copy(todos = l.todos.filter { !it.done }) } }) {
-                    Text(stringResource(R.string.checklist_clear_done))
-                }
-            }
-            OutlinedTextField(
-                value = newTodos,
-                onValueChange = { newTodos = it },
-                label = { Text(stringResource(R.string.checklist_add_label)) },
-                supportingText = { Text(stringResource(R.string.checklist_add_hint)) },
-                minLines = 2,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                enabled = newTodos.isNotBlank(),
-                onClick = {
-                    store.update { l ->
-                        addLines(l, newTodos, LocalDateTime.now(), keywordsOnly = false) { UUID.randomUUID().toString() }.list
+            if (items.isNotEmpty() || now.isNotEmpty()) {
+                Panel(
+                    stringResource(R.string.checklist_section_today),
+                    action = stringResource(R.string.checklist_clear_done).takeIf { now.any { it.done } },
+                    onAction = clearDone,
+                ) {
+                    items.forEach { item ->
+                        val note = itemNote(item, list, today)
+                        CheckRow(item.name, note, item.isDone(today), onLongPress = { editing = item.id }) { done ->
+                            store.update { it.setItemDone(item.id, LocalDateTime.now(), done) }
+                        }
                     }
-                    newTodos = ""
-                },
-            ) { Text(stringResource(R.string.checklist_add)) }
-
-            SectionHeader(stringResource(R.string.checklist_section_alarms))
-            Text(
-                stringResource(R.string.checklist_alarms_caption),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                    now.forEach { TodoRow(it, today, store) { editing = it.id } }
+                }
+            }
+            if (later.isNotEmpty()) {
+                Panel(
+                    stringResource(R.string.today_later),
+                    action = stringResource(R.string.checklist_clear_done).takeIf { later.any { it.done } },
+                    onAction = clearDone,
+                ) { later.forEach { TodoRow(it, today, store) { editing = it.id } } }
+            }
+            Panel(stringResource(R.string.today_repeating), stringResource(R.string.alarm_add), onAction = { adding = true }) {
+                NextAlarm(list, resumeTick)
+                list.items.sortedBy { it.minute }.forEach { item ->
+                    AlarmRow(
+                        item = item,
+                        list = list,
+                        onSwitch = { on ->
+                            store.update { l -> l.copy(items = l.items.map { if (it.id == item.id) it.copy(enabled = on) else it }) }
+                        },
+                        onEdit = { editing = item.id },
+                    )
+                }
+            }
             Hint(stringResource(R.string.edit_hint))
-            // Read again after every change: update() re-arms the alarm before this recomposes.
-            val armedAt = remember(list, resumeTick) { store.armedAt }
-            AlarmNote(
-                if (armedAt == 0L) stringResource(R.string.checklist_next_none)
-                else stringResource(R.string.checklist_next_alarm, formatTime(armedAt)),
-            )
-            val rangAt = remember(list, resumeTick) { store.lastRangAt }
-            if (rangAt != 0L) {
-                val shown = remember(list, resumeTick) { store.lastShownAt } >= rangAt
-                AlarmNote(stringResource(R.string.checklist_last_alarm, formatTime(rangAt)))
-                if (!shown) AlarmNote(stringResource(R.string.checklist_last_not_shown))
-            }
-            list.items.sortedBy { it.minute }.forEach { item ->
-                AlarmRow(
-                    item = item,
-                    list = list,
-                    onSwitch = { on ->
-                        store.update { l -> l.copy(items = l.items.map { if (it.id == item.id) it.copy(enabled = on) else it }) }
-                    },
-                    onEdit = { editing = item.id },
-                )
-            }
-
-            CommonCallSection()
-
-            SectionHeader(stringResource(R.string.checklist_section_shorts))
-            SwitchRow(
-                label = stringResource(R.string.checklist_shorts),
-                caption = stringResource(R.string.checklist_shorts_caption),
-                checked = list.showBeforeShorts,
-                onCheckedChange = { on -> store.update { it.copy(showBeforeShorts = on) } },
-            )
-            Text(
-                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
         }
     }
 }
 
 @Composable
-private fun AlarmNote(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+private fun TodoRow(todo: Todo, today: LocalDate, store: ChecklistStore, onEdit: () -> Unit) {
+    val plainToday = todo.due == today && todo.minute == null // the card already says today
+    CheckRow(todo.text, if (todo.done || plainToday) null else dueText(todo, today), todo.done, onLongPress = onEdit) { done ->
+        store.update { it.setTodoDone(todo.id, done) }
+    }
+}
+
+/** One box for to-dos and alarms, typed as one would say them, or spoken with the microphone. */
+@Composable
+private fun QuickAdd(store: ChecklistStore) {
+    val context = LocalContext.current
+    var text by rememberSaveable { mutableStateOf("") }
+    val add = {
+        store.update { l ->
+            val now = LocalDateTime.now()
+            addLines(l, typedLines(text, now), now, keywordsOnly = false) { UUID.randomUUID().toString() }.list
+        }
+        text = ""
+    }
+    Column {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            placeholder = { Text(stringResource(R.string.today_add_example)) },
+            trailingIcon = {
+                if (text.isBlank()) {
+                    IconButton(onClick = { context.startActivity(VoiceAddActivity.intent(context)) }) {
+                        Icon(
+                            painterResource(R.drawable.ic_mic),
+                            contentDescription = stringResource(R.string.voice_title),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                } else {
+                    IconButton(onClick = add) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Send,
+                            contentDescription = stringResource(R.string.checklist_add),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            },
+            maxLines = 5,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = { context.startActivity(VoiceAddActivity.intent(context, guide = true)) }) {
+            Text(stringResource(R.string.guide_title))
+        }
+    }
+}
+
+/** When the next alarm rings, and a warning when the last one did not come up. */
+@Composable
+private fun NextAlarm(list: Checklist, resumeTick: Int) {
+    val store = ChecklistStore.get(LocalContext.current)
+    // Read again after every change: update() re-arms the alarm before this recomposes.
+    val armedAt = remember(list, resumeTick) { store.armedAt }
+    Hint(
+        if (armedAt == 0L) stringResource(R.string.checklist_next_none)
+        else stringResource(R.string.checklist_next_alarm, formatTime(armedAt)),
+    )
+    val missed = remember(list, resumeTick) { store.lastShownAt < store.lastRangAt }
+    if (missed) {
+        Text(
+            stringResource(R.string.checklist_last_not_shown),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+/** Behind the gear: the common alarm settings, the checklist before Shorts, and the version. */
+@Composable
+private fun AlarmSettingsScreen(list: Checklist, resumeTick: Int, onBack: () -> Unit) {
+    val store = ChecklistStore.get(LocalContext.current)
+    Scaffold(topBar = { AppTopBar(title = stringResource(R.string.today_settings), onBack = onBack) }) { inner ->
+        Column(
+            Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Panel(stringResource(R.string.mode_section)) {
+                var call by remember { mutableStateOf(store.commonCall) }
+                Hint(stringResource(R.string.mode_section_caption))
+                CallOptions(call) {
+                    call = it
+                    store.commonCall = it
+                }
+            }
+            Panel(stringResource(R.string.checklist_section_shorts)) {
+                SwitchRow(
+                    label = stringResource(R.string.checklist_shorts),
+                    caption = stringResource(R.string.checklist_shorts_caption),
+                    checked = list.showBeforeShorts,
+                    onCheckedChange = { on -> store.update { it.copy(showBeforeShorts = on) } },
+                )
+            }
+            Hint(stringResource(R.string.checklist_alarms_caption))
+            val rangAt = remember(resumeTick) { store.lastRangAt }
+            if (rangAt != 0L) Hint(stringResource(R.string.checklist_last_alarm, formatTime(rangAt)))
+            Hint(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
+        }
+    }
 }
 
 /** Today's progress on the icon's sunrise gradient. */
@@ -198,8 +264,8 @@ private fun TodayCard(done: Int, total: Int) {
         else -> R.string.hero_done
     }
     Column(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(sky).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(sky).padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(title), color = ink, style = MaterialTheme.typography.headlineSmall)
         if (total > 0) {
@@ -234,26 +300,27 @@ private fun AlarmPermissions(resumeTick: Int) {
     val fullScreen = remember(resumeTick) { canShowFullScreen(context) }
     val exact = remember(resumeTick) { ChecklistAlarms.canSchedule(context) }
     if (notifications && fullScreen && exact) return
-    val needed = stringResource(R.string.checklist_permission_needed)
     val appUri = Uri.fromParts("package", context.packageName, null)
-    if (!notifications) {
-        NavRow(stringResource(R.string.checklist_permission_notifications), needed, onClick = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                Permissions.open(context, Permissions.appDetailsSettingsIntent(context.packageName))
-            }
-        })
-    }
-    if (!fullScreen) {
-        NavRow(stringResource(R.string.checklist_permission_full_screen), needed, onClick = {
-            Permissions.open(context, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, appUri))
-        })
-    }
-    if (!exact) {
-        NavRow(stringResource(R.string.checklist_permission_exact), needed, onClick = {
-            Permissions.open(context, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, appUri))
-        })
+    Panel(stringResource(R.string.checklist_permission_needed)) {
+        if (!notifications) {
+            NavRow(stringResource(R.string.checklist_permission_notifications), onClick = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    Permissions.open(context, Permissions.appDetailsSettingsIntent(context.packageName))
+                }
+            })
+        }
+        if (!fullScreen) {
+            NavRow(stringResource(R.string.checklist_permission_full_screen), onClick = {
+                Permissions.open(context, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, appUri))
+            })
+        }
+        if (!exact) {
+            NavRow(stringResource(R.string.checklist_permission_exact), onClick = {
+                Permissions.open(context, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, appUri))
+            })
+        }
     }
 }
 

@@ -11,7 +11,6 @@
     <string name="assistant_disconnected">通知接收已断开，正在重新连接…</string>
     <string name="assistant_last_received">最近收到的通知：%1$s</string>
     <string name="assistant_received_never">尚未收到通知</string>
-    <string name="assistant_section_webhook">Apps Script 网络应用</string>
     <string name="assistant_url">网络应用网址</string>
     <string name="assistant_url_hint">以 https://script.google.com/macros/s/ 开头</string>
     <string name="assistant_token">密钥令牌</string>

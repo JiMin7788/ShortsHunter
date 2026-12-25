@@ -83,8 +83,7 @@ internal fun ItemEditDialog(item: DailyItem, onClose: () -> Unit) {
             Hint(stringResource(R.string.alarm_wait))
             MinuteChips(listOf(5, 10, 30, 60, 120), after.delay) { edited = edited.copy(after = after.copy(delay = it)) }
         }
-        Hint(stringResource(R.string.checklist_section_alarms))
-        CallOptions(edited.call ?: store.commonCall) { edited = edited.copy(call = it) }
+        CallRow(edited.call ?: store.commonCall) { edited = edited.copy(call = it) }
     }
 }
 
@@ -122,16 +121,17 @@ internal fun TodoEditDialog(todo: Todo, onClose: () -> Unit) {
 }
 
 @Composable
-private fun EditDialog(
+internal fun EditDialog(
+    title: String = stringResource(R.string.edit_title),
     canSave: Boolean,
     onSave: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)? = null,
     onClose: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.edit_title)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 content()
@@ -145,10 +145,12 @@ private fun EditDialog(
         },
         dismissButton = {
             Row {
-                TextButton(onClick = {
-                    onDelete()
-                    onClose()
-                }) { Text(stringResource(R.string.apps_remove), color = MaterialTheme.colorScheme.error) }
+                if (onDelete != null) {
+                    TextButton(onClick = {
+                        onDelete()
+                        onClose()
+                    }) { Text(stringResource(R.string.apps_remove), color = MaterialTheme.colorScheme.error) }
+                }
                 TextButton(onClick = onClose) { Text(stringResource(android.R.string.cancel)) }
             }
         },

@@ -11,12 +11,8 @@
     <string name="checklist_close">닫기</string>
     <string name="checklist_open_forwarding">알림 전달 설정 (Gmail)</string>
     <string name="checklist_section_today">오늘 체크리스트</string>
-    <string name="checklist_section_todos">할 일</string>
-    <string name="checklist_clear_done">완료한 할 일 지우기</string>
-    <string name="checklist_add_label">할 일 추가</string>
-    <string name="checklist_add_hint">한 줄에 하나씩, 날짜가 없으면 오늘이에요. 마감은 2026-12-31, 알람은 2026-12-28 14:30, 반복은 매일·평일·매주 월수 07:00, 기한이 없으면 언젠가로 시작해요.</string>
+    <string name="checklist_clear_done">완료 지우기</string>
     <string name="checklist_add">추가</string>
-    <string name="checklist_section_alarms">알람</string>
     <string name="checklist_alarms_caption">체크할 때까지 알람이 계속돼요. 미리 체크하면 울리지 않아요.</string>
     <string name="checklist_alarm_time">알람 시각</string>
     <string name="checklist_section_shorts">쇼츠 보기 전</string>

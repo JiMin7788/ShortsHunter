@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.shortshunter.app.R
 import com.shortshunter.app.effects.isCallAudioMode
@@ -234,9 +235,21 @@ internal fun CheckRow(
             colors = if (ink != null) CheckboxDefaults.colors(uncheckedColor = ink) else CheckboxDefaults.colors(),
             modifier = Modifier.padding(end = 16.dp),
         )
-        Text(text, Modifier.weight(1f), style = style)
+        val faded = onLongPress != null && checked
+        Text(
+            text,
+            Modifier.weight(1f),
+            style = style,
+            color = if (faded) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+            textDecoration = if (faded) TextDecoration.LineThrough else null,
+        )
         if (note != null) {
-            Text(note, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                note,
+                Modifier.padding(start = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (ink == null && !big) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+            )
         }
     }
 }
@@ -247,10 +260,10 @@ internal fun minuteText(minute: Int): String = stringResource(R.string.checklist
 @Composable
 internal fun dueText(todo: Todo, today: LocalDate): String? {
     val left = daysLeft(todo.due ?: return null, today)
-    val time = todo.minute?.let { " " + minuteText(it) + if (todo.before > 0) " · " + leadText(todo.before) else "" }.orEmpty()
+    val time = todo.minute?.let { minuteText(it) + if (todo.before > 0) " · " + leadText(todo.before) else "" }.orEmpty()
     return when {
-        left == 0L -> stringResource(R.string.checklist_dday) + time
-        left > 0 -> stringResource(R.string.checklist_days_left, left) + time
+        left == 0L -> time.ifEmpty { stringResource(R.string.checklist_dday) }
+        left > 0 -> (stringResource(R.string.checklist_days_left, left) + " " + time).trim()
         else -> stringResource(R.string.checklist_days_over, -left)
     }
 }

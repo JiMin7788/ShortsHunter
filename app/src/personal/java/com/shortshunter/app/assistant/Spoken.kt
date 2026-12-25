@@ -44,6 +44,12 @@ private val AND = Regex("\\s+그리고\\s+|\\n")
 fun spokenLines(spoken: String, now: LocalDateTime): String =
     spoken.split(AND).map { spokenLine(it, now) }.filter { it.isNotEmpty() }.joinToString("\n")
 
+private val EXACT = Regex("^(?:\\d{4}-\\d{2}-\\d{2}|할\\s?일|알람|조건)\\s")
+
+/** Typed text, read like speech line by line; lines already in the [addLines] format stay as they are. */
+fun typedLines(text: String, now: LocalDateTime): String = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    .joinToString("\n") { if (EXACT.containsMatchIn(it)) it else spokenLine(it, now) }
+
 private fun spokenLine(part: String, now: LocalDateTime): String {
     val text = part.trim().replace(REQUEST, "")
     REPEAT.find(text)?.let { repeat ->

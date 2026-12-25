@@ -9,18 +9,20 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,10 +37,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
@@ -47,7 +52,6 @@ import com.shortshunter.app.effects.VibrationController
 import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.components.IntSliderRow
 import com.shortshunter.app.ui.components.NavRow
-import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.TimeRow
 import java.time.DayOfWeek
 import java.time.Instant
@@ -84,17 +88,10 @@ internal fun itemNote(item: DailyItem, list: Checklist, today: LocalDate): Strin
     return minuteText(minute)
 }
 
-/** The common alarm settings, used by one-off alarms; repeating ones have their own in their editor. */
+/** [CallOptions] folded to one line that names the current choice. */
 @Composable
-internal fun CommonCallSection() {
-    val store = ChecklistStore.get(LocalContext.current)
-    var call by remember { mutableStateOf(store.commonCall) }
-    SectionHeader(stringResource(R.string.mode_section))
-    Hint(stringResource(R.string.mode_section_caption))
-    CallOptions(call) {
-        call = it
-        store.commonCall = it
-    }
+internal fun CallRow(call: Call, onChange: (Call) -> Unit) {
+    ExpandRow(stringResource(R.string.mode_row), stringResource(call.mode.label)) { CallOptions(call, onChange) }
 }
 
 /** All settings of an alarm: sound or vibration, sound, volume, vibrations, automatic silence, and a preview. */
@@ -210,7 +207,7 @@ private enum class Kind(@StringRes val label: Int) {
 
 /** Form for the three kinds of alarm: once with a lead time, repeating on weekdays, after another item. */
 @Composable
-internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
+internal fun AlarmAddDialog(list: Checklist, onDone: () -> Unit) {
     val context = LocalContext.current
     var kind by remember { mutableStateOf(Kind.ONCE) }
     var name by remember { mutableStateOf("") }
@@ -223,68 +220,76 @@ internal fun AlarmEditor(list: Checklist, onDone: () -> Unit) {
     var call by remember { mutableStateOf(ChecklistStore.get(context).commonCall) }
     val kinds = if (list.items.isEmpty()) Kind.entries - Kind.AFTER else Kind.entries
 
-    Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chips(kinds, kind, { stringResource(it.label) }) { kind = it }
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.alarm_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            when (kind) {
-                Kind.ONCE -> {
-                    DateRow(date) { date = it }
-                    TimeRow(stringResource(R.string.alarm_event_time), minute, { minute = it })
-                    LeadChips(lead) { lead = it }
-                }
-                Kind.REPEAT -> {
-                    WeekdayChips(days) { days = it }
-                    TimeRow(stringResource(R.string.checklist_alarm_time), minute, { minute = it })
-                }
-                Kind.AFTER -> {
-                    Hint(stringResource(R.string.alarm_first))
-                    Chips(list.items, first, { it.name }) { first = it }
-                    Hint(stringResource(R.string.alarm_wait))
-                    MinuteChips(listOf(5, 10, 30, 60, 120), wait) { wait = it }
+    EditDialog(
+        title = stringResource(R.string.alarm_add),
+        canSave = name.isNotBlank() && (kind != Kind.REPEAT || days != 0) && (kind != Kind.AFTER || first != null),
+        onSave = {
+            val id = UUID.randomUUID().toString()
+            val text = name.trim()
+            ChecklistStore.get(context).update { l ->
+                when (kind) {
+                    Kind.ONCE -> l.addTodos(listOf(Todo(id, text, date, minute = minute, before = lead)))
+                    Kind.REPEAT -> l.copy(items = l.items + DailyItem(id, text, minute, days = days, call = call))
+                    Kind.AFTER -> first?.let { f ->
+                        val fixed = (f.minute + wait).coerceAtMost(LAST_MINUTE)
+                        l.copy(items = l.items + DailyItem(id, text, fixed, days = f.days, after = After(f.id, wait), call = call))
+                    } ?: l
                 }
             }
-            if (kind != Kind.ONCE) CallOptions(call) { call = it }
-            Button(
-                enabled = name.isNotBlank() && (kind != Kind.REPEAT || days != 0) && (kind != Kind.AFTER || first != null),
-                onClick = {
-                    val id = UUID.randomUUID().toString()
-                    val text = name.trim()
-                    ChecklistStore.get(context).update { l ->
-                        when (kind) {
-                            Kind.ONCE -> l.addTodos(listOf(Todo(id, text, date, minute = minute, before = lead)))
-                            Kind.REPEAT -> l.copy(items = l.items + DailyItem(id, text, minute, days = days, call = call))
-                            Kind.AFTER -> first?.let { f ->
-                                val fixed = (f.minute + wait).coerceAtMost(LAST_MINUTE)
-                                l.copy(items = l.items + DailyItem(id, text, fixed, days = f.days, after = After(f.id, wait), call = call))
-                            } ?: l
-                        }
-                    }
-                    onDone()
-                },
-            ) { Text(stringResource(R.string.checklist_add)) }
+        },
+        onClose = onDone,
+    ) {
+        Chips(kinds, kind, { stringResource(it.label) }) { kind = it }
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text(stringResource(R.string.alarm_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        when (kind) {
+            Kind.ONCE -> {
+                DateRow(date) { date = it }
+                TimeRow(stringResource(R.string.alarm_event_time), minute, { minute = it })
+                LeadChips(lead) { lead = it }
+            }
+            Kind.REPEAT -> {
+                WeekdayChips(days) { days = it }
+                TimeRow(stringResource(R.string.checklist_alarm_time), minute, { minute = it })
+            }
+            Kind.AFTER -> {
+                Hint(stringResource(R.string.alarm_first))
+                Chips(list.items, first, { it.name }) { first = it }
+                Hint(stringResource(R.string.alarm_wait))
+                MinuteChips(listOf(5, 10, 30, 60, 120), wait) { wait = it }
+            }
         }
+        if (kind != Kind.ONCE) CallRow(call) { call = it }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Seven equal buttons on one line, whatever the width. */
 @Composable
 internal fun WeekdayChips(days: Int, onChange: (Int) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         DayOfWeek.entries.forEach { day ->
             val bit = 1 shl (day.value - 1)
-            FilterChip(
-                selected = days and bit != 0,
-                onClick = { onChange(days xor bit) },
-                label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
-            )
+            val on = days and bit != 0
+            Box(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
+                    .background(if (on) colors.primaryContainer else colors.surfaceContainerLow)
+                    .toggleable(on, role = Role.Checkbox) { onChange(days xor bit) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    day.getDisplayName(TextStyle.SHORT, locale),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -327,13 +332,20 @@ internal fun DateRow(date: LocalDate, onPicked: (LocalDate) -> Unit) {
     ) { DatePicker(state) }
 }
 
+/** Brand color for the chosen chip; Material's default is this scheme's success green. */
+@Composable
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+)
+
 /** One choice out of [options]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> Chips(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
-            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
+            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) }, colors = chipColors())
         }
     }
 }

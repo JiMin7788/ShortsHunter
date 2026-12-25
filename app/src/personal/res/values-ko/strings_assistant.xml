@@ -11,7 +11,6 @@
     <string name="assistant_disconnected">알림 수신 연결이 끊겼어요. 다시 연결하는 중…</string>
     <string name="assistant_last_received">마지막으로 받은 알림: %1$s</string>
     <string name="assistant_received_never">아직 받은 알림이 없어요</string>
-    <string name="assistant_section_webhook">Apps Script 웹 앱</string>
     <string name="assistant_url">웹 앱 URL</string>
     <string name="assistant_url_hint">https://script.google.com/macros/s/ 로 시작해요</string>
     <string name="assistant_token">비밀 토큰</string>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_settings">Settings</string>
+    <string name="today_later">Later</string>
+    <string name="today_repeating">Repeating alarms</string>
+    <string name="today_add_example">e.g. 내일 3시 치과</string>
+    <string name="mode_row">How it rings</string>
+    <string name="assistant_connection">Connection</string>
+    <string name="assistant_connection_done">Set up</string>
+    <string name="assistant_connection_needed">Setup needed</string>
+    <string name="assistant_rooms_row">Chat rooms</string>
+    <string name="assistant_rooms_count">%1$d in lists</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_settings">設定</string>
+    <string name="today_later">以後要做</string>
+    <string name="today_repeating">重複鬧鐘</string>
+    <string name="today_add_example">例如：내일 3시 치과</string>
+    <string name="mode_row">響鈴方式</string>
+    <string name="assistant_connection">連線資訊</string>
+    <string name="assistant_connection_done">已設定</string>
+    <string name="assistant_connection_needed">需要設定</string>
+    <string name="assistant_rooms_row">選擇聊天室</string>
+    <string name="assistant_rooms_count">清單中 %1$d 個</string>
+</resources>

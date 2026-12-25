@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_settings">설정</string>
+    <string name="today_later">나중에 할 일</string>
+    <string name="today_repeating">반복 알람</string>
+    <string name="today_add_example">예: 내일 3시 치과</string>
+    <string name="mode_row">울리는 방식</string>
+    <string name="assistant_connection">연결 정보</string>
+    <string name="assistant_connection_done">설정됨</string>
+    <string name="assistant_connection_needed">설정 필요</string>
+    <string name="assistant_rooms_row">대화방 고르기</string>
+    <string name="assistant_rooms_count">목록에 %1$d개</string>
+</resources>

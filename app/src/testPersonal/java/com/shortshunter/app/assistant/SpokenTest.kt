@@ -72,4 +72,13 @@ class SpokenTest {
         assertEquals(420, added.list.items.single().minute)
         assertEquals(friday.plusDays(1), added.list.todos.single().due)
     }
+
+    @Test
+    fun typedTextIsReadLikeSpeech() {
+        val typed = "내일 3시 치과\n2026-12-28 14:30 10분전 기차\n할일 언젠가 여행\n빵 그리고 우유\n매일 07:00 물"
+        assertEquals(
+            "알람 2026-12-26 15:00 치과\n2026-12-28 14:30 10분전 기차\n할일 언젠가 여행\n2026-12-25 빵 그리고 우유\n매일 07:00 물",
+            typedLines(typed, friday.atTime(10, 0)),
+        )
+    }
 }

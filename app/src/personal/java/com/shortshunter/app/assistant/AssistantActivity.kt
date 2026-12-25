@@ -58,7 +58,6 @@ import com.shortshunter.app.settings.SettingsRepository
 import com.shortshunter.app.ui.Permissions
 import com.shortshunter.app.ui.components.AppTopBar
 import com.shortshunter.app.ui.components.NavRow
-import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.SwitchRow
 import com.shortshunter.app.ui.theme.ShortsHunterTheme
 import java.time.Instant
@@ -168,177 +167,182 @@ private fun AssistantScreen(resumeTick: Int, onPickApps: () -> Unit) {
                 .padding(inner)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SectionHeader(stringResource(R.string.assistant_section_forward))
-            SwitchRow(
-                label = stringResource(R.string.assistant_enabled),
-                caption = stringResource(R.string.assistant_enabled_caption),
-                checked = config.enabled,
-                onCheckedChange = { edit(config.copy(enabled = it)) },
-            )
-            NavRow(
-                label = stringResource(R.string.assistant_listener_access),
-                value = stringResource(if (listenerOn) R.string.assistant_access_on else R.string.assistant_access_off),
-                onClick = { Permissions.open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-            )
-            if (listenerOn) {
-                Text(
-                    text = stringResource(
-                        if (ListenerStatus.connected) R.string.assistant_connected else R.string.assistant_disconnected,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (ListenerStatus.connected) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    },
+            Panel(stringResource(R.string.assistant_section_forward)) {
+                SwitchRow(
+                    label = stringResource(R.string.assistant_enabled),
+                    caption = stringResource(R.string.assistant_enabled_caption),
+                    checked = config.enabled,
+                    onCheckedChange = { edit(config.copy(enabled = it)) },
                 )
-            }
-            Text(
-                text = if (lastReceivedAt == 0L) {
-                    stringResource(R.string.assistant_received_never)
-                } else {
-                    stringResource(R.string.assistant_last_received, formatTime(lastReceivedAt))
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            SectionHeader(stringResource(R.string.assistant_section_webhook))
-            OutlinedTextField(
-                value = config.webhookUrl,
-                onValueChange = { edit(config.copy(webhookUrl = it.trim())) },
-                label = { Text(stringResource(R.string.assistant_url)) },
-                isError = config.webhookUrl.isNotEmpty() && !isValidWebhookUrl(config.webhookUrl),
-                supportingText = { Text(stringResource(R.string.assistant_url_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = config.token,
-                onValueChange = { edit(config.copy(token = it.trim())) },
-                label = { Text(stringResource(R.string.assistant_token)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                enabled = config.canSend && !testing,
-                onClick = {
-                    testing = true
-                    val mail = Mail(
-                        context.getString(R.string.assistant_test_subject),
-                        context.getString(R.string.assistant_test_body),
+                NavRow(
+                    label = stringResource(R.string.assistant_listener_access),
+                    value = stringResource(if (listenerOn) R.string.assistant_access_on else R.string.assistant_access_off),
+                    onClick = { Permissions.open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                )
+                if (listenerOn) {
+                    Text(
+                        text = stringResource(
+                            if (ListenerStatus.connected) R.string.assistant_connected else R.string.assistant_disconnected,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (ListenerStatus.connected) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
                     )
-                    WebhookSender.sendTest(context, config, mail) {
-                        testing = false
-                        lastResult = store.lastResult()
-                    }
-                },
-            ) { Text(stringResource(R.string.assistant_test)) }
-            lastResult?.let { (at, result) ->
+                }
                 Text(
-                    text = stringResource(R.string.assistant_last_result, formatTime(at), stringResource(result.label())),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (result == SendResult.OK) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    text = if (lastReceivedAt == 0L) {
+                        stringResource(R.string.assistant_received_never)
                     } else {
-                        MaterialTheme.colorScheme.error
+                        stringResource(R.string.assistant_last_received, formatTime(lastReceivedAt))
                     },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-
-            DuetSection(canSync = config.canSend)
-
-            SectionHeader(stringResource(R.string.assistant_section_sources))
-            SwitchRow(
-                label = stringResource(R.string.assistant_sms),
-                checked = config.smsEnabled,
-                onCheckedChange = { edit(config.copy(smsEnabled = it)) },
-            )
-            SwitchRow(
-                label = stringResource(R.string.assistant_kakao),
-                caption = stringResource(R.string.assistant_kakao_caption),
-                checked = config.kakaoEnabled,
-                onCheckedChange = { edit(config.copy(kakaoEnabled = it)) },
-            )
-            SwitchRow(
-                label = stringResource(R.string.assistant_allow_list),
-                caption = stringResource(
-                    if (config.allowListEnabled) R.string.assistant_allow_on else R.string.assistant_allow_off,
-                ),
-                checked = config.allowListEnabled,
-                onCheckedChange = { edit(config.copy(allowListEnabled = it)) },
-            )
-            if (config.allowListEnabled) {
-                RoomsField(stringResource(R.string.assistant_rooms), allowText) {
-                    allowText = it
-                    edit(config.copy(allowedRooms = parseRooms(it)))
+                lastResult?.let { (at, result) ->
+                    Text(
+                        text = stringResource(R.string.assistant_last_result, formatTime(at), stringResource(result.label())),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (result == SendResult.OK) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                    )
+                }
+                ExpandRow(
+                    label = stringResource(R.string.assistant_connection),
+                    value = stringResource(if (config.canSend) R.string.assistant_connection_done else R.string.assistant_connection_needed),
+                    startOpen = !store.load().canSend,
+                ) {
+                    OutlinedTextField(
+                        value = config.webhookUrl,
+                        onValueChange = { edit(config.copy(webhookUrl = it.trim())) },
+                        label = { Text(stringResource(R.string.assistant_url)) },
+                        isError = config.webhookUrl.isNotEmpty() && !isValidWebhookUrl(config.webhookUrl),
+                        supportingText = { Text(stringResource(R.string.assistant_url_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = config.token,
+                        onValueChange = { edit(config.copy(token = it.trim())) },
+                        label = { Text(stringResource(R.string.assistant_token)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Button(
+                        enabled = config.canSend && !testing,
+                        onClick = {
+                            testing = true
+                            val mail = Mail(
+                                context.getString(R.string.assistant_test_subject),
+                                context.getString(R.string.assistant_test_body),
+                            )
+                            WebhookSender.sendTest(context, config, mail) {
+                                testing = false
+                                lastResult = store.lastResult()
+                            }
+                        },
+                    ) { Text(stringResource(R.string.assistant_test)) }
+                    if (RecentRooms.lastFields.isNotEmpty()) {
+                        Note(stringResource(R.string.assistant_last_fields))
+                        Note(RecentRooms.lastFields)
+                    }
                 }
             }
-            SwitchRow(
-                label = stringResource(R.string.assistant_block_list),
-                caption = stringResource(R.string.assistant_block_caption),
-                checked = config.blockListEnabled,
-                onCheckedChange = { edit(config.copy(blockListEnabled = it)) },
-            )
-            if (config.blockListEnabled) {
-                RoomsField(stringResource(R.string.assistant_blocked_rooms), blockText) {
-                    blockText = it
-                    edit(config.copy(blockedRooms = parseRooms(it)))
-                }
-            }
-            // Room names seen in KakaoTalk notifications since the app process started, not in a list yet.
-            val candidates = RecentRooms.names.filter { it !in config.allowedRooms && it !in config.blockedRooms }
-            if (candidates.isNotEmpty()) {
-                Note(stringResource(R.string.assistant_recent_rooms))
-                candidates.forEach { room ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(room, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Panel(stringResource(R.string.duet_section)) { DuetSection(canSync = config.canSend) }
+            Panel(stringResource(R.string.assistant_section_sources)) {
+                SwitchRow(
+                    label = stringResource(R.string.assistant_sms),
+                    checked = config.smsEnabled,
+                    onCheckedChange = { edit(config.copy(smsEnabled = it)) },
+                )
+                SwitchRow(
+                    label = stringResource(R.string.assistant_kakao),
+                    caption = stringResource(R.string.assistant_kakao_caption),
+                    checked = config.kakaoEnabled,
+                    onCheckedChange = { edit(config.copy(kakaoEnabled = it)) },
+                )
+                if (config.kakaoEnabled) {
+                    val chosen = (if (config.allowListEnabled) config.allowedRooms.size else 0) +
+                        (if (config.blockListEnabled) config.blockedRooms.size else 0)
+                    ExpandRow(stringResource(R.string.assistant_rooms_row), stringResource(R.string.assistant_rooms_count, chosen)) {
+                        SwitchRow(
+                            label = stringResource(R.string.assistant_allow_list),
+                            caption = stringResource(
+                                if (config.allowListEnabled) R.string.assistant_allow_on else R.string.assistant_allow_off,
+                            ),
+                            checked = config.allowListEnabled,
+                            onCheckedChange = { edit(config.copy(allowListEnabled = it)) },
+                        )
                         if (config.allowListEnabled) {
-                            TextButton(onClick = {
-                                allowText = addRoom(allowText, room)
-                                edit(config.copy(allowedRooms = parseRooms(allowText)))
-                            }) { Text(stringResource(R.string.assistant_room_add)) }
+                            RoomsField(stringResource(R.string.assistant_rooms), allowText) {
+                                allowText = it
+                                edit(config.copy(allowedRooms = parseRooms(it)))
+                            }
                         }
+                        SwitchRow(
+                            label = stringResource(R.string.assistant_block_list),
+                            caption = stringResource(R.string.assistant_block_caption),
+                            checked = config.blockListEnabled,
+                            onCheckedChange = { edit(config.copy(blockListEnabled = it)) },
+                        )
                         if (config.blockListEnabled) {
-                            TextButton(onClick = {
-                                blockText = addRoom(blockText, room)
-                                edit(config.copy(blockedRooms = parseRooms(blockText)))
-                            }) { Text(stringResource(R.string.assistant_room_block)) }
+                            RoomsField(stringResource(R.string.assistant_blocked_rooms), blockText) {
+                                blockText = it
+                                edit(config.copy(blockedRooms = parseRooms(it)))
+                            }
+                        }
+                        // Room names seen in KakaoTalk notifications since the app process started, not in a list yet.
+                        val candidates = RecentRooms.names.filter { it !in config.allowedRooms && it !in config.blockedRooms }
+                        if (candidates.isNotEmpty()) {
+                            Note(stringResource(R.string.assistant_recent_rooms))
+                            candidates.forEach { room ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(room, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                                    if (config.allowListEnabled) {
+                                        TextButton(onClick = {
+                                            allowText = addRoom(allowText, room)
+                                            edit(config.copy(allowedRooms = parseRooms(allowText)))
+                                        }) { Text(stringResource(R.string.assistant_room_add)) }
+                                    }
+                                    if (config.blockListEnabled) {
+                                        TextButton(onClick = {
+                                            blockText = addRoom(blockText, room)
+                                            edit(config.copy(blockedRooms = parseRooms(blockText)))
+                                        }) { Text(stringResource(R.string.assistant_room_block)) }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
-            if (RecentRooms.lastFields.isNotEmpty()) {
-                Note(stringResource(R.string.assistant_last_fields))
-                Note(RecentRooms.lastFields)
-            }
-            SectionHeader(stringResource(R.string.apps_section))
-            val appsStore = ForwardedAppsStore.get(context)
-            apps.forEach { app ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SwitchRow(
-                        label = app.label,
-                        checked = app.enabled,
-                        onCheckedChange = { appsStore.setEnabled(app.pkg, it) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { appsStore.remove(app.pkg) }) { Text(stringResource(R.string.apps_remove)) }
+            Panel(stringResource(R.string.apps_section), stringResource(R.string.apps_add), onAction = onPickApps) {
+                val appsStore = ForwardedAppsStore.get(context)
+                apps.forEach { app ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        SwitchRow(
+                            label = app.label,
+                            checked = app.enabled,
+                            onCheckedChange = { appsStore.setEnabled(app.pkg, it) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { appsStore.remove(app.pkg) }) { Text(stringResource(R.string.apps_remove)) }
+                    }
                 }
+                if (!appsStore.lmsAdded) Note(stringResource(R.string.apps_lms_missing))
+                Note(stringResource(R.string.apps_caption))
             }
-            if (!appsStore.lmsAdded) Note(stringResource(R.string.apps_lms_missing))
-            NavRow(label = stringResource(R.string.apps_add), onClick = onPickApps)
-            Note(stringResource(R.string.apps_caption))
-            Text(
-                text = stringResource(R.string.assistant_secret_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
+            Hint(stringResource(R.string.assistant_secret_note))
         }
     }
 }

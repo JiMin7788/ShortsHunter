@@ -23,7 +23,7 @@ val admobProps = Properties().apply {
 
 // Personal build version, separate from the store version. Raise it for every APK handed over: patch = fix,
 // minor = feature. The version code follows from it (1.3.1 -> 10301), so newer APKs always install over older ones.
-val personalVersion = "1.7.0"
+val personalVersion = "1.8.0"
 
 android {
     namespace = "com.shortshunter.app"

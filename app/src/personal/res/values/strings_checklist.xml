@@ -11,12 +11,8 @@
     <string name="checklist_close">Close</string>
     <string name="checklist_open_forwarding">Notification forwarding (Gmail)</string>
     <string name="checklist_section_today">Today</string>
-    <string name="checklist_section_todos">To-dos</string>
-    <string name="checklist_clear_done">Remove done</string>
-    <string name="checklist_add_label">Add to-dos</string>
-    <string name="checklist_add_hint">One per line; without a date it is for today. Deadline: 2026-12-31, alarm: 2026-12-28 14:30, repeat: 매일 / 평일 / 매주 월수 07:00, no deadline: 언젠가.</string>
+    <string name="checklist_clear_done">Clear done</string>
     <string name="checklist_add">Add</string>
-    <string name="checklist_section_alarms">Alarms</string>
     <string name="checklist_alarms_caption">An alarm keeps calling until its item is checked. Items checked beforehand don\'t ring.</string>
     <string name="checklist_alarm_time">Alarm time</string>
     <string name="checklist_section_shorts">Before Shorts</string>

@@ -12,7 +12,7 @@
     <string name="apps_add">アプリを追加</string>
     <string name="apps_remove">削除</string>
     <string name="apps_caption">オンにしたアプリの通知を、[HelloLMS] のようにアプリ名を付けて送ります。認証コードを含む通知はここでも送りません。</string>
-    <string name="apps_lms_missing">このスマートフォンに HelloLMS が見つかりません。学校のアプリ名が違う場合は、下から追加してください。</string>
+    <string name="apps_lms_missing">このスマートフォンに HelloLMS が見つかりません。学校のアプリ名が違う場合は、右上のボタンから追加してください。</string>
     <string name="apps_pick_title">アプリを選択</string>
     <string name="apps_search">アプリを検索</string>
 </resources>

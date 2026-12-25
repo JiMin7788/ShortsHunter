@@ -31,14 +31,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import com.shortshunter.app.R
-import com.shortshunter.app.ui.components.SectionHeader
 import com.shortshunter.app.ui.components.SwitchRow
-import org.json.JSONException
-import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.concurrent.thread
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * Two-way link with Claude (Duet) through the owner's mailbox and the same Apps Script web app: Duet writes a Gmail
@@ -169,7 +168,6 @@ internal fun DuetSection(canSync: Boolean) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(DuetSync.isEnabled(context)) }
     val last = remember(DuetSync.tick) { DuetSync.last(context) }
-    SectionHeader(stringResource(R.string.duet_section))
     SwitchRow(
         label = stringResource(R.string.duet_enabled),
         caption = stringResource(R.string.duet_caption),
